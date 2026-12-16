@@ -1,0 +1,76 @@
+{
+  "source": "OpenStreetMap Overpass Cached Fallback (NH-16 Khordha-Bhubaneswar-Cuttack Corridor)",
+  "bbox": [20.00, 85.38, 20.52, 85.94],
+  "facilities": [
+    {
+      "osm_id": "node/2478191021",
+      "name": "AIIMS Bhubaneswar (Level-1 Trauma Center)",
+      "amenity": "hospital",
+      "lat": 20.2314,
+      "lng": 85.7756
+    },
+    {
+      "osm_id": "way/189241502",
+      "name": "SCB Medical College & Hospital, Cuttack",
+      "amenity": "hospital",
+      "lat": 20.4716,
+      "lng": 85.8878
+    },
+    {
+      "osm_id": "way/312456710",
+      "name": "Apollo Hospitals Bhubaneswar",
+      "amenity": "hospital",
+      "lat": 20.3056,
+      "lng": 85.8318
+    },
+    {
+      "osm_id": "way/312458901",
+      "name": "Kalinga Hospital, Chandrasekharpur",
+      "amenity": "hospital",
+      "lat": 20.3204,
+      "lng": 85.8189
+    },
+    {
+      "osm_id": "way/298451220",
+      "name": "Capital Hospital, Unit-6 Bhubaneswar",
+      "amenity": "hospital",
+      "lat": 20.2587,
+      "lng": 85.8257
+    },
+    {
+      "osm_id": "node/4012981140",
+      "name": "District Headquarters Hospital (DHH), Khordha",
+      "amenity": "hospital",
+      "lat": 20.1818,
+      "lng": 85.6193
+    },
+    {
+      "osm_id": "node/4892103312",
+      "name": "CHC Jatni (Pitapalli-Jatni NH-16)",
+      "amenity": "clinic",
+      "lat": 20.1758,
+      "lng": 85.7062
+    },
+    {
+      "osm_id": "node/5120987411",
+      "name": "PHC Janla / Tomando (NH-16 Highway)",
+      "amenity": "clinic",
+      "lat": 20.2035,
+      "lng": 85.7290
+    },
+    {
+      "osm_id": "node/5201983320",
+      "name": "CHC Tangi (NH-16 Corridor)",
+      "amenity": "clinic",
+      "lat": 20.0238,
+      "lng": 85.4012
+    },
+    {
+      "osm_id": "node/5310948215",
+      "name": "PHC Pahala / Phulnakhara (NH-16)",
+      "amenity": "clinic",
+      "lat": 20.3635,
+      "lng": 85.8752
+    }
+  ]
+}

@@ -1,0 +1,5766 @@
+{
+  "version": "1.0",
+  "seed": 2027,
+  "windows": [
+    {
+      "id": "crash_000",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 3.212,
+        "jerk_max": 98.94,
+        "delta_v": 15.24,
+        "post_impact_stillness": 0.614,
+        "pitch_roll_delta": 20.42,
+        "vertical_impulse_ratio": 0.397,
+        "duration_ms": 120.3
+      },
+      "audio": {
+        "rms_energy": 0.2364,
+        "peak_db": -13.13,
+        "zero_crossing_rate": 0.2068,
+        "spectral_centroid_hz": 1911.5,
+        "high_freq_burst_ratio": 0.3332,
+        "low_freq_thud_ratio": 0.2394,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_001",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 3.243,
+        "jerk_max": 142.11,
+        "delta_v": 25.18,
+        "post_impact_stillness": 0.689,
+        "pitch_roll_delta": 14.86,
+        "vertical_impulse_ratio": 0.359,
+        "duration_ms": 103.5
+      },
+      "audio": {
+        "rms_energy": 0.6364,
+        "peak_db": -2.51,
+        "zero_crossing_rate": 0.4499,
+        "spectral_centroid_hz": 2368.5,
+        "high_freq_burst_ratio": 0.5234,
+        "low_freq_thud_ratio": 0.0941,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_002",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 3.402,
+        "jerk_max": 118.52,
+        "delta_v": 27.83,
+        "post_impact_stillness": 0.519,
+        "pitch_roll_delta": 26.27,
+        "vertical_impulse_ratio": 0.46,
+        "duration_ms": 154.4
+      },
+      "audio": {
+        "rms_energy": 0.6396,
+        "peak_db": -0.3,
+        "zero_crossing_rate": 0.2577,
+        "spectral_centroid_hz": 2243.3,
+        "high_freq_burst_ratio": 0.5236,
+        "low_freq_thud_ratio": 0.4343,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": true
+    },
+    {
+      "id": "crash_003",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 3.456,
+        "jerk_max": 77.45,
+        "delta_v": 18.55,
+        "post_impact_stillness": 0.523,
+        "pitch_roll_delta": 26.48,
+        "vertical_impulse_ratio": 0.589,
+        "duration_ms": 96.1
+      },
+      "audio": {
+        "rms_energy": 0.5475,
+        "peak_db": -7.63,
+        "zero_crossing_rate": 0.1815,
+        "spectral_centroid_hz": 2753.6,
+        "high_freq_burst_ratio": 0.5547,
+        "low_freq_thud_ratio": 0.1604,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_004",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 4.064,
+        "jerk_max": 91.39,
+        "delta_v": 24.05,
+        "post_impact_stillness": 0.518,
+        "pitch_roll_delta": 26.25,
+        "vertical_impulse_ratio": 0.367,
+        "duration_ms": 90.0
+      },
+      "audio": {
+        "rms_energy": 0.6809,
+        "peak_db": -5.33,
+        "zero_crossing_rate": 0.2906,
+        "spectral_centroid_hz": 3003.5,
+        "high_freq_burst_ratio": 0.3548,
+        "low_freq_thud_ratio": 0.352,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_005",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 4.053,
+        "jerk_max": 100.98,
+        "delta_v": 26.28,
+        "post_impact_stillness": 0.62,
+        "pitch_roll_delta": 26.73,
+        "vertical_impulse_ratio": 0.561,
+        "duration_ms": 110.1
+      },
+      "audio": {
+        "rms_energy": 0.4752,
+        "peak_db": -13.1,
+        "zero_crossing_rate": 0.1802,
+        "spectral_centroid_hz": 1409.6,
+        "high_freq_burst_ratio": 0.2227,
+        "low_freq_thud_ratio": 0.3049,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": true
+    },
+    {
+      "id": "crash_006",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 3.755,
+        "jerk_max": 89.43,
+        "delta_v": 24.21,
+        "post_impact_stillness": 0.664,
+        "pitch_roll_delta": 11.26,
+        "vertical_impulse_ratio": 0.65,
+        "duration_ms": 165.7
+      },
+      "audio": {
+        "rms_energy": 0.8822,
+        "peak_db": -3.36,
+        "zero_crossing_rate": 0.2603,
+        "spectral_centroid_hz": 2016.2,
+        "high_freq_burst_ratio": 0.6494,
+        "low_freq_thud_ratio": 0.2533,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_007",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 4.073,
+        "jerk_max": 123.59,
+        "delta_v": 24.04,
+        "post_impact_stillness": 0.765,
+        "pitch_roll_delta": 23.3,
+        "vertical_impulse_ratio": 0.394,
+        "duration_ms": 118.8
+      },
+      "audio": {
+        "rms_energy": 0.7496,
+        "peak_db": -6.57,
+        "zero_crossing_rate": 0.1771,
+        "spectral_centroid_hz": 3499.9,
+        "high_freq_burst_ratio": 0.4552,
+        "low_freq_thud_ratio": 0.3155,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_008",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 8.719,
+        "jerk_max": 234.13,
+        "delta_v": 64.84,
+        "post_impact_stillness": 0.822,
+        "pitch_roll_delta": 50.28,
+        "vertical_impulse_ratio": 0.442,
+        "duration_ms": 188.3
+      },
+      "audio": {
+        "rms_energy": 0.847,
+        "peak_db": -2.96,
+        "zero_crossing_rate": 0.4353,
+        "spectral_centroid_hz": 3047.3,
+        "high_freq_burst_ratio": 0.6731,
+        "low_freq_thud_ratio": 0.2725,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_009",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 4.959,
+        "jerk_max": 90.31,
+        "delta_v": 33.37,
+        "post_impact_stillness": 0.92,
+        "pitch_roll_delta": 44.25,
+        "vertical_impulse_ratio": 0.533,
+        "duration_ms": 193.4
+      },
+      "audio": {
+        "rms_energy": 0.7275,
+        "peak_db": -0.3,
+        "zero_crossing_rate": 0.2686,
+        "spectral_centroid_hz": 3452.3,
+        "high_freq_burst_ratio": 0.4882,
+        "low_freq_thud_ratio": 0.3808,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_010",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 8.877,
+        "jerk_max": 260.17,
+        "delta_v": 55.0,
+        "post_impact_stillness": 0.616,
+        "pitch_roll_delta": 6.0,
+        "vertical_impulse_ratio": 0.192,
+        "duration_ms": 216.2
+      },
+      "audio": {
+        "rms_energy": 0.4415,
+        "peak_db": -13.94,
+        "zero_crossing_rate": 0.2547,
+        "spectral_centroid_hz": 950.0,
+        "high_freq_burst_ratio": 0.4376,
+        "low_freq_thud_ratio": 0.249,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_011",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 6.154,
+        "jerk_max": 235.28,
+        "delta_v": 47.93,
+        "post_impact_stillness": 0.579,
+        "pitch_roll_delta": 42.0,
+        "vertical_impulse_ratio": 0.339,
+        "duration_ms": 234.9
+      },
+      "audio": {
+        "rms_energy": 0.8533,
+        "peak_db": -2.62,
+        "zero_crossing_rate": 0.2994,
+        "spectral_centroid_hz": 3189.3,
+        "high_freq_burst_ratio": 0.6238,
+        "low_freq_thud_ratio": 0.377,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_012",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 7.361,
+        "jerk_max": 230.97,
+        "delta_v": 44.64,
+        "post_impact_stillness": 0.787,
+        "pitch_roll_delta": 32.98,
+        "vertical_impulse_ratio": 0.237,
+        "duration_ms": 259.4
+      },
+      "audio": {
+        "rms_energy": 0.371,
+        "peak_db": -4.07,
+        "zero_crossing_rate": 0.3779,
+        "spectral_centroid_hz": 2078.1,
+        "high_freq_burst_ratio": 0.5489,
+        "low_freq_thud_ratio": 0.2106,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_013",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 8.958,
+        "jerk_max": 105.48,
+        "delta_v": 35.26,
+        "post_impact_stillness": 0.597,
+        "pitch_roll_delta": 37.79,
+        "vertical_impulse_ratio": 0.372,
+        "duration_ms": 260.4
+      },
+      "audio": {
+        "rms_energy": 0.7611,
+        "peak_db": -2.65,
+        "zero_crossing_rate": 0.2594,
+        "spectral_centroid_hz": 2891.0,
+        "high_freq_burst_ratio": 0.606,
+        "low_freq_thud_ratio": 0.2837,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_014",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 9.668,
+        "jerk_max": 176.93,
+        "delta_v": 71.4,
+        "post_impact_stillness": 0.796,
+        "pitch_roll_delta": 36.77,
+        "vertical_impulse_ratio": 0.52,
+        "duration_ms": 254.9
+      },
+      "audio": {
+        "rms_energy": 0.8814,
+        "peak_db": -2.13,
+        "zero_crossing_rate": 0.2637,
+        "spectral_centroid_hz": 2101.1,
+        "high_freq_burst_ratio": 0.6602,
+        "low_freq_thud_ratio": 0.3518,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_015",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 6.021,
+        "jerk_max": 197.02,
+        "delta_v": 54.25,
+        "post_impact_stillness": 0.668,
+        "pitch_roll_delta": 63.95,
+        "vertical_impulse_ratio": 0.302,
+        "duration_ms": 146.0
+      },
+      "audio": {
+        "rms_energy": 0.1979,
+        "peak_db": -7.44,
+        "zero_crossing_rate": 0.2596,
+        "spectral_centroid_hz": 2401.3,
+        "high_freq_burst_ratio": 0.6337,
+        "low_freq_thud_ratio": 0.2572,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_016",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 7.777,
+        "jerk_max": 280.64,
+        "delta_v": 50.93,
+        "post_impact_stillness": 0.969,
+        "pitch_roll_delta": 46.77,
+        "vertical_impulse_ratio": 0.302,
+        "duration_ms": 191.2
+      },
+      "audio": {
+        "rms_energy": 0.7182,
+        "peak_db": -4.8,
+        "zero_crossing_rate": 0.3403,
+        "spectral_centroid_hz": 3038.6,
+        "high_freq_burst_ratio": 0.4887,
+        "low_freq_thud_ratio": 0.3598,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_017",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 7.15,
+        "jerk_max": 287.84,
+        "delta_v": 54.64,
+        "post_impact_stillness": 0.785,
+        "pitch_roll_delta": 8.61,
+        "vertical_impulse_ratio": 0.416,
+        "duration_ms": 182.5
+      },
+      "audio": {
+        "rms_energy": 0.6488,
+        "peak_db": -6.55,
+        "zero_crossing_rate": 0.2736,
+        "spectral_centroid_hz": 2402.2,
+        "high_freq_burst_ratio": 0.7841,
+        "low_freq_thud_ratio": 0.4375,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_018",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 5.932,
+        "jerk_max": 163.7,
+        "delta_v": 51.37,
+        "post_impact_stillness": 0.79,
+        "pitch_roll_delta": 75.16,
+        "vertical_impulse_ratio": 0.405,
+        "duration_ms": 228.5
+      },
+      "audio": {
+        "rms_energy": 0.7559,
+        "peak_db": -5.98,
+        "zero_crossing_rate": 0.2533,
+        "spectral_centroid_hz": 2584.1,
+        "high_freq_burst_ratio": 0.7371,
+        "low_freq_thud_ratio": 0.203,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_019",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 6.466,
+        "jerk_max": 280.25,
+        "delta_v": 40.75,
+        "post_impact_stillness": 0.775,
+        "pitch_roll_delta": 47.9,
+        "vertical_impulse_ratio": 0.327,
+        "duration_ms": 117.3
+      },
+      "audio": {
+        "rms_energy": 0.5671,
+        "peak_db": -5.01,
+        "zero_crossing_rate": 0.3661,
+        "spectral_centroid_hz": 2422.5,
+        "high_freq_burst_ratio": 0.681,
+        "low_freq_thud_ratio": 0.3229,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_020",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 6.161,
+        "jerk_max": 229.94,
+        "delta_v": 61.07,
+        "post_impact_stillness": 0.802,
+        "pitch_roll_delta": 6.0,
+        "vertical_impulse_ratio": 0.359,
+        "duration_ms": 253.1
+      },
+      "audio": {
+        "rms_energy": 0.18,
+        "peak_db": -9.1,
+        "zero_crossing_rate": 0.2707,
+        "spectral_centroid_hz": 1281.7,
+        "high_freq_burst_ratio": 0.4037,
+        "low_freq_thud_ratio": 0.1495,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_021",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 4.81,
+        "jerk_max": 279.41,
+        "delta_v": 20.9,
+        "post_impact_stillness": 0.544,
+        "pitch_roll_delta": 64.6,
+        "vertical_impulse_ratio": 0.269,
+        "duration_ms": 116.7
+      },
+      "audio": {
+        "rms_energy": 0.7934,
+        "peak_db": -7.25,
+        "zero_crossing_rate": 0.363,
+        "spectral_centroid_hz": 3367.2,
+        "high_freq_burst_ratio": 0.7201,
+        "low_freq_thud_ratio": 0.2416,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_022",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 5.596,
+        "jerk_max": 50.0,
+        "delta_v": 52.85,
+        "post_impact_stillness": 0.914,
+        "pitch_roll_delta": 36.07,
+        "vertical_impulse_ratio": 0.273,
+        "duration_ms": 252.6
+      },
+      "audio": {
+        "rms_energy": 0.5589,
+        "peak_db": -4.35,
+        "zero_crossing_rate": 0.2251,
+        "spectral_centroid_hz": 1962.1,
+        "high_freq_burst_ratio": 0.4318,
+        "low_freq_thud_ratio": 0.4212,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_023",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 9.23,
+        "jerk_max": 215.02,
+        "delta_v": 59.74,
+        "post_impact_stillness": 0.619,
+        "pitch_roll_delta": 37.34,
+        "vertical_impulse_ratio": 0.243,
+        "duration_ms": 186.9
+      },
+      "audio": {
+        "rms_energy": 0.5872,
+        "peak_db": -3.54,
+        "zero_crossing_rate": 0.2573,
+        "spectral_centroid_hz": 2772.0,
+        "high_freq_burst_ratio": 0.581,
+        "low_freq_thud_ratio": 0.3407,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_024",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 8.32,
+        "jerk_max": 214.98,
+        "delta_v": 19.41,
+        "post_impact_stillness": 0.824,
+        "pitch_roll_delta": 31.24,
+        "vertical_impulse_ratio": 0.31,
+        "duration_ms": 278.0
+      },
+      "audio": {
+        "rms_energy": 0.8814,
+        "peak_db": -0.3,
+        "zero_crossing_rate": 0.3782,
+        "spectral_centroid_hz": 2136.1,
+        "high_freq_burst_ratio": 0.6504,
+        "low_freq_thud_ratio": 0.3107,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_025",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 7.959,
+        "jerk_max": 249.2,
+        "delta_v": 67.76,
+        "post_impact_stillness": 0.938,
+        "pitch_roll_delta": 52.8,
+        "vertical_impulse_ratio": 0.211,
+        "duration_ms": 223.8
+      },
+      "audio": {
+        "rms_energy": 0.3495,
+        "peak_db": -15.87,
+        "zero_crossing_rate": 0.3721,
+        "spectral_centroid_hz": 1899.9,
+        "high_freq_burst_ratio": 0.2646,
+        "low_freq_thud_ratio": 0.3405,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_026",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 6.506,
+        "jerk_max": 241.21,
+        "delta_v": 58.98,
+        "post_impact_stillness": 0.837,
+        "pitch_roll_delta": 61.36,
+        "vertical_impulse_ratio": 0.331,
+        "duration_ms": 254.3
+      },
+      "audio": {
+        "rms_energy": 0.6859,
+        "peak_db": -1.78,
+        "zero_crossing_rate": 0.3049,
+        "spectral_centroid_hz": 2832.7,
+        "high_freq_burst_ratio": 0.5306,
+        "low_freq_thud_ratio": 0.2782,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_027",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 5.513,
+        "jerk_max": 50.0,
+        "delta_v": 30.93,
+        "post_impact_stillness": 0.701,
+        "pitch_roll_delta": 28.42,
+        "vertical_impulse_ratio": 0.4,
+        "duration_ms": 294.1
+      },
+      "audio": {
+        "rms_energy": 0.8163,
+        "peak_db": -4.0,
+        "zero_crossing_rate": 0.2933,
+        "spectral_centroid_hz": 2774.0,
+        "high_freq_burst_ratio": 0.4331,
+        "low_freq_thud_ratio": 0.2714,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_028",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 2.7,
+        "jerk_max": 149.04,
+        "delta_v": 49.8,
+        "post_impact_stillness": 0.772,
+        "pitch_roll_delta": 45.61,
+        "vertical_impulse_ratio": 0.396,
+        "duration_ms": 189.5
+      },
+      "audio": {
+        "rms_energy": 0.99,
+        "peak_db": -0.3,
+        "zero_crossing_rate": 0.2794,
+        "spectral_centroid_hz": 3282.7,
+        "high_freq_burst_ratio": 0.567,
+        "low_freq_thud_ratio": 0.3115,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_029",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 10.757,
+        "jerk_max": 202.1,
+        "delta_v": 63.2,
+        "post_impact_stillness": 0.758,
+        "pitch_roll_delta": 56.36,
+        "vertical_impulse_ratio": 0.105,
+        "duration_ms": 236.9
+      },
+      "audio": {
+        "rms_energy": 0.9086,
+        "peak_db": -2.9,
+        "zero_crossing_rate": 0.1475,
+        "spectral_centroid_hz": 1964.7,
+        "high_freq_burst_ratio": 0.3858,
+        "low_freq_thud_ratio": 0.1777,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_030",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 9.031,
+        "jerk_max": 87.84,
+        "delta_v": 32.26,
+        "post_impact_stillness": 0.621,
+        "pitch_roll_delta": 35.67,
+        "vertical_impulse_ratio": 0.354,
+        "duration_ms": 275.7
+      },
+      "audio": {
+        "rms_energy": 0.18,
+        "peak_db": -13.29,
+        "zero_crossing_rate": 0.1601,
+        "spectral_centroid_hz": 2570.7,
+        "high_freq_burst_ratio": 0.3951,
+        "low_freq_thud_ratio": 0.2039,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_031",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 5.857,
+        "jerk_max": 196.55,
+        "delta_v": 59.25,
+        "post_impact_stillness": 0.835,
+        "pitch_roll_delta": 25.85,
+        "vertical_impulse_ratio": 0.315,
+        "duration_ms": 212.8
+      },
+      "audio": {
+        "rms_energy": 0.7804,
+        "peak_db": -4.21,
+        "zero_crossing_rate": 0.1973,
+        "spectral_centroid_hz": 3284.2,
+        "high_freq_burst_ratio": 0.6732,
+        "low_freq_thud_ratio": 0.2558,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_032",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 6.786,
+        "jerk_max": 146.46,
+        "delta_v": 42.71,
+        "post_impact_stillness": 0.763,
+        "pitch_roll_delta": 73.16,
+        "vertical_impulse_ratio": 0.403,
+        "duration_ms": 125.5
+      },
+      "audio": {
+        "rms_energy": 0.6918,
+        "peak_db": -7.8,
+        "zero_crossing_rate": 0.3391,
+        "spectral_centroid_hz": 3600.6,
+        "high_freq_burst_ratio": 0.4473,
+        "low_freq_thud_ratio": 0.3049,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_033",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 5.662,
+        "jerk_max": 268.24,
+        "delta_v": 36.53,
+        "post_impact_stillness": 0.973,
+        "pitch_roll_delta": 36.61,
+        "vertical_impulse_ratio": 0.491,
+        "duration_ms": 244.6
+      },
+      "audio": {
+        "rms_energy": 0.7298,
+        "peak_db": -5.85,
+        "zero_crossing_rate": 0.1752,
+        "spectral_centroid_hz": 2755.7,
+        "high_freq_burst_ratio": 0.5027,
+        "low_freq_thud_ratio": 0.2977,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_034",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 2.868,
+        "jerk_max": 243.99,
+        "delta_v": 37.98,
+        "post_impact_stillness": 0.922,
+        "pitch_roll_delta": 72.06,
+        "vertical_impulse_ratio": 0.309,
+        "duration_ms": 188.8
+      },
+      "audio": {
+        "rms_energy": 0.6091,
+        "peak_db": -0.3,
+        "zero_crossing_rate": 0.2497,
+        "spectral_centroid_hz": 3654.7,
+        "high_freq_burst_ratio": 0.8232,
+        "low_freq_thud_ratio": 0.1886,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_035",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 4.318,
+        "jerk_max": 234.71,
+        "delta_v": 51.05,
+        "post_impact_stillness": 0.625,
+        "pitch_roll_delta": 38.33,
+        "vertical_impulse_ratio": 0.19,
+        "duration_ms": 180.7
+      },
+      "audio": {
+        "rms_energy": 0.18,
+        "peak_db": -6.97,
+        "zero_crossing_rate": 0.3254,
+        "spectral_centroid_hz": 1720.6,
+        "high_freq_burst_ratio": 0.2423,
+        "low_freq_thud_ratio": 0.1635,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_036",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 6.346,
+        "jerk_max": 174.37,
+        "delta_v": 21.41,
+        "post_impact_stillness": 0.885,
+        "pitch_roll_delta": 55.16,
+        "vertical_impulse_ratio": 0.279,
+        "duration_ms": 229.8
+      },
+      "audio": {
+        "rms_energy": 0.6543,
+        "peak_db": -6.23,
+        "zero_crossing_rate": 0.2618,
+        "spectral_centroid_hz": 3100.3,
+        "high_freq_burst_ratio": 0.6315,
+        "low_freq_thud_ratio": 0.1986,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_037",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 7.498,
+        "jerk_max": 223.41,
+        "delta_v": 40.4,
+        "post_impact_stillness": 0.871,
+        "pitch_roll_delta": 60.09,
+        "vertical_impulse_ratio": 0.276,
+        "duration_ms": 203.5
+      },
+      "audio": {
+        "rms_energy": 0.8168,
+        "peak_db": -5.26,
+        "zero_crossing_rate": 0.3589,
+        "spectral_centroid_hz": 3209.6,
+        "high_freq_burst_ratio": 0.2935,
+        "low_freq_thud_ratio": 0.2497,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_038",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 9.296,
+        "jerk_max": 306.34,
+        "delta_v": 31.21,
+        "post_impact_stillness": 0.748,
+        "pitch_roll_delta": 16.77,
+        "vertical_impulse_ratio": 0.506,
+        "duration_ms": 283.1
+      },
+      "audio": {
+        "rms_energy": 0.5586,
+        "peak_db": -3.06,
+        "zero_crossing_rate": 0.2238,
+        "spectral_centroid_hz": 2958.1,
+        "high_freq_burst_ratio": 0.7809,
+        "low_freq_thud_ratio": 0.3832,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_039",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 5.602,
+        "jerk_max": 206.25,
+        "delta_v": 40.33,
+        "post_impact_stillness": 0.802,
+        "pitch_roll_delta": 36.11,
+        "vertical_impulse_ratio": 0.14,
+        "duration_ms": 265.4
+      },
+      "audio": {
+        "rms_energy": 0.505,
+        "peak_db": -3.19,
+        "zero_crossing_rate": 0.2799,
+        "spectral_centroid_hz": 3227.4,
+        "high_freq_burst_ratio": 0.8411,
+        "low_freq_thud_ratio": 0.1817,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_040",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 8.019,
+        "jerk_max": 318.17,
+        "delta_v": 60.86,
+        "post_impact_stillness": 0.575,
+        "pitch_roll_delta": 42.97,
+        "vertical_impulse_ratio": 0.317,
+        "duration_ms": 230.9
+      },
+      "audio": {
+        "rms_energy": 0.2826,
+        "peak_db": -11.74,
+        "zero_crossing_rate": 0.2749,
+        "spectral_centroid_hz": 1892.8,
+        "high_freq_burst_ratio": 0.2567,
+        "low_freq_thud_ratio": 0.257,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_041",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 4.929,
+        "jerk_max": 320.95,
+        "delta_v": 39.58,
+        "post_impact_stillness": 0.608,
+        "pitch_roll_delta": 34.85,
+        "vertical_impulse_ratio": 0.25,
+        "duration_ms": 188.8
+      },
+      "audio": {
+        "rms_energy": 0.8613,
+        "peak_db": -2.34,
+        "zero_crossing_rate": 0.3002,
+        "spectral_centroid_hz": 2566.1,
+        "high_freq_burst_ratio": 0.4541,
+        "low_freq_thud_ratio": 0.1087,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_042",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 6.497,
+        "jerk_max": 133.74,
+        "delta_v": 55.47,
+        "post_impact_stillness": 0.729,
+        "pitch_roll_delta": 35.98,
+        "vertical_impulse_ratio": 0.311,
+        "duration_ms": 274.4
+      },
+      "audio": {
+        "rms_energy": 0.585,
+        "peak_db": -4.57,
+        "zero_crossing_rate": 0.3276,
+        "spectral_centroid_hz": 3869.8,
+        "high_freq_burst_ratio": 0.7963,
+        "low_freq_thud_ratio": 0.3817,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_043",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 8.042,
+        "jerk_max": 222.08,
+        "delta_v": 37.0,
+        "post_impact_stillness": 0.951,
+        "pitch_roll_delta": 51.78,
+        "vertical_impulse_ratio": 0.193,
+        "duration_ms": 234.1
+      },
+      "audio": {
+        "rms_energy": 0.4938,
+        "peak_db": -5.55,
+        "zero_crossing_rate": 0.2886,
+        "spectral_centroid_hz": 3097.8,
+        "high_freq_burst_ratio": 0.5156,
+        "low_freq_thud_ratio": 0.3132,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_044",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 11.335,
+        "jerk_max": 312.15,
+        "delta_v": 22.03,
+        "post_impact_stillness": 0.672,
+        "pitch_roll_delta": 32.19,
+        "vertical_impulse_ratio": 0.23,
+        "duration_ms": 235.6
+      },
+      "audio": {
+        "rms_energy": 0.6362,
+        "peak_db": -6.2,
+        "zero_crossing_rate": 0.3107,
+        "spectral_centroid_hz": 3654.6,
+        "high_freq_burst_ratio": 0.5695,
+        "low_freq_thud_ratio": 0.2252,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_045",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 7.783,
+        "jerk_max": 209.69,
+        "delta_v": 39.88,
+        "post_impact_stillness": 0.909,
+        "pitch_roll_delta": 33.38,
+        "vertical_impulse_ratio": 0.381,
+        "duration_ms": 193.6
+      },
+      "audio": {
+        "rms_energy": 0.2592,
+        "peak_db": -10.87,
+        "zero_crossing_rate": 0.3697,
+        "spectral_centroid_hz": 3054.7,
+        "high_freq_burst_ratio": 0.2963,
+        "low_freq_thud_ratio": 0.2724,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_046",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 5.312,
+        "jerk_max": 208.59,
+        "delta_v": 63.41,
+        "post_impact_stillness": 0.534,
+        "pitch_roll_delta": 46.88,
+        "vertical_impulse_ratio": 0.205,
+        "duration_ms": 247.6
+      },
+      "audio": {
+        "rms_energy": 0.8562,
+        "peak_db": -4.75,
+        "zero_crossing_rate": 0.304,
+        "spectral_centroid_hz": 2653.2,
+        "high_freq_burst_ratio": 0.5921,
+        "low_freq_thud_ratio": 0.1781,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_047",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 4.794,
+        "jerk_max": 286.9,
+        "delta_v": 36.43,
+        "post_impact_stillness": 0.78,
+        "pitch_roll_delta": 30.53,
+        "vertical_impulse_ratio": 0.1,
+        "duration_ms": 170.3
+      },
+      "audio": {
+        "rms_energy": 0.7959,
+        "peak_db": -6.31,
+        "zero_crossing_rate": 0.1251,
+        "spectral_centroid_hz": 2903.6,
+        "high_freq_burst_ratio": 0.358,
+        "low_freq_thud_ratio": 0.3204,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_048",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 3.761,
+        "jerk_max": 249.22,
+        "delta_v": 42.0,
+        "post_impact_stillness": 0.801,
+        "pitch_roll_delta": 46.44,
+        "vertical_impulse_ratio": 0.352,
+        "duration_ms": 253.3
+      },
+      "audio": {
+        "rms_energy": 0.8306,
+        "peak_db": -0.83,
+        "zero_crossing_rate": 0.2187,
+        "spectral_centroid_hz": 3816.2,
+        "high_freq_burst_ratio": 0.6825,
+        "low_freq_thud_ratio": 0.3179,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_049",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 7.928,
+        "jerk_max": 156.51,
+        "delta_v": 39.01,
+        "post_impact_stillness": 0.798,
+        "pitch_roll_delta": 32.39,
+        "vertical_impulse_ratio": 0.434,
+        "duration_ms": 154.6
+      },
+      "audio": {
+        "rms_energy": 0.6194,
+        "peak_db": -6.65,
+        "zero_crossing_rate": 0.2445,
+        "spectral_centroid_hz": 3140.9,
+        "high_freq_burst_ratio": 0.3966,
+        "low_freq_thud_ratio": 0.06,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_050",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 5.987,
+        "jerk_max": 219.13,
+        "delta_v": 30.22,
+        "post_impact_stillness": 0.753,
+        "pitch_roll_delta": 35.02,
+        "vertical_impulse_ratio": 0.296,
+        "duration_ms": 200.7
+      },
+      "audio": {
+        "rms_energy": 0.3196,
+        "peak_db": -11.27,
+        "zero_crossing_rate": 0.3406,
+        "spectral_centroid_hz": 2349.3,
+        "high_freq_burst_ratio": 0.15,
+        "low_freq_thud_ratio": 0.3612,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_051",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 8.032,
+        "jerk_max": 124.41,
+        "delta_v": 33.36,
+        "post_impact_stillness": 0.972,
+        "pitch_roll_delta": 33.73,
+        "vertical_impulse_ratio": 0.265,
+        "duration_ms": 223.3
+      },
+      "audio": {
+        "rms_energy": 0.7483,
+        "peak_db": -0.3,
+        "zero_crossing_rate": 0.365,
+        "spectral_centroid_hz": 2596.5,
+        "high_freq_burst_ratio": 0.6573,
+        "low_freq_thud_ratio": 0.3134,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_052",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 6.47,
+        "jerk_max": 163.02,
+        "delta_v": 41.49,
+        "post_impact_stillness": 0.927,
+        "pitch_roll_delta": 51.34,
+        "vertical_impulse_ratio": 0.278,
+        "duration_ms": 273.1
+      },
+      "audio": {
+        "rms_energy": 0.776,
+        "peak_db": -1.74,
+        "zero_crossing_rate": 0.2019,
+        "spectral_centroid_hz": 2823.5,
+        "high_freq_burst_ratio": 0.6564,
+        "low_freq_thud_ratio": 0.2163,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_053",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 7.624,
+        "jerk_max": 222.33,
+        "delta_v": 38.83,
+        "post_impact_stillness": 0.73,
+        "pitch_roll_delta": 38.36,
+        "vertical_impulse_ratio": 0.333,
+        "duration_ms": 166.4
+      },
+      "audio": {
+        "rms_energy": 0.5299,
+        "peak_db": -8.06,
+        "zero_crossing_rate": 0.2442,
+        "spectral_centroid_hz": 2595.9,
+        "high_freq_burst_ratio": 0.564,
+        "low_freq_thud_ratio": 0.1444,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_054",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 5.551,
+        "jerk_max": 156.18,
+        "delta_v": 62.3,
+        "post_impact_stillness": 0.757,
+        "pitch_roll_delta": 20.39,
+        "vertical_impulse_ratio": 0.268,
+        "duration_ms": 164.4
+      },
+      "audio": {
+        "rms_energy": 0.6769,
+        "peak_db": -10.3,
+        "zero_crossing_rate": 0.3635,
+        "spectral_centroid_hz": 2173.5,
+        "high_freq_burst_ratio": 0.5781,
+        "low_freq_thud_ratio": 0.3899,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_055",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 7.83,
+        "jerk_max": 134.26,
+        "delta_v": 43.02,
+        "post_impact_stillness": 0.495,
+        "pitch_roll_delta": 69.89,
+        "vertical_impulse_ratio": 0.125,
+        "duration_ms": 183.3
+      },
+      "audio": {
+        "rms_energy": 0.4322,
+        "peak_db": -12.73,
+        "zero_crossing_rate": 0.2621,
+        "spectral_centroid_hz": 2023.4,
+        "high_freq_burst_ratio": 0.6273,
+        "low_freq_thud_ratio": 0.4359,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_056",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 6.359,
+        "jerk_max": 131.24,
+        "delta_v": 40.16,
+        "post_impact_stillness": 0.719,
+        "pitch_roll_delta": 54.86,
+        "vertical_impulse_ratio": 0.412,
+        "duration_ms": 284.7
+      },
+      "audio": {
+        "rms_energy": 0.7252,
+        "peak_db": -0.3,
+        "zero_crossing_rate": 0.2925,
+        "spectral_centroid_hz": 2514.5,
+        "high_freq_burst_ratio": 0.5607,
+        "low_freq_thud_ratio": 0.1723,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_057",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 5.686,
+        "jerk_max": 191.9,
+        "delta_v": 13.1,
+        "post_impact_stillness": 0.943,
+        "pitch_roll_delta": 46.8,
+        "vertical_impulse_ratio": 0.234,
+        "duration_ms": 236.9
+      },
+      "audio": {
+        "rms_energy": 0.638,
+        "peak_db": -4.79,
+        "zero_crossing_rate": 0.2135,
+        "spectral_centroid_hz": 2108.4,
+        "high_freq_burst_ratio": 0.4797,
+        "low_freq_thud_ratio": 0.2326,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_058",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 5.525,
+        "jerk_max": 174.55,
+        "delta_v": 58.86,
+        "post_impact_stillness": 0.833,
+        "pitch_roll_delta": 59.8,
+        "vertical_impulse_ratio": 0.321,
+        "duration_ms": 171.4
+      },
+      "audio": {
+        "rms_energy": 0.4474,
+        "peak_db": -1.83,
+        "zero_crossing_rate": 0.3836,
+        "spectral_centroid_hz": 2649.8,
+        "high_freq_burst_ratio": 0.5059,
+        "low_freq_thud_ratio": 0.187,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "crash_059",
+      "label": "CRASH",
+      "source": "uah_crash_profile+titung_crash",
+      "imu": {
+        "peak_g": 7.264,
+        "jerk_max": 220.27,
+        "delta_v": 26.58,
+        "post_impact_stillness": 0.454,
+        "pitch_roll_delta": 100.08,
+        "vertical_impulse_ratio": 0.359,
+        "duration_ms": 208.1
+      },
+      "audio": {
+        "rms_energy": 0.3668,
+        "peak_db": -2.32,
+        "zero_crossing_rate": 0.2558,
+        "spectral_centroid_hz": 2700.6,
+        "high_freq_burst_ratio": 0.65,
+        "low_freq_thud_ratio": 0.2384,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_000",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 6.724,
+        "jerk_max": 187.67,
+        "delta_v": 14.22,
+        "post_impact_stillness": 0.494,
+        "pitch_roll_delta": 49.17,
+        "vertical_impulse_ratio": 0.739,
+        "duration_ms": 118.7
+      },
+      "audio": {
+        "rms_energy": 0.2317,
+        "peak_db": -8.27,
+        "zero_crossing_rate": 0.117,
+        "spectral_centroid_hz": 1070.9,
+        "high_freq_burst_ratio": 0.3912,
+        "low_freq_thud_ratio": 0.5337,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": true
+    },
+    {
+      "id": "pothole_001",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.614,
+        "jerk_max": 214.91,
+        "delta_v": 9.94,
+        "post_impact_stillness": 0.69,
+        "pitch_roll_delta": 45.36,
+        "vertical_impulse_ratio": 0.499,
+        "duration_ms": 129.2
+      },
+      "audio": {
+        "rms_energy": 0.3895,
+        "peak_db": -10.19,
+        "zero_crossing_rate": 0.0717,
+        "spectral_centroid_hz": 964.7,
+        "high_freq_burst_ratio": 0.3066,
+        "low_freq_thud_ratio": 0.2912,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": true
+    },
+    {
+      "id": "pothole_002",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 5.905,
+        "jerk_max": 188.53,
+        "delta_v": 13.0,
+        "post_impact_stillness": 0.465,
+        "pitch_roll_delta": 25.23,
+        "vertical_impulse_ratio": 0.661,
+        "duration_ms": 136.6
+      },
+      "audio": {
+        "rms_energy": 0.2699,
+        "peak_db": -7.15,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 1295.9,
+        "high_freq_burst_ratio": 0.2357,
+        "low_freq_thud_ratio": 0.4817,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": true
+    },
+    {
+      "id": "pothole_003",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 5.94,
+        "jerk_max": 184.44,
+        "delta_v": 15.27,
+        "post_impact_stillness": 0.608,
+        "pitch_roll_delta": 42.67,
+        "vertical_impulse_ratio": 0.518,
+        "duration_ms": 109.5
+      },
+      "audio": {
+        "rms_energy": 0.2578,
+        "peak_db": -11.45,
+        "zero_crossing_rate": 0.1581,
+        "spectral_centroid_hz": 1124.5,
+        "high_freq_burst_ratio": 0.2716,
+        "low_freq_thud_ratio": 0.5865,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": true
+    },
+    {
+      "id": "pothole_004",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 5.523,
+        "jerk_max": 144.59,
+        "delta_v": 20.55,
+        "post_impact_stillness": 0.669,
+        "pitch_roll_delta": 44.95,
+        "vertical_impulse_ratio": 0.532,
+        "duration_ms": 128.6
+      },
+      "audio": {
+        "rms_energy": 0.3844,
+        "peak_db": -8.61,
+        "zero_crossing_rate": 0.0482,
+        "spectral_centroid_hz": 1124.6,
+        "high_freq_burst_ratio": 0.124,
+        "low_freq_thud_ratio": 0.7876,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": true
+    },
+    {
+      "id": "pothole_005",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.696,
+        "jerk_max": 178.82,
+        "delta_v": 13.98,
+        "post_impact_stillness": 0.594,
+        "pitch_roll_delta": 39.99,
+        "vertical_impulse_ratio": 0.619,
+        "duration_ms": 92.3
+      },
+      "audio": {
+        "rms_energy": 0.2271,
+        "peak_db": -7.57,
+        "zero_crossing_rate": 0.1253,
+        "spectral_centroid_hz": 990.9,
+        "high_freq_burst_ratio": 0.3131,
+        "low_freq_thud_ratio": 0.5395,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_006",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 5.234,
+        "jerk_max": 180.97,
+        "delta_v": 14.96,
+        "post_impact_stillness": 0.708,
+        "pitch_roll_delta": 33.86,
+        "vertical_impulse_ratio": 0.638,
+        "duration_ms": 122.3
+      },
+      "audio": {
+        "rms_energy": 0.278,
+        "peak_db": -8.18,
+        "zero_crossing_rate": 0.2059,
+        "spectral_centroid_hz": 1526.5,
+        "high_freq_burst_ratio": 0.3307,
+        "low_freq_thud_ratio": 0.6756,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_007",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 5.071,
+        "jerk_max": 151.79,
+        "delta_v": 17.81,
+        "post_impact_stillness": 0.471,
+        "pitch_roll_delta": 24.92,
+        "vertical_impulse_ratio": 0.514,
+        "duration_ms": 88.0
+      },
+      "audio": {
+        "rms_energy": 0.3935,
+        "peak_db": -4.5,
+        "zero_crossing_rate": 0.1158,
+        "spectral_centroid_hz": 1043.2,
+        "high_freq_burst_ratio": 0.1206,
+        "low_freq_thud_ratio": 0.5526,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_008",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.569,
+        "jerk_max": 195.42,
+        "delta_v": 12.52,
+        "post_impact_stillness": 0.578,
+        "pitch_roll_delta": 27.37,
+        "vertical_impulse_ratio": 0.674,
+        "duration_ms": 135.9
+      },
+      "audio": {
+        "rms_energy": 0.47,
+        "peak_db": -4.0,
+        "zero_crossing_rate": 0.1148,
+        "spectral_centroid_hz": 897.9,
+        "high_freq_burst_ratio": 0.2582,
+        "low_freq_thud_ratio": 0.5247,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_009",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.862,
+        "jerk_max": 48.49,
+        "delta_v": 2.39,
+        "post_impact_stillness": 0.413,
+        "pitch_roll_delta": 5.49,
+        "vertical_impulse_ratio": 0.835,
+        "duration_ms": 74.2
+      },
+      "audio": {
+        "rms_energy": 0.1631,
+        "peak_db": -24.96,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 748.4,
+        "high_freq_burst_ratio": 0.1069,
+        "low_freq_thud_ratio": 0.7717,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_010",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 2.559,
+        "jerk_max": 194.97,
+        "delta_v": 3.48,
+        "post_impact_stillness": 0.583,
+        "pitch_roll_delta": 2.06,
+        "vertical_impulse_ratio": 0.879,
+        "duration_ms": 84.1
+      },
+      "audio": {
+        "rms_energy": 0.287,
+        "peak_db": -21.04,
+        "zero_crossing_rate": 0.112,
+        "spectral_centroid_hz": 440.9,
+        "high_freq_burst_ratio": 0.2381,
+        "low_freq_thud_ratio": 0.784,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_011",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.145,
+        "jerk_max": 101.69,
+        "delta_v": 1.45,
+        "post_impact_stillness": 0.205,
+        "pitch_roll_delta": 10.88,
+        "vertical_impulse_ratio": 0.774,
+        "duration_ms": 76.0
+      },
+      "audio": {
+        "rms_energy": 0.2089,
+        "peak_db": -23.79,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 838.4,
+        "high_freq_burst_ratio": 0.1752,
+        "low_freq_thud_ratio": 0.8237,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_012",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.564,
+        "jerk_max": 93.07,
+        "delta_v": 4.62,
+        "post_impact_stillness": 0.304,
+        "pitch_roll_delta": 3.61,
+        "vertical_impulse_ratio": 0.772,
+        "duration_ms": 63.9
+      },
+      "audio": {
+        "rms_energy": 0.3175,
+        "peak_db": -13.33,
+        "zero_crossing_rate": 0.086,
+        "spectral_centroid_hz": 842.5,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.5281,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_013",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.001,
+        "jerk_max": 138.55,
+        "delta_v": 3.55,
+        "post_impact_stillness": 0.246,
+        "pitch_roll_delta": 7.66,
+        "vertical_impulse_ratio": 0.549,
+        "duration_ms": 47.7
+      },
+      "audio": {
+        "rms_energy": 0.3476,
+        "peak_db": -28.47,
+        "zero_crossing_rate": 0.0345,
+        "spectral_centroid_hz": 581.0,
+        "high_freq_burst_ratio": 0.0542,
+        "low_freq_thud_ratio": 0.6795,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_014",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.771,
+        "jerk_max": 87.49,
+        "delta_v": 4.89,
+        "post_impact_stillness": 0.086,
+        "pitch_roll_delta": 10.82,
+        "vertical_impulse_ratio": 0.653,
+        "duration_ms": 36.5
+      },
+      "audio": {
+        "rms_energy": 0.1674,
+        "peak_db": -26.79,
+        "zero_crossing_rate": 0.0311,
+        "spectral_centroid_hz": 643.5,
+        "high_freq_burst_ratio": 0.0295,
+        "low_freq_thud_ratio": 0.5686,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_015",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.647,
+        "jerk_max": 144.94,
+        "delta_v": 2.72,
+        "post_impact_stillness": 0.199,
+        "pitch_roll_delta": 6.44,
+        "vertical_impulse_ratio": 0.754,
+        "duration_ms": 41.3
+      },
+      "audio": {
+        "rms_energy": 0.2652,
+        "peak_db": -19.2,
+        "zero_crossing_rate": 0.0713,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.0703,
+        "low_freq_thud_ratio": 0.7649,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_016",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 2.687,
+        "jerk_max": 156.24,
+        "delta_v": 2.55,
+        "post_impact_stillness": 0.363,
+        "pitch_roll_delta": 4.54,
+        "vertical_impulse_ratio": 0.96,
+        "duration_ms": 39.4
+      },
+      "audio": {
+        "rms_energy": 0.2908,
+        "peak_db": -31.5,
+        "zero_crossing_rate": 0.168,
+        "spectral_centroid_hz": 405.9,
+        "high_freq_burst_ratio": 0.1534,
+        "low_freq_thud_ratio": 0.6891,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_017",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.148,
+        "jerk_max": 83.23,
+        "delta_v": 0.5,
+        "post_impact_stillness": 0.533,
+        "pitch_roll_delta": 11.37,
+        "vertical_impulse_ratio": 0.771,
+        "duration_ms": 50.2
+      },
+      "audio": {
+        "rms_energy": 0.254,
+        "peak_db": -19.46,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 309.6,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.6363,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_018",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.771,
+        "jerk_max": 136.01,
+        "delta_v": 4.62,
+        "post_impact_stillness": 0.219,
+        "pitch_roll_delta": 13.13,
+        "vertical_impulse_ratio": 0.816,
+        "duration_ms": 74.2
+      },
+      "audio": {
+        "rms_energy": 0.0946,
+        "peak_db": -26.42,
+        "zero_crossing_rate": 0.1612,
+        "spectral_centroid_hz": 352.1,
+        "high_freq_burst_ratio": 0.0324,
+        "low_freq_thud_ratio": 0.92,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_019",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.799,
+        "jerk_max": 135.66,
+        "delta_v": 1.53,
+        "post_impact_stillness": 0.174,
+        "pitch_roll_delta": 13.23,
+        "vertical_impulse_ratio": 0.927,
+        "duration_ms": 51.8
+      },
+      "audio": {
+        "rms_energy": 0.1952,
+        "peak_db": -25.2,
+        "zero_crossing_rate": 0.1385,
+        "spectral_centroid_hz": 392.9,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.5318,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_020",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.714,
+        "jerk_max": 163.82,
+        "delta_v": 4.71,
+        "post_impact_stillness": 0.032,
+        "pitch_roll_delta": 7.13,
+        "vertical_impulse_ratio": 0.651,
+        "duration_ms": 75.6
+      },
+      "audio": {
+        "rms_energy": 0.3021,
+        "peak_db": -21.66,
+        "zero_crossing_rate": 0.1304,
+        "spectral_centroid_hz": 366.7,
+        "high_freq_burst_ratio": 0.1687,
+        "low_freq_thud_ratio": 0.6326,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_021",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 5.104,
+        "jerk_max": 161.17,
+        "delta_v": 2.9,
+        "post_impact_stillness": 0.118,
+        "pitch_roll_delta": 11.16,
+        "vertical_impulse_ratio": 0.915,
+        "duration_ms": 40.6
+      },
+      "audio": {
+        "rms_energy": 0.2495,
+        "peak_db": -29.45,
+        "zero_crossing_rate": 0.0389,
+        "spectral_centroid_hz": 648.2,
+        "high_freq_burst_ratio": 0.1168,
+        "low_freq_thud_ratio": 0.5989,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_022",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.282,
+        "jerk_max": 137.36,
+        "delta_v": 0.87,
+        "post_impact_stillness": 0.282,
+        "pitch_roll_delta": 2.19,
+        "vertical_impulse_ratio": 0.771,
+        "duration_ms": 72.6
+      },
+      "audio": {
+        "rms_energy": 0.2672,
+        "peak_db": -21.3,
+        "zero_crossing_rate": 0.1333,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.0361,
+        "low_freq_thud_ratio": 0.7068,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_023",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.163,
+        "jerk_max": 89.83,
+        "delta_v": 6.68,
+        "post_impact_stillness": 0.531,
+        "pitch_roll_delta": 10.99,
+        "vertical_impulse_ratio": 0.722,
+        "duration_ms": 65.3
+      },
+      "audio": {
+        "rms_energy": 0.122,
+        "peak_db": -24.21,
+        "zero_crossing_rate": 0.1512,
+        "spectral_centroid_hz": 527.0,
+        "high_freq_burst_ratio": 0.1196,
+        "low_freq_thud_ratio": 0.5359,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_024",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.243,
+        "jerk_max": 40.0,
+        "delta_v": 6.69,
+        "post_impact_stillness": 0.258,
+        "pitch_roll_delta": 6.87,
+        "vertical_impulse_ratio": 0.774,
+        "duration_ms": 82.2
+      },
+      "audio": {
+        "rms_energy": 0.1341,
+        "peak_db": -20.83,
+        "zero_crossing_rate": 0.153,
+        "spectral_centroid_hz": 921.3,
+        "high_freq_burst_ratio": 0.0451,
+        "low_freq_thud_ratio": 0.6537,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_025",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.472,
+        "jerk_max": 86.13,
+        "delta_v": 6.49,
+        "post_impact_stillness": 0.178,
+        "pitch_roll_delta": 4.62,
+        "vertical_impulse_ratio": 0.731,
+        "duration_ms": 34.1
+      },
+      "audio": {
+        "rms_energy": 0.2043,
+        "peak_db": -29.2,
+        "zero_crossing_rate": 0.0649,
+        "spectral_centroid_hz": 529.5,
+        "high_freq_burst_ratio": 0.0427,
+        "low_freq_thud_ratio": 0.6002,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_026",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.441,
+        "jerk_max": 125.26,
+        "delta_v": 2.59,
+        "post_impact_stillness": 0.412,
+        "pitch_roll_delta": 2.07,
+        "vertical_impulse_ratio": 0.639,
+        "duration_ms": 47.8
+      },
+      "audio": {
+        "rms_energy": 0.3054,
+        "peak_db": -21.71,
+        "zero_crossing_rate": 0.1444,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.1099,
+        "low_freq_thud_ratio": 0.7343,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_027",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 2.948,
+        "jerk_max": 112.93,
+        "delta_v": 3.68,
+        "post_impact_stillness": 0.246,
+        "pitch_roll_delta": 14.3,
+        "vertical_impulse_ratio": 0.834,
+        "duration_ms": 53.2
+      },
+      "audio": {
+        "rms_energy": 0.3486,
+        "peak_db": -25.25,
+        "zero_crossing_rate": 0.1029,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.7455,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_028",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 2.782,
+        "jerk_max": 88.35,
+        "delta_v": 2.1,
+        "post_impact_stillness": 0.153,
+        "pitch_roll_delta": 2.27,
+        "vertical_impulse_ratio": 0.918,
+        "duration_ms": 65.2
+      },
+      "audio": {
+        "rms_energy": 0.2466,
+        "peak_db": -21.18,
+        "zero_crossing_rate": 0.1413,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.1295,
+        "low_freq_thud_ratio": 0.6681,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_029",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.009,
+        "jerk_max": 81.82,
+        "delta_v": 2.93,
+        "post_impact_stillness": 0.303,
+        "pitch_roll_delta": 5.26,
+        "vertical_impulse_ratio": 0.769,
+        "duration_ms": 41.9
+      },
+      "audio": {
+        "rms_energy": 0.266,
+        "peak_db": -16.06,
+        "zero_crossing_rate": 0.0672,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.7032,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_030",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.303,
+        "jerk_max": 141.53,
+        "delta_v": 0.5,
+        "post_impact_stillness": 0.227,
+        "pitch_roll_delta": 6.75,
+        "vertical_impulse_ratio": 0.63,
+        "duration_ms": 62.8
+      },
+      "audio": {
+        "rms_energy": 0.0898,
+        "peak_db": -19.69,
+        "zero_crossing_rate": 0.0681,
+        "spectral_centroid_hz": 273.4,
+        "high_freq_burst_ratio": 0.1202,
+        "low_freq_thud_ratio": 0.6894,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_031",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 2.138,
+        "jerk_max": 40.0,
+        "delta_v": 3.84,
+        "post_impact_stillness": 0.544,
+        "pitch_roll_delta": 6.59,
+        "vertical_impulse_ratio": 0.601,
+        "duration_ms": 56.7
+      },
+      "audio": {
+        "rms_energy": 0.2276,
+        "peak_db": -25.59,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 627.4,
+        "high_freq_burst_ratio": 0.0406,
+        "low_freq_thud_ratio": 0.5652,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_032",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.217,
+        "jerk_max": 122.67,
+        "delta_v": 5.11,
+        "post_impact_stillness": 0.269,
+        "pitch_roll_delta": 11.79,
+        "vertical_impulse_ratio": 0.832,
+        "duration_ms": 37.3
+      },
+      "audio": {
+        "rms_energy": 0.1715,
+        "peak_db": -22.83,
+        "zero_crossing_rate": 0.1546,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.0905,
+        "low_freq_thud_ratio": 0.8301,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_033",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.017,
+        "jerk_max": 154.99,
+        "delta_v": 4.92,
+        "post_impact_stillness": 0.179,
+        "pitch_roll_delta": 6.48,
+        "vertical_impulse_ratio": 0.587,
+        "duration_ms": 80.3
+      },
+      "audio": {
+        "rms_energy": 0.3178,
+        "peak_db": -25.96,
+        "zero_crossing_rate": 0.1681,
+        "spectral_centroid_hz": 778.8,
+        "high_freq_burst_ratio": 0.3297,
+        "low_freq_thud_ratio": 0.92,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_034",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 2.404,
+        "jerk_max": 140.47,
+        "delta_v": 3.66,
+        "post_impact_stillness": 0.037,
+        "pitch_roll_delta": 5.58,
+        "vertical_impulse_ratio": 0.725,
+        "duration_ms": 80.0
+      },
+      "audio": {
+        "rms_energy": 0.1316,
+        "peak_db": -19.4,
+        "zero_crossing_rate": 0.088,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.7369,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_035",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 2.573,
+        "jerk_max": 89.39,
+        "delta_v": 1.61,
+        "post_impact_stillness": 0.517,
+        "pitch_roll_delta": 16.91,
+        "vertical_impulse_ratio": 0.612,
+        "duration_ms": 65.8
+      },
+      "audio": {
+        "rms_energy": 0.2021,
+        "peak_db": -16.1,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 717.1,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.4529,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_036",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.602,
+        "jerk_max": 85.27,
+        "delta_v": 6.13,
+        "post_impact_stillness": 0.226,
+        "pitch_roll_delta": 5.25,
+        "vertical_impulse_ratio": 0.918,
+        "duration_ms": 61.4
+      },
+      "audio": {
+        "rms_energy": 0.1494,
+        "peak_db": -23.69,
+        "zero_crossing_rate": 0.2216,
+        "spectral_centroid_hz": 483.6,
+        "high_freq_burst_ratio": 0.0826,
+        "low_freq_thud_ratio": 0.6071,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_037",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.377,
+        "jerk_max": 123.27,
+        "delta_v": 2.96,
+        "post_impact_stillness": 0.075,
+        "pitch_roll_delta": 9.97,
+        "vertical_impulse_ratio": 0.718,
+        "duration_ms": 61.0
+      },
+      "audio": {
+        "rms_energy": 0.0565,
+        "peak_db": -16.5,
+        "zero_crossing_rate": 0.1648,
+        "spectral_centroid_hz": 899.6,
+        "high_freq_burst_ratio": 0.1611,
+        "low_freq_thud_ratio": 0.8784,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_038",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.231,
+        "jerk_max": 139.74,
+        "delta_v": 7.86,
+        "post_impact_stillness": 0.624,
+        "pitch_roll_delta": 5.48,
+        "vertical_impulse_ratio": 0.757,
+        "duration_ms": 47.1
+      },
+      "audio": {
+        "rms_energy": 0.1657,
+        "peak_db": -21.49,
+        "zero_crossing_rate": 0.0313,
+        "spectral_centroid_hz": 232.7,
+        "high_freq_burst_ratio": 0.1871,
+        "low_freq_thud_ratio": 0.6849,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_039",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 2.197,
+        "jerk_max": 133.67,
+        "delta_v": 2.92,
+        "post_impact_stillness": 0.326,
+        "pitch_roll_delta": 3.92,
+        "vertical_impulse_ratio": 0.637,
+        "duration_ms": 56.7
+      },
+      "audio": {
+        "rms_energy": 0.2389,
+        "peak_db": -15.22,
+        "zero_crossing_rate": 0.1185,
+        "spectral_centroid_hz": 400.2,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.7594,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_040",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 5.215,
+        "jerk_max": 94.53,
+        "delta_v": 5.73,
+        "post_impact_stillness": 0.412,
+        "pitch_roll_delta": 9.78,
+        "vertical_impulse_ratio": 0.854,
+        "duration_ms": 70.8
+      },
+      "audio": {
+        "rms_energy": 0.1241,
+        "peak_db": -24.66,
+        "zero_crossing_rate": 0.1519,
+        "spectral_centroid_hz": 454.2,
+        "high_freq_burst_ratio": 0.1591,
+        "low_freq_thud_ratio": 0.5882,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_041",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 2.949,
+        "jerk_max": 93.28,
+        "delta_v": 1.18,
+        "post_impact_stillness": 0.225,
+        "pitch_roll_delta": 8.8,
+        "vertical_impulse_ratio": 0.788,
+        "duration_ms": 73.8
+      },
+      "audio": {
+        "rms_energy": 0.2423,
+        "peak_db": -22.25,
+        "zero_crossing_rate": 0.0952,
+        "spectral_centroid_hz": 618.1,
+        "high_freq_burst_ratio": 0.0336,
+        "low_freq_thud_ratio": 0.7089,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_042",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.148,
+        "jerk_max": 133.12,
+        "delta_v": 6.17,
+        "post_impact_stillness": 0.372,
+        "pitch_roll_delta": 12.61,
+        "vertical_impulse_ratio": 0.726,
+        "duration_ms": 75.3
+      },
+      "audio": {
+        "rms_energy": 0.2437,
+        "peak_db": -24.95,
+        "zero_crossing_rate": 0.1081,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.7435,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_043",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.567,
+        "jerk_max": 181.71,
+        "delta_v": 8.19,
+        "post_impact_stillness": 0.126,
+        "pitch_roll_delta": 6.16,
+        "vertical_impulse_ratio": 0.859,
+        "duration_ms": 55.1
+      },
+      "audio": {
+        "rms_energy": 0.0965,
+        "peak_db": -29.02,
+        "zero_crossing_rate": 0.1711,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.2009,
+        "low_freq_thud_ratio": 0.4374,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_044",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.586,
+        "jerk_max": 116.21,
+        "delta_v": 7.43,
+        "post_impact_stillness": 0.572,
+        "pitch_roll_delta": 4.83,
+        "vertical_impulse_ratio": 0.802,
+        "duration_ms": 60.7
+      },
+      "audio": {
+        "rms_energy": 0.1987,
+        "peak_db": -18.32,
+        "zero_crossing_rate": 0.0795,
+        "spectral_centroid_hz": 688.2,
+        "high_freq_burst_ratio": 0.0509,
+        "low_freq_thud_ratio": 0.6809,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_045",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 2.925,
+        "jerk_max": 113.01,
+        "delta_v": 3.14,
+        "post_impact_stillness": 0.321,
+        "pitch_roll_delta": 2.73,
+        "vertical_impulse_ratio": 0.791,
+        "duration_ms": 54.6
+      },
+      "audio": {
+        "rms_energy": 0.03,
+        "peak_db": -11.05,
+        "zero_crossing_rate": 0.1187,
+        "spectral_centroid_hz": 646.5,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.6111,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_046",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 2.582,
+        "jerk_max": 136.14,
+        "delta_v": 4.37,
+        "post_impact_stillness": 0.195,
+        "pitch_roll_delta": 4.32,
+        "vertical_impulse_ratio": 0.948,
+        "duration_ms": 40.6
+      },
+      "audio": {
+        "rms_energy": 0.3347,
+        "peak_db": -17.33,
+        "zero_crossing_rate": 0.1464,
+        "spectral_centroid_hz": 361.1,
+        "high_freq_burst_ratio": 0.1323,
+        "low_freq_thud_ratio": 0.7024,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_047",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.979,
+        "jerk_max": 57.89,
+        "delta_v": 3.29,
+        "post_impact_stillness": 0.365,
+        "pitch_roll_delta": 4.09,
+        "vertical_impulse_ratio": 0.748,
+        "duration_ms": 56.3
+      },
+      "audio": {
+        "rms_energy": 0.1339,
+        "peak_db": -30.27,
+        "zero_crossing_rate": 0.0727,
+        "spectral_centroid_hz": 567.0,
+        "high_freq_burst_ratio": 0.1271,
+        "low_freq_thud_ratio": 0.6856,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_048",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.406,
+        "jerk_max": 105.14,
+        "delta_v": 1.07,
+        "post_impact_stillness": 0.34,
+        "pitch_roll_delta": 9.94,
+        "vertical_impulse_ratio": 0.904,
+        "duration_ms": 67.0
+      },
+      "audio": {
+        "rms_energy": 0.1432,
+        "peak_db": -28.0,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 301.9,
+        "high_freq_burst_ratio": 0.1371,
+        "low_freq_thud_ratio": 0.6175,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_049",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.226,
+        "jerk_max": 152.1,
+        "delta_v": 4.63,
+        "post_impact_stillness": 0.389,
+        "pitch_roll_delta": 5.71,
+        "vertical_impulse_ratio": 0.689,
+        "duration_ms": 53.8
+      },
+      "audio": {
+        "rms_energy": 0.2064,
+        "peak_db": -21.44,
+        "zero_crossing_rate": 0.0353,
+        "spectral_centroid_hz": 333.9,
+        "high_freq_burst_ratio": 0.0965,
+        "low_freq_thud_ratio": 0.748,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_050",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.373,
+        "jerk_max": 82.31,
+        "delta_v": 2.53,
+        "post_impact_stillness": 0.155,
+        "pitch_roll_delta": 8.06,
+        "vertical_impulse_ratio": 0.72,
+        "duration_ms": 52.5
+      },
+      "audio": {
+        "rms_energy": 0.3861,
+        "peak_db": -21.76,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 523.9,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.88,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_051",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.83,
+        "jerk_max": 103.56,
+        "delta_v": 6.33,
+        "post_impact_stillness": 0.752,
+        "pitch_roll_delta": 5.13,
+        "vertical_impulse_ratio": 0.56,
+        "duration_ms": 61.1
+      },
+      "audio": {
+        "rms_energy": 0.1366,
+        "peak_db": -28.59,
+        "zero_crossing_rate": 0.178,
+        "spectral_centroid_hz": 759.1,
+        "high_freq_burst_ratio": 0.0927,
+        "low_freq_thud_ratio": 0.804,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_052",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 4.304,
+        "jerk_max": 102.07,
+        "delta_v": 0.83,
+        "post_impact_stillness": 0.117,
+        "pitch_roll_delta": 11.19,
+        "vertical_impulse_ratio": 0.536,
+        "duration_ms": 72.1
+      },
+      "audio": {
+        "rms_energy": 0.1888,
+        "peak_db": -19.71,
+        "zero_crossing_rate": 0.1077,
+        "spectral_centroid_hz": 810.6,
+        "high_freq_burst_ratio": 0.0817,
+        "low_freq_thud_ratio": 0.5214,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_053",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.979,
+        "jerk_max": 92.96,
+        "delta_v": 2.16,
+        "post_impact_stillness": 0.469,
+        "pitch_roll_delta": 7.87,
+        "vertical_impulse_ratio": 0.812,
+        "duration_ms": 49.5
+      },
+      "audio": {
+        "rms_energy": 0.2406,
+        "peak_db": -18.21,
+        "zero_crossing_rate": 0.1077,
+        "spectral_centroid_hz": 170.1,
+        "high_freq_burst_ratio": 0.144,
+        "low_freq_thud_ratio": 0.7586,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_054",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.595,
+        "jerk_max": 152.42,
+        "delta_v": 3.97,
+        "post_impact_stillness": 0.191,
+        "pitch_roll_delta": 10.38,
+        "vertical_impulse_ratio": 0.714,
+        "duration_ms": 53.6
+      },
+      "audio": {
+        "rms_energy": 0.1049,
+        "peak_db": -16.23,
+        "zero_crossing_rate": 0.1228,
+        "spectral_centroid_hz": 393.9,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.6529,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_055",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.447,
+        "jerk_max": 99.02,
+        "delta_v": 5.06,
+        "post_impact_stillness": 0.456,
+        "pitch_roll_delta": 12.3,
+        "vertical_impulse_ratio": 0.649,
+        "duration_ms": 53.7
+      },
+      "audio": {
+        "rms_energy": 0.108,
+        "peak_db": -19.86,
+        "zero_crossing_rate": 0.1367,
+        "spectral_centroid_hz": 662.3,
+        "high_freq_burst_ratio": 0.1716,
+        "low_freq_thud_ratio": 0.7159,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_056",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.69,
+        "jerk_max": 84.13,
+        "delta_v": 3.96,
+        "post_impact_stillness": 0.08,
+        "pitch_roll_delta": 8.87,
+        "vertical_impulse_ratio": 0.715,
+        "duration_ms": 46.3
+      },
+      "audio": {
+        "rms_energy": 0.1822,
+        "peak_db": -21.72,
+        "zero_crossing_rate": 0.1612,
+        "spectral_centroid_hz": 233.2,
+        "high_freq_burst_ratio": 0.2587,
+        "low_freq_thud_ratio": 0.5103,
+        "ambient_rain_noise": true
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_057",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.148,
+        "jerk_max": 80.14,
+        "delta_v": 1.64,
+        "post_impact_stillness": 0.174,
+        "pitch_roll_delta": 0.5,
+        "vertical_impulse_ratio": 0.768,
+        "duration_ms": 89.1
+      },
+      "audio": {
+        "rms_energy": 0.1038,
+        "peak_db": -18.34,
+        "zero_crossing_rate": 0.1467,
+        "spectral_centroid_hz": 301.2,
+        "high_freq_burst_ratio": 0.185,
+        "low_freq_thud_ratio": 0.6211,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_058",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 2.516,
+        "jerk_max": 175.65,
+        "delta_v": 5.16,
+        "post_impact_stillness": 0.106,
+        "pitch_roll_delta": 12.37,
+        "vertical_impulse_ratio": 0.583,
+        "duration_ms": 58.3
+      },
+      "audio": {
+        "rms_energy": 0.1779,
+        "peak_db": -24.01,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 208.5,
+        "high_freq_burst_ratio": 0.1835,
+        "low_freq_thud_ratio": 0.8098,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "pothole_059",
+      "label": "POTHOLE_BUMP",
+      "source": "uah_rough_road+titung_road_noise",
+      "imu": {
+        "peak_g": 3.75,
+        "jerk_max": 152.86,
+        "delta_v": 7.33,
+        "post_impact_stillness": 0.157,
+        "pitch_roll_delta": 0.5,
+        "vertical_impulse_ratio": 0.813,
+        "duration_ms": 36.5
+      },
+      "audio": {
+        "rms_energy": 0.161,
+        "peak_db": -26.19,
+        "zero_crossing_rate": 0.0577,
+        "spectral_centroid_hz": 423.3,
+        "high_freq_burst_ratio": 0.2691,
+        "low_freq_thud_ratio": 0.3878,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_000",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.529,
+        "jerk_max": 25.35,
+        "delta_v": 42.84,
+        "post_impact_stillness": 0.429,
+        "pitch_roll_delta": 7.42,
+        "vertical_impulse_ratio": 0.172,
+        "duration_ms": 522.2
+      },
+      "audio": {
+        "rms_energy": 0.4279,
+        "peak_db": -5.55,
+        "zero_crossing_rate": 0.2594,
+        "spectral_centroid_hz": 3420.1,
+        "high_freq_burst_ratio": 0.6078,
+        "low_freq_thud_ratio": 0.02,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_001",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.211,
+        "jerk_max": 31.98,
+        "delta_v": 38.77,
+        "post_impact_stillness": 0.434,
+        "pitch_roll_delta": 12.36,
+        "vertical_impulse_ratio": 0.13,
+        "duration_ms": 707.7
+      },
+      "audio": {
+        "rms_energy": 0.4733,
+        "peak_db": -13.98,
+        "zero_crossing_rate": 0.3189,
+        "spectral_centroid_hz": 2879.9,
+        "high_freq_burst_ratio": 0.5865,
+        "low_freq_thud_ratio": 0.1654,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_002",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.848,
+        "jerk_max": 21.45,
+        "delta_v": 60.61,
+        "post_impact_stillness": 0.574,
+        "pitch_roll_delta": 6.09,
+        "vertical_impulse_ratio": 0.27,
+        "duration_ms": 490.6
+      },
+      "audio": {
+        "rms_energy": 0.4413,
+        "peak_db": -12.73,
+        "zero_crossing_rate": 0.3121,
+        "spectral_centroid_hz": 2963.5,
+        "high_freq_burst_ratio": 0.5425,
+        "low_freq_thud_ratio": 0.0375,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_003",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.439,
+        "jerk_max": 40.78,
+        "delta_v": 51.59,
+        "post_impact_stillness": 0.799,
+        "pitch_roll_delta": 2.98,
+        "vertical_impulse_ratio": 0.22,
+        "duration_ms": 587.2
+      },
+      "audio": {
+        "rms_energy": 0.444,
+        "peak_db": -12.5,
+        "zero_crossing_rate": 0.3426,
+        "spectral_centroid_hz": 3063.2,
+        "high_freq_burst_ratio": 0.6988,
+        "low_freq_thud_ratio": 0.0833,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_004",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.576,
+        "jerk_max": 41.93,
+        "delta_v": 52.97,
+        "post_impact_stillness": 0.576,
+        "pitch_roll_delta": 9.75,
+        "vertical_impulse_ratio": 0.191,
+        "duration_ms": 924.3
+      },
+      "audio": {
+        "rms_energy": 0.4359,
+        "peak_db": -6.35,
+        "zero_crossing_rate": 0.2924,
+        "spectral_centroid_hz": 4015.9,
+        "high_freq_burst_ratio": 0.7127,
+        "low_freq_thud_ratio": 0.0478,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_005",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.206,
+        "jerk_max": 8.68,
+        "delta_v": 28.15,
+        "post_impact_stillness": 0.757,
+        "pitch_roll_delta": 7.92,
+        "vertical_impulse_ratio": 0.173,
+        "duration_ms": 567.7
+      },
+      "audio": {
+        "rms_energy": 0.1223,
+        "peak_db": -23.23,
+        "zero_crossing_rate": 0.0305,
+        "spectral_centroid_hz": 956.5,
+        "high_freq_burst_ratio": 0.0605,
+        "low_freq_thud_ratio": 0.5972,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_006",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.479,
+        "jerk_max": 14.97,
+        "delta_v": 36.41,
+        "post_impact_stillness": 0.392,
+        "pitch_roll_delta": 5.16,
+        "vertical_impulse_ratio": 0.202,
+        "duration_ms": 814.1
+      },
+      "audio": {
+        "rms_energy": 0.0744,
+        "peak_db": -28.02,
+        "zero_crossing_rate": 0.1241,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.1067,
+        "low_freq_thud_ratio": 0.8211,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_007",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.314,
+        "jerk_max": 35.39,
+        "delta_v": 29.26,
+        "post_impact_stillness": 0.536,
+        "pitch_roll_delta": 7.71,
+        "vertical_impulse_ratio": 0.16,
+        "duration_ms": 533.9
+      },
+      "audio": {
+        "rms_energy": 0.1935,
+        "peak_db": -34.48,
+        "zero_crossing_rate": 0.048,
+        "spectral_centroid_hz": 498.1,
+        "high_freq_burst_ratio": 0.1486,
+        "low_freq_thud_ratio": 0.5398,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_008",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.749,
+        "jerk_max": 27.37,
+        "delta_v": 36.68,
+        "post_impact_stillness": 0.369,
+        "pitch_roll_delta": 6.17,
+        "vertical_impulse_ratio": 0.352,
+        "duration_ms": 634.7
+      },
+      "audio": {
+        "rms_energy": 0.1535,
+        "peak_db": -26.34,
+        "zero_crossing_rate": 0.078,
+        "spectral_centroid_hz": 1585.6,
+        "high_freq_burst_ratio": 0.1443,
+        "low_freq_thud_ratio": 0.4934,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_009",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.711,
+        "jerk_max": 16.66,
+        "delta_v": 16.25,
+        "post_impact_stillness": 0.549,
+        "pitch_roll_delta": 10.31,
+        "vertical_impulse_ratio": 0.226,
+        "duration_ms": 564.3
+      },
+      "audio": {
+        "rms_energy": 0.2464,
+        "peak_db": -26.39,
+        "zero_crossing_rate": 0.0576,
+        "spectral_centroid_hz": 1031.0,
+        "high_freq_burst_ratio": 0.2215,
+        "low_freq_thud_ratio": 0.6079,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_010",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.914,
+        "jerk_max": 13.89,
+        "delta_v": 30.5,
+        "post_impact_stillness": 0.367,
+        "pitch_roll_delta": 3.05,
+        "vertical_impulse_ratio": 0.181,
+        "duration_ms": 612.1
+      },
+      "audio": {
+        "rms_energy": 0.3088,
+        "peak_db": -30.01,
+        "zero_crossing_rate": 0.1663,
+        "spectral_centroid_hz": 1325.6,
+        "high_freq_burst_ratio": 0.2657,
+        "low_freq_thud_ratio": 0.7282,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_011",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.305,
+        "jerk_max": 11.81,
+        "delta_v": 32.38,
+        "post_impact_stillness": 0.548,
+        "pitch_roll_delta": 7.12,
+        "vertical_impulse_ratio": 0.317,
+        "duration_ms": 780.6
+      },
+      "audio": {
+        "rms_energy": 0.081,
+        "peak_db": -21.33,
+        "zero_crossing_rate": 0.059,
+        "spectral_centroid_hz": 606.1,
+        "high_freq_burst_ratio": 0.1557,
+        "low_freq_thud_ratio": 0.5961,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_012",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.135,
+        "jerk_max": 22.46,
+        "delta_v": 29.54,
+        "post_impact_stillness": 0.765,
+        "pitch_roll_delta": 8.93,
+        "vertical_impulse_ratio": 0.088,
+        "duration_ms": 962.3
+      },
+      "audio": {
+        "rms_energy": 0.136,
+        "peak_db": -22.42,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 259.2,
+        "high_freq_burst_ratio": 0.3306,
+        "low_freq_thud_ratio": 0.6445,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_013",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.101,
+        "jerk_max": 17.42,
+        "delta_v": 36.69,
+        "post_impact_stillness": 0.651,
+        "pitch_roll_delta": 9.53,
+        "vertical_impulse_ratio": 0.143,
+        "duration_ms": 920.1
+      },
+      "audio": {
+        "rms_energy": 0.3636,
+        "peak_db": -26.18,
+        "zero_crossing_rate": 0.0713,
+        "spectral_centroid_hz": 190.0,
+        "high_freq_burst_ratio": 0.1458,
+        "low_freq_thud_ratio": 0.704,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_014",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.749,
+        "jerk_max": 13.32,
+        "delta_v": 28.54,
+        "post_impact_stillness": 0.733,
+        "pitch_roll_delta": 8.0,
+        "vertical_impulse_ratio": 0.276,
+        "duration_ms": 263.5
+      },
+      "audio": {
+        "rms_energy": 0.1579,
+        "peak_db": -18.19,
+        "zero_crossing_rate": 0.1602,
+        "spectral_centroid_hz": 854.4,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.5488,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_015",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.023,
+        "jerk_max": 27.34,
+        "delta_v": 33.41,
+        "post_impact_stillness": 0.517,
+        "pitch_roll_delta": 9.34,
+        "vertical_impulse_ratio": 0.146,
+        "duration_ms": 621.3
+      },
+      "audio": {
+        "rms_energy": 0.2266,
+        "peak_db": -23.88,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.3245,
+        "low_freq_thud_ratio": 0.688,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_016",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.779,
+        "jerk_max": 21.9,
+        "delta_v": 28.27,
+        "post_impact_stillness": 0.445,
+        "pitch_roll_delta": 9.28,
+        "vertical_impulse_ratio": 0.109,
+        "duration_ms": 260.3
+      },
+      "audio": {
+        "rms_energy": 0.1325,
+        "peak_db": -26.81,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 597.0,
+        "high_freq_burst_ratio": 0.1794,
+        "low_freq_thud_ratio": 0.7583,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_017",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.223,
+        "jerk_max": 16.79,
+        "delta_v": 12.67,
+        "post_impact_stillness": 0.643,
+        "pitch_roll_delta": 5.78,
+        "vertical_impulse_ratio": 0.238,
+        "duration_ms": 559.5
+      },
+      "audio": {
+        "rms_energy": 0.1327,
+        "peak_db": -27.1,
+        "zero_crossing_rate": 0.1838,
+        "spectral_centroid_hz": 1041.8,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.7858,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_018",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.672,
+        "jerk_max": 28.02,
+        "delta_v": 20.17,
+        "post_impact_stillness": 0.599,
+        "pitch_roll_delta": 7.23,
+        "vertical_impulse_ratio": 0.285,
+        "duration_ms": 333.4
+      },
+      "audio": {
+        "rms_energy": 0.2286,
+        "peak_db": -24.93,
+        "zero_crossing_rate": 0.0276,
+        "spectral_centroid_hz": 660.9,
+        "high_freq_burst_ratio": 0.2134,
+        "low_freq_thud_ratio": 0.9,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_019",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.98,
+        "jerk_max": 33.13,
+        "delta_v": 33.62,
+        "post_impact_stillness": 0.769,
+        "pitch_roll_delta": 7.79,
+        "vertical_impulse_ratio": 0.176,
+        "duration_ms": 320.1
+      },
+      "audio": {
+        "rms_energy": 0.03,
+        "peak_db": -31.71,
+        "zero_crossing_rate": 0.0435,
+        "spectral_centroid_hz": 710.1,
+        "high_freq_burst_ratio": 0.1435,
+        "low_freq_thud_ratio": 0.593,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_020",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.899,
+        "jerk_max": 6.0,
+        "delta_v": 30.38,
+        "post_impact_stillness": 0.827,
+        "pitch_roll_delta": 6.45,
+        "vertical_impulse_ratio": 0.126,
+        "duration_ms": 882.9
+      },
+      "audio": {
+        "rms_energy": 0.2345,
+        "peak_db": -14.13,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 410.0,
+        "high_freq_burst_ratio": 0.0672,
+        "low_freq_thud_ratio": 0.69,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_021",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.018,
+        "jerk_max": 25.31,
+        "delta_v": 34.55,
+        "post_impact_stillness": 0.787,
+        "pitch_roll_delta": 8.31,
+        "vertical_impulse_ratio": 0.167,
+        "duration_ms": 664.1
+      },
+      "audio": {
+        "rms_energy": 0.066,
+        "peak_db": -28.88,
+        "zero_crossing_rate": 0.0694,
+        "spectral_centroid_hz": 953.3,
+        "high_freq_burst_ratio": 0.0675,
+        "low_freq_thud_ratio": 0.6388,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_022",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.086,
+        "jerk_max": 37.02,
+        "delta_v": 23.3,
+        "post_impact_stillness": 0.575,
+        "pitch_roll_delta": 7.63,
+        "vertical_impulse_ratio": 0.188,
+        "duration_ms": 518.5
+      },
+      "audio": {
+        "rms_energy": 0.0817,
+        "peak_db": -25.55,
+        "zero_crossing_rate": 0.1573,
+        "spectral_centroid_hz": 966.5,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.8671,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_023",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.26,
+        "jerk_max": 17.16,
+        "delta_v": 12.0,
+        "post_impact_stillness": 0.639,
+        "pitch_roll_delta": 4.94,
+        "vertical_impulse_ratio": 0.244,
+        "duration_ms": 493.3
+      },
+      "audio": {
+        "rms_energy": 0.2032,
+        "peak_db": -25.79,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 267.5,
+        "high_freq_burst_ratio": 0.2265,
+        "low_freq_thud_ratio": 0.6982,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_024",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.249,
+        "jerk_max": 22.33,
+        "delta_v": 32.47,
+        "post_impact_stillness": 0.828,
+        "pitch_roll_delta": 11.62,
+        "vertical_impulse_ratio": 0.247,
+        "duration_ms": 430.8
+      },
+      "audio": {
+        "rms_energy": 0.1509,
+        "peak_db": -25.54,
+        "zero_crossing_rate": 0.1132,
+        "spectral_centroid_hz": 492.6,
+        "high_freq_burst_ratio": 0.0528,
+        "low_freq_thud_ratio": 0.5495,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_025",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.838,
+        "jerk_max": 38.87,
+        "delta_v": 12.0,
+        "post_impact_stillness": 0.442,
+        "pitch_roll_delta": 10.87,
+        "vertical_impulse_ratio": 0.183,
+        "duration_ms": 745.4
+      },
+      "audio": {
+        "rms_energy": 0.089,
+        "peak_db": -30.44,
+        "zero_crossing_rate": 0.0331,
+        "spectral_centroid_hz": 437.7,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.6207,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_026",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.812,
+        "jerk_max": 18.52,
+        "delta_v": 27.13,
+        "post_impact_stillness": 0.809,
+        "pitch_roll_delta": 3.82,
+        "vertical_impulse_ratio": 0.242,
+        "duration_ms": 568.5
+      },
+      "audio": {
+        "rms_energy": 0.03,
+        "peak_db": -16.89,
+        "zero_crossing_rate": 0.1179,
+        "spectral_centroid_hz": 931.3,
+        "high_freq_burst_ratio": 0.0699,
+        "low_freq_thud_ratio": 0.8186,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_027",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.668,
+        "jerk_max": 47.92,
+        "delta_v": 12.77,
+        "post_impact_stillness": 0.788,
+        "pitch_roll_delta": 7.0,
+        "vertical_impulse_ratio": 0.14,
+        "duration_ms": 712.3
+      },
+      "audio": {
+        "rms_energy": 0.03,
+        "peak_db": -22.58,
+        "zero_crossing_rate": 0.0731,
+        "spectral_centroid_hz": 287.9,
+        "high_freq_burst_ratio": 0.2179,
+        "low_freq_thud_ratio": 0.7641,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_028",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.782,
+        "jerk_max": 10.91,
+        "delta_v": 34.02,
+        "post_impact_stillness": 0.617,
+        "pitch_roll_delta": 9.0,
+        "vertical_impulse_ratio": 0.187,
+        "duration_ms": 294.5
+      },
+      "audio": {
+        "rms_energy": 0.2638,
+        "peak_db": -24.2,
+        "zero_crossing_rate": 0.0256,
+        "spectral_centroid_hz": 181.9,
+        "high_freq_burst_ratio": 0.2428,
+        "low_freq_thud_ratio": 0.5335,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_029",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.029,
+        "jerk_max": 42.17,
+        "delta_v": 33.58,
+        "post_impact_stillness": 0.582,
+        "pitch_roll_delta": 10.76,
+        "vertical_impulse_ratio": 0.284,
+        "duration_ms": 634.7
+      },
+      "audio": {
+        "rms_energy": 0.128,
+        "peak_db": -22.83,
+        "zero_crossing_rate": 0.1134,
+        "spectral_centroid_hz": 591.9,
+        "high_freq_burst_ratio": 0.0917,
+        "low_freq_thud_ratio": 0.6823,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_030",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.229,
+        "jerk_max": 28.64,
+        "delta_v": 33.99,
+        "post_impact_stillness": 0.768,
+        "pitch_roll_delta": 7.74,
+        "vertical_impulse_ratio": 0.05,
+        "duration_ms": 634.3
+      },
+      "audio": {
+        "rms_energy": 0.1161,
+        "peak_db": -31.1,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 1028.0,
+        "high_freq_burst_ratio": 0.2426,
+        "low_freq_thud_ratio": 0.5725,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_031",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.561,
+        "jerk_max": 31.5,
+        "delta_v": 23.11,
+        "post_impact_stillness": 0.439,
+        "pitch_roll_delta": 11.54,
+        "vertical_impulse_ratio": 0.15,
+        "duration_ms": 635.1
+      },
+      "audio": {
+        "rms_energy": 0.1979,
+        "peak_db": -22.98,
+        "zero_crossing_rate": 0.1102,
+        "spectral_centroid_hz": 724.5,
+        "high_freq_burst_ratio": 0.0568,
+        "low_freq_thud_ratio": 0.5031,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_032",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.471,
+        "jerk_max": 14.36,
+        "delta_v": 26.01,
+        "post_impact_stillness": 0.441,
+        "pitch_roll_delta": 8.43,
+        "vertical_impulse_ratio": 0.276,
+        "duration_ms": 801.8
+      },
+      "audio": {
+        "rms_energy": 0.2113,
+        "peak_db": -21.57,
+        "zero_crossing_rate": 0.1594,
+        "spectral_centroid_hz": 424.3,
+        "high_freq_burst_ratio": 0.0825,
+        "low_freq_thud_ratio": 0.4591,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_033",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.304,
+        "jerk_max": 22.39,
+        "delta_v": 31.47,
+        "post_impact_stillness": 0.52,
+        "pitch_roll_delta": 8.99,
+        "vertical_impulse_ratio": 0.137,
+        "duration_ms": 597.4
+      },
+      "audio": {
+        "rms_energy": 0.1339,
+        "peak_db": -27.21,
+        "zero_crossing_rate": 0.1198,
+        "spectral_centroid_hz": 391.0,
+        "high_freq_burst_ratio": 0.2614,
+        "low_freq_thud_ratio": 0.8,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_034",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.923,
+        "jerk_max": 17.66,
+        "delta_v": 44.07,
+        "post_impact_stillness": 0.382,
+        "pitch_roll_delta": 4.6,
+        "vertical_impulse_ratio": 0.165,
+        "duration_ms": 855.7
+      },
+      "audio": {
+        "rms_energy": 0.2541,
+        "peak_db": -19.95,
+        "zero_crossing_rate": 0.1551,
+        "spectral_centroid_hz": 350.0,
+        "high_freq_burst_ratio": 0.0818,
+        "low_freq_thud_ratio": 0.8337,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_035",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.368,
+        "jerk_max": 15.64,
+        "delta_v": 28.18,
+        "post_impact_stillness": 0.431,
+        "pitch_roll_delta": 7.88,
+        "vertical_impulse_ratio": 0.163,
+        "duration_ms": 929.2
+      },
+      "audio": {
+        "rms_energy": 0.2441,
+        "peak_db": -31.98,
+        "zero_crossing_rate": 0.0505,
+        "spectral_centroid_hz": 428.4,
+        "high_freq_burst_ratio": 0.1301,
+        "low_freq_thud_ratio": 0.6744,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_036",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.733,
+        "jerk_max": 33.13,
+        "delta_v": 39.22,
+        "post_impact_stillness": 0.654,
+        "pitch_roll_delta": 5.26,
+        "vertical_impulse_ratio": 0.212,
+        "duration_ms": 682.9
+      },
+      "audio": {
+        "rms_energy": 0.1301,
+        "peak_db": -22.33,
+        "zero_crossing_rate": 0.1904,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.1532,
+        "low_freq_thud_ratio": 0.7354,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_037",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.462,
+        "jerk_max": 27.87,
+        "delta_v": 19.63,
+        "post_impact_stillness": 0.373,
+        "pitch_roll_delta": 8.23,
+        "vertical_impulse_ratio": 0.102,
+        "duration_ms": 881.8
+      },
+      "audio": {
+        "rms_energy": 0.1547,
+        "peak_db": -22.67,
+        "zero_crossing_rate": 0.131,
+        "spectral_centroid_hz": 632.4,
+        "high_freq_burst_ratio": 0.0745,
+        "low_freq_thud_ratio": 0.7522,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_038",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.715,
+        "jerk_max": 52.64,
+        "delta_v": 33.42,
+        "post_impact_stillness": 0.428,
+        "pitch_roll_delta": 6.72,
+        "vertical_impulse_ratio": 0.078,
+        "duration_ms": 204.3
+      },
+      "audio": {
+        "rms_energy": 0.1654,
+        "peak_db": -24.75,
+        "zero_crossing_rate": 0.1398,
+        "spectral_centroid_hz": 381.5,
+        "high_freq_burst_ratio": 0.0749,
+        "low_freq_thud_ratio": 0.4677,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_039",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.15,
+        "jerk_max": 7.42,
+        "delta_v": 31.28,
+        "post_impact_stillness": 0.605,
+        "pitch_roll_delta": 12.53,
+        "vertical_impulse_ratio": 0.137,
+        "duration_ms": 759.3
+      },
+      "audio": {
+        "rms_energy": 0.0744,
+        "peak_db": -21.43,
+        "zero_crossing_rate": 0.0445,
+        "spectral_centroid_hz": 950.3,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.6421,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_040",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.909,
+        "jerk_max": 26.42,
+        "delta_v": 29.93,
+        "post_impact_stillness": 0.545,
+        "pitch_roll_delta": 1.0,
+        "vertical_impulse_ratio": 0.273,
+        "duration_ms": 659.9
+      },
+      "audio": {
+        "rms_energy": 0.3117,
+        "peak_db": -25.33,
+        "zero_crossing_rate": 0.0464,
+        "spectral_centroid_hz": 310.0,
+        "high_freq_burst_ratio": 0.1673,
+        "low_freq_thud_ratio": 0.5134,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_041",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.454,
+        "jerk_max": 23.82,
+        "delta_v": 35.58,
+        "post_impact_stillness": 0.482,
+        "pitch_roll_delta": 10.72,
+        "vertical_impulse_ratio": 0.097,
+        "duration_ms": 1087.9
+      },
+      "audio": {
+        "rms_energy": 0.1248,
+        "peak_db": -16.42,
+        "zero_crossing_rate": 0.1009,
+        "spectral_centroid_hz": 551.7,
+        "high_freq_burst_ratio": 0.2267,
+        "low_freq_thud_ratio": 0.6897,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_042",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.448,
+        "jerk_max": 24.53,
+        "delta_v": 28.41,
+        "post_impact_stillness": 0.794,
+        "pitch_roll_delta": 2.16,
+        "vertical_impulse_ratio": 0.215,
+        "duration_ms": 567.3
+      },
+      "audio": {
+        "rms_energy": 0.284,
+        "peak_db": -24.97,
+        "zero_crossing_rate": 0.0207,
+        "spectral_centroid_hz": 540.1,
+        "high_freq_burst_ratio": 0.2221,
+        "low_freq_thud_ratio": 0.6201,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_043",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.87,
+        "jerk_max": 37.06,
+        "delta_v": 22.87,
+        "post_impact_stillness": 0.57,
+        "pitch_roll_delta": 6.57,
+        "vertical_impulse_ratio": 0.169,
+        "duration_ms": 940.4
+      },
+      "audio": {
+        "rms_energy": 0.1469,
+        "peak_db": -19.61,
+        "zero_crossing_rate": 0.094,
+        "spectral_centroid_hz": 271.8,
+        "high_freq_burst_ratio": 0.1408,
+        "low_freq_thud_ratio": 0.5824,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_044",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.235,
+        "jerk_max": 26.95,
+        "delta_v": 23.54,
+        "post_impact_stillness": 0.783,
+        "pitch_roll_delta": 7.35,
+        "vertical_impulse_ratio": 0.212,
+        "duration_ms": 601.2
+      },
+      "audio": {
+        "rms_energy": 0.1887,
+        "peak_db": -21.82,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.0605,
+        "low_freq_thud_ratio": 0.6,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_045",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.522,
+        "jerk_max": 39.61,
+        "delta_v": 27.68,
+        "post_impact_stillness": 0.373,
+        "pitch_roll_delta": 7.25,
+        "vertical_impulse_ratio": 0.2,
+        "duration_ms": 559.6
+      },
+      "audio": {
+        "rms_energy": 0.2083,
+        "peak_db": -28.88,
+        "zero_crossing_rate": 0.1582,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.1786,
+        "low_freq_thud_ratio": 0.6949,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_046",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.295,
+        "jerk_max": 23.19,
+        "delta_v": 30.98,
+        "post_impact_stillness": 0.482,
+        "pitch_roll_delta": 12.22,
+        "vertical_impulse_ratio": 0.202,
+        "duration_ms": 727.3
+      },
+      "audio": {
+        "rms_energy": 0.112,
+        "peak_db": -21.12,
+        "zero_crossing_rate": 0.1158,
+        "spectral_centroid_hz": 316.8,
+        "high_freq_burst_ratio": 0.1949,
+        "low_freq_thud_ratio": 0.8582,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_047",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.15,
+        "jerk_max": 23.63,
+        "delta_v": 43.44,
+        "post_impact_stillness": 0.851,
+        "pitch_roll_delta": 8.28,
+        "vertical_impulse_ratio": 0.27,
+        "duration_ms": 902.4
+      },
+      "audio": {
+        "rms_energy": 0.2541,
+        "peak_db": -27.75,
+        "zero_crossing_rate": 0.0569,
+        "spectral_centroid_hz": 923.1,
+        "high_freq_burst_ratio": 0.1057,
+        "low_freq_thud_ratio": 0.599,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_048",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.559,
+        "jerk_max": 18.5,
+        "delta_v": 12.0,
+        "post_impact_stillness": 0.428,
+        "pitch_roll_delta": 9.43,
+        "vertical_impulse_ratio": 0.307,
+        "duration_ms": 500.8
+      },
+      "audio": {
+        "rms_energy": 0.0501,
+        "peak_db": -27.15,
+        "zero_crossing_rate": 0.048,
+        "spectral_centroid_hz": 163.8,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.6871,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_049",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.231,
+        "jerk_max": 21.83,
+        "delta_v": 34.78,
+        "post_impact_stillness": 0.871,
+        "pitch_roll_delta": 7.42,
+        "vertical_impulse_ratio": 0.094,
+        "duration_ms": 895.2
+      },
+      "audio": {
+        "rms_energy": 0.1108,
+        "peak_db": -21.91,
+        "zero_crossing_rate": 0.1779,
+        "spectral_centroid_hz": 1000.9,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.5221,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_050",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.911,
+        "jerk_max": 38.77,
+        "delta_v": 22.97,
+        "post_impact_stillness": 0.531,
+        "pitch_roll_delta": 10.99,
+        "vertical_impulse_ratio": 0.187,
+        "duration_ms": 553.6
+      },
+      "audio": {
+        "rms_energy": 0.3162,
+        "peak_db": -22.43,
+        "zero_crossing_rate": 0.0928,
+        "spectral_centroid_hz": 747.1,
+        "high_freq_burst_ratio": 0.1757,
+        "low_freq_thud_ratio": 0.7576,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_051",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.837,
+        "jerk_max": 26.69,
+        "delta_v": 28.0,
+        "post_impact_stillness": 0.537,
+        "pitch_roll_delta": 12.53,
+        "vertical_impulse_ratio": 0.18,
+        "duration_ms": 448.2
+      },
+      "audio": {
+        "rms_energy": 0.3079,
+        "peak_db": -29.33,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.02,
+        "low_freq_thud_ratio": 0.686,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_052",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.197,
+        "jerk_max": 22.66,
+        "delta_v": 27.68,
+        "post_impact_stillness": 0.431,
+        "pitch_roll_delta": 11.2,
+        "vertical_impulse_ratio": 0.221,
+        "duration_ms": 285.1
+      },
+      "audio": {
+        "rms_energy": 0.0592,
+        "peak_db": -16.42,
+        "zero_crossing_rate": 0.0306,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.2983,
+        "low_freq_thud_ratio": 0.6151,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_053",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.012,
+        "jerk_max": 38.43,
+        "delta_v": 36.92,
+        "post_impact_stillness": 0.703,
+        "pitch_roll_delta": 1.57,
+        "vertical_impulse_ratio": 0.123,
+        "duration_ms": 508.4
+      },
+      "audio": {
+        "rms_energy": 0.275,
+        "peak_db": -19.93,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 802.3,
+        "high_freq_burst_ratio": 0.2257,
+        "low_freq_thud_ratio": 0.7198,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_054",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.269,
+        "jerk_max": 33.43,
+        "delta_v": 46.42,
+        "post_impact_stillness": 0.683,
+        "pitch_roll_delta": 14.55,
+        "vertical_impulse_ratio": 0.233,
+        "duration_ms": 730.6
+      },
+      "audio": {
+        "rms_energy": 0.3638,
+        "peak_db": -22.68,
+        "zero_crossing_rate": 0.0625,
+        "spectral_centroid_hz": 571.4,
+        "high_freq_burst_ratio": 0.127,
+        "low_freq_thud_ratio": 0.6788,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_055",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.513,
+        "jerk_max": 29.55,
+        "delta_v": 29.79,
+        "post_impact_stillness": 0.469,
+        "pitch_roll_delta": 12.12,
+        "vertical_impulse_ratio": 0.266,
+        "duration_ms": 549.6
+      },
+      "audio": {
+        "rms_energy": 0.1808,
+        "peak_db": -21.92,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 679.0,
+        "high_freq_burst_ratio": 0.1501,
+        "low_freq_thud_ratio": 0.5787,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_056",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.673,
+        "jerk_max": 22.86,
+        "delta_v": 19.04,
+        "post_impact_stillness": 0.688,
+        "pitch_roll_delta": 9.4,
+        "vertical_impulse_ratio": 0.168,
+        "duration_ms": 815.1
+      },
+      "audio": {
+        "rms_energy": 0.03,
+        "peak_db": -20.87,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 287.7,
+        "high_freq_burst_ratio": 0.2288,
+        "low_freq_thud_ratio": 0.6748,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_057",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 2.06,
+        "jerk_max": 26.48,
+        "delta_v": 35.39,
+        "post_impact_stillness": 0.771,
+        "pitch_roll_delta": 12.48,
+        "vertical_impulse_ratio": 0.217,
+        "duration_ms": 865.3
+      },
+      "audio": {
+        "rms_energy": 0.128,
+        "peak_db": -30.35,
+        "zero_crossing_rate": 0.036,
+        "spectral_centroid_hz": 208.9,
+        "high_freq_burst_ratio": 0.0633,
+        "low_freq_thud_ratio": 0.7421,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_058",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.15,
+        "jerk_max": 27.22,
+        "delta_v": 32.45,
+        "post_impact_stillness": 0.807,
+        "pitch_roll_delta": 15.33,
+        "vertical_impulse_ratio": 0.169,
+        "duration_ms": 633.4
+      },
+      "audio": {
+        "rms_energy": 0.114,
+        "peak_db": -25.01,
+        "zero_crossing_rate": 0.0433,
+        "spectral_centroid_hz": 704.1,
+        "high_freq_burst_ratio": 0.0395,
+        "low_freq_thud_ratio": 0.7995,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "brake_059",
+      "label": "HARSH_BRAKE",
+      "source": "uah_harsh_brake",
+      "imu": {
+        "peak_g": 1.328,
+        "jerk_max": 27.54,
+        "delta_v": 32.54,
+        "post_impact_stillness": 0.613,
+        "pitch_roll_delta": 7.85,
+        "vertical_impulse_ratio": 0.211,
+        "duration_ms": 604.6
+      },
+      "audio": {
+        "rms_energy": 0.145,
+        "peak_db": -25.1,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 140.0,
+        "high_freq_burst_ratio": 0.1251,
+        "low_freq_thud_ratio": 0.7086,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_000",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.259,
+        "jerk_max": 2.25,
+        "delta_v": 3.07,
+        "post_impact_stillness": 0.219,
+        "pitch_roll_delta": 1.55,
+        "vertical_impulse_ratio": 0.359,
+        "duration_ms": 23.8
+      },
+      "audio": {
+        "rms_energy": 0.1666,
+        "peak_db": -20.8,
+        "zero_crossing_rate": 0.0838,
+        "spectral_centroid_hz": 120.0,
+        "high_freq_burst_ratio": 0.1254,
+        "low_freq_thud_ratio": 0.7647,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_001",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.12,
+        "jerk_max": 9.21,
+        "delta_v": 1.52,
+        "post_impact_stillness": 0.206,
+        "pitch_roll_delta": 2.25,
+        "vertical_impulse_ratio": 0.341,
+        "duration_ms": 46.6
+      },
+      "audio": {
+        "rms_energy": 0.1829,
+        "peak_db": -31.9,
+        "zero_crossing_rate": 0.06,
+        "spectral_centroid_hz": 480.7,
+        "high_freq_burst_ratio": 0.1705,
+        "low_freq_thud_ratio": 0.3888,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_002",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.158,
+        "jerk_max": 6.12,
+        "delta_v": 1.26,
+        "post_impact_stillness": 0.342,
+        "pitch_roll_delta": 2.72,
+        "vertical_impulse_ratio": 0.367,
+        "duration_ms": 23.8
+      },
+      "audio": {
+        "rms_energy": 0.144,
+        "peak_db": -27.74,
+        "zero_crossing_rate": 0.0964,
+        "spectral_centroid_hz": 313.5,
+        "high_freq_burst_ratio": 0.1389,
+        "low_freq_thud_ratio": 0.6486,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_003",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.345,
+        "jerk_max": 9.48,
+        "delta_v": 0.83,
+        "post_impact_stillness": 0.097,
+        "pitch_roll_delta": 2.5,
+        "vertical_impulse_ratio": 0.514,
+        "duration_ms": 30.2
+      },
+      "audio": {
+        "rms_energy": 0.1073,
+        "peak_db": -31.25,
+        "zero_crossing_rate": 0.1558,
+        "spectral_centroid_hz": 273.0,
+        "high_freq_burst_ratio": 0.0787,
+        "low_freq_thud_ratio": 0.677,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_004",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.2,
+        "jerk_max": 5.05,
+        "delta_v": 2.03,
+        "post_impact_stillness": 0.256,
+        "pitch_roll_delta": 3.14,
+        "vertical_impulse_ratio": 0.479,
+        "duration_ms": 55.1
+      },
+      "audio": {
+        "rms_energy": 0.1742,
+        "peak_db": -16.08,
+        "zero_crossing_rate": 0.0653,
+        "spectral_centroid_hz": 439.9,
+        "high_freq_burst_ratio": 0.0146,
+        "low_freq_thud_ratio": 0.7028,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_005",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.174,
+        "jerk_max": 2.34,
+        "delta_v": 1.38,
+        "post_impact_stillness": 0.33,
+        "pitch_roll_delta": 1.15,
+        "vertical_impulse_ratio": 0.318,
+        "duration_ms": 57.2
+      },
+      "audio": {
+        "rms_energy": 0.1574,
+        "peak_db": -24.71,
+        "zero_crossing_rate": 0.1247,
+        "spectral_centroid_hz": 710.4,
+        "high_freq_burst_ratio": 0.1946,
+        "low_freq_thud_ratio": 0.5944,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_006",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.316,
+        "jerk_max": 14.07,
+        "delta_v": 2.43,
+        "post_impact_stillness": 0.351,
+        "pitch_roll_delta": 2.79,
+        "vertical_impulse_ratio": 0.198,
+        "duration_ms": 53.1
+      },
+      "audio": {
+        "rms_energy": 0.0821,
+        "peak_db": -20.42,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 120.0,
+        "high_freq_burst_ratio": 0.1196,
+        "low_freq_thud_ratio": 0.5101,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_007",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.215,
+        "jerk_max": 7.34,
+        "delta_v": 1.34,
+        "post_impact_stillness": 0.34,
+        "pitch_roll_delta": 0.1,
+        "vertical_impulse_ratio": 0.417,
+        "duration_ms": 31.4
+      },
+      "audio": {
+        "rms_energy": 0.0886,
+        "peak_db": -29.21,
+        "zero_crossing_rate": 0.0721,
+        "spectral_centroid_hz": 532.8,
+        "high_freq_burst_ratio": 0.0665,
+        "low_freq_thud_ratio": 0.6272,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_008",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.16,
+        "jerk_max": 8.19,
+        "delta_v": 0.61,
+        "post_impact_stillness": 0.206,
+        "pitch_roll_delta": 2.92,
+        "vertical_impulse_ratio": 0.531,
+        "duration_ms": 27.2
+      },
+      "audio": {
+        "rms_energy": 0.2305,
+        "peak_db": -28.02,
+        "zero_crossing_rate": 0.1209,
+        "spectral_centroid_hz": 461.8,
+        "high_freq_burst_ratio": 0.0904,
+        "low_freq_thud_ratio": 0.5872,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_009",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.241,
+        "jerk_max": 6.39,
+        "delta_v": 2.29,
+        "post_impact_stillness": 0.365,
+        "pitch_roll_delta": 0.85,
+        "vertical_impulse_ratio": 0.396,
+        "duration_ms": 50.4
+      },
+      "audio": {
+        "rms_energy": 0.1536,
+        "peak_db": -28.64,
+        "zero_crossing_rate": 0.1362,
+        "spectral_centroid_hz": 211.1,
+        "high_freq_burst_ratio": 0.1037,
+        "low_freq_thud_ratio": 0.793,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_010",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.219,
+        "jerk_max": 10.42,
+        "delta_v": 0.0,
+        "post_impact_stillness": 0.38,
+        "pitch_roll_delta": 2.27,
+        "vertical_impulse_ratio": 0.155,
+        "duration_ms": 62.8
+      },
+      "audio": {
+        "rms_energy": 0.2035,
+        "peak_db": -18.06,
+        "zero_crossing_rate": 0.1679,
+        "spectral_centroid_hz": 373.6,
+        "high_freq_burst_ratio": 0.1219,
+        "low_freq_thud_ratio": 0.779,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_011",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.254,
+        "jerk_max": 13.6,
+        "delta_v": 0.0,
+        "post_impact_stillness": 0.424,
+        "pitch_roll_delta": 1.65,
+        "vertical_impulse_ratio": 0.41,
+        "duration_ms": 15.0
+      },
+      "audio": {
+        "rms_energy": 0.2028,
+        "peak_db": -20.52,
+        "zero_crossing_rate": 0.0956,
+        "spectral_centroid_hz": 325.2,
+        "high_freq_burst_ratio": 0.0341,
+        "low_freq_thud_ratio": 0.7906,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_012",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.248,
+        "jerk_max": 10.68,
+        "delta_v": 0.54,
+        "post_impact_stillness": 0.243,
+        "pitch_roll_delta": 1.98,
+        "vertical_impulse_ratio": 0.328,
+        "duration_ms": 18.4
+      },
+      "audio": {
+        "rms_energy": 0.1267,
+        "peak_db": -35.15,
+        "zero_crossing_rate": 0.1356,
+        "spectral_centroid_hz": 453.2,
+        "high_freq_burst_ratio": 0.0499,
+        "low_freq_thud_ratio": 0.4698,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_013",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.031,
+        "jerk_max": 6.85,
+        "delta_v": 1.65,
+        "post_impact_stillness": 0.081,
+        "pitch_roll_delta": 4.01,
+        "vertical_impulse_ratio": 0.353,
+        "duration_ms": 40.0
+      },
+      "audio": {
+        "rms_energy": 0.1872,
+        "peak_db": -29.66,
+        "zero_crossing_rate": 0.0751,
+        "spectral_centroid_hz": 433.1,
+        "high_freq_burst_ratio": 0.01,
+        "low_freq_thud_ratio": 0.6319,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_014",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.146,
+        "jerk_max": 6.6,
+        "delta_v": 1.67,
+        "post_impact_stillness": 0.136,
+        "pitch_roll_delta": 2.92,
+        "vertical_impulse_ratio": 0.359,
+        "duration_ms": 57.2
+      },
+      "audio": {
+        "rms_energy": 0.1072,
+        "peak_db": -17.06,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 245.6,
+        "high_freq_burst_ratio": 0.1549,
+        "low_freq_thud_ratio": 0.8136,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_015",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.435,
+        "jerk_max": 13.74,
+        "delta_v": 1.81,
+        "post_impact_stillness": 0.313,
+        "pitch_roll_delta": 2.18,
+        "vertical_impulse_ratio": 0.358,
+        "duration_ms": 53.9
+      },
+      "audio": {
+        "rms_energy": 0.1302,
+        "peak_db": -22.27,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 1146.2,
+        "high_freq_burst_ratio": 0.1472,
+        "low_freq_thud_ratio": 0.5521,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_016",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.36,
+        "jerk_max": 11.73,
+        "delta_v": 0.7,
+        "post_impact_stillness": 0.331,
+        "pitch_roll_delta": 1.45,
+        "vertical_impulse_ratio": 0.343,
+        "duration_ms": 42.9
+      },
+      "audio": {
+        "rms_energy": 0.1334,
+        "peak_db": -16.69,
+        "zero_crossing_rate": 0.0825,
+        "spectral_centroid_hz": 227.5,
+        "high_freq_burst_ratio": 0.1217,
+        "low_freq_thud_ratio": 0.5887,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_017",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.19,
+        "jerk_max": 17.2,
+        "delta_v": 1.08,
+        "post_impact_stillness": 0.262,
+        "pitch_roll_delta": 0.88,
+        "vertical_impulse_ratio": 0.566,
+        "duration_ms": 17.2
+      },
+      "audio": {
+        "rms_energy": 0.0665,
+        "peak_db": -27.6,
+        "zero_crossing_rate": 0.134,
+        "spectral_centroid_hz": 703.7,
+        "high_freq_burst_ratio": 0.1104,
+        "low_freq_thud_ratio": 0.758,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_018",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 0.965,
+        "jerk_max": 7.35,
+        "delta_v": 1.12,
+        "post_impact_stillness": 0.147,
+        "pitch_roll_delta": 1.08,
+        "vertical_impulse_ratio": 0.422,
+        "duration_ms": 44.1
+      },
+      "audio": {
+        "rms_energy": 0.154,
+        "peak_db": -31.24,
+        "zero_crossing_rate": 0.1171,
+        "spectral_centroid_hz": 529.0,
+        "high_freq_burst_ratio": 0.0933,
+        "low_freq_thud_ratio": 0.6494,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_019",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.039,
+        "jerk_max": 3.33,
+        "delta_v": 2.01,
+        "post_impact_stillness": 0.156,
+        "pitch_roll_delta": 0.86,
+        "vertical_impulse_ratio": 0.293,
+        "duration_ms": 59.5
+      },
+      "audio": {
+        "rms_energy": 0.1178,
+        "peak_db": -25.97,
+        "zero_crossing_rate": 0.1163,
+        "spectral_centroid_hz": 662.0,
+        "high_freq_burst_ratio": 0.0573,
+        "low_freq_thud_ratio": 0.5613,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_020",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.251,
+        "jerk_max": 10.46,
+        "delta_v": 2.18,
+        "post_impact_stillness": 0.183,
+        "pitch_roll_delta": 2.86,
+        "vertical_impulse_ratio": 0.382,
+        "duration_ms": 55.1
+      },
+      "audio": {
+        "rms_energy": 0.0998,
+        "peak_db": -26.35,
+        "zero_crossing_rate": 0.0897,
+        "spectral_centroid_hz": 635.1,
+        "high_freq_burst_ratio": 0.0576,
+        "low_freq_thud_ratio": 0.6223,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_021",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.114,
+        "jerk_max": 5.26,
+        "delta_v": 0.8,
+        "post_impact_stillness": 0.136,
+        "pitch_roll_delta": 1.0,
+        "vertical_impulse_ratio": 0.27,
+        "duration_ms": 20.0
+      },
+      "audio": {
+        "rms_energy": 0.1134,
+        "peak_db": -28.12,
+        "zero_crossing_rate": 0.0822,
+        "spectral_centroid_hz": 778.4,
+        "high_freq_burst_ratio": 0.0332,
+        "low_freq_thud_ratio": 0.6845,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_022",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.043,
+        "jerk_max": 9.29,
+        "delta_v": 2.23,
+        "post_impact_stillness": 0.368,
+        "pitch_roll_delta": 0.1,
+        "vertical_impulse_ratio": 0.407,
+        "duration_ms": 41.2
+      },
+      "audio": {
+        "rms_energy": 0.124,
+        "peak_db": -23.45,
+        "zero_crossing_rate": 0.0793,
+        "spectral_centroid_hz": 234.3,
+        "high_freq_burst_ratio": 0.1151,
+        "low_freq_thud_ratio": 0.6115,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_023",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 0.92,
+        "jerk_max": 7.91,
+        "delta_v": 1.79,
+        "post_impact_stillness": 0.373,
+        "pitch_roll_delta": 1.15,
+        "vertical_impulse_ratio": 0.328,
+        "duration_ms": 28.7
+      },
+      "audio": {
+        "rms_energy": 0.0517,
+        "peak_db": -30.75,
+        "zero_crossing_rate": 0.088,
+        "spectral_centroid_hz": 120.0,
+        "high_freq_burst_ratio": 0.1538,
+        "low_freq_thud_ratio": 0.4476,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_024",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.272,
+        "jerk_max": 8.06,
+        "delta_v": 2.53,
+        "post_impact_stillness": 0.252,
+        "pitch_roll_delta": 1.41,
+        "vertical_impulse_ratio": 0.374,
+        "duration_ms": 45.6
+      },
+      "audio": {
+        "rms_energy": 0.1151,
+        "peak_db": -21.72,
+        "zero_crossing_rate": 0.0651,
+        "spectral_centroid_hz": 325.0,
+        "high_freq_burst_ratio": 0.2099,
+        "low_freq_thud_ratio": 0.5261,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_025",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.153,
+        "jerk_max": 11.45,
+        "delta_v": 0.0,
+        "post_impact_stillness": 0.378,
+        "pitch_roll_delta": 0.83,
+        "vertical_impulse_ratio": 0.254,
+        "duration_ms": 56.8
+      },
+      "audio": {
+        "rms_energy": 0.1003,
+        "peak_db": -27.53,
+        "zero_crossing_rate": 0.0467,
+        "spectral_centroid_hz": 431.3,
+        "high_freq_burst_ratio": 0.2044,
+        "low_freq_thud_ratio": 0.7002,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_026",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.074,
+        "jerk_max": 9.01,
+        "delta_v": 2.08,
+        "post_impact_stillness": 0.388,
+        "pitch_roll_delta": 3.48,
+        "vertical_impulse_ratio": 0.19,
+        "duration_ms": 46.5
+      },
+      "audio": {
+        "rms_energy": 0.1874,
+        "peak_db": -19.65,
+        "zero_crossing_rate": 0.0959,
+        "spectral_centroid_hz": 566.3,
+        "high_freq_burst_ratio": 0.0933,
+        "low_freq_thud_ratio": 0.4968,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_027",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.181,
+        "jerk_max": 12.78,
+        "delta_v": 2.2,
+        "post_impact_stillness": 0.224,
+        "pitch_roll_delta": 2.53,
+        "vertical_impulse_ratio": 0.425,
+        "duration_ms": 24.7
+      },
+      "audio": {
+        "rms_energy": 0.0767,
+        "peak_db": -27.37,
+        "zero_crossing_rate": 0.0589,
+        "spectral_centroid_hz": 171.3,
+        "high_freq_burst_ratio": 0.084,
+        "low_freq_thud_ratio": 0.554,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_028",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.087,
+        "jerk_max": 8.8,
+        "delta_v": 2.08,
+        "post_impact_stillness": 0.315,
+        "pitch_roll_delta": 2.39,
+        "vertical_impulse_ratio": 0.306,
+        "duration_ms": 45.5
+      },
+      "audio": {
+        "rms_energy": 0.1644,
+        "peak_db": -24.22,
+        "zero_crossing_rate": 0.1136,
+        "spectral_centroid_hz": 232.3,
+        "high_freq_burst_ratio": 0.01,
+        "low_freq_thud_ratio": 0.6501,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_029",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.112,
+        "jerk_max": 12.52,
+        "delta_v": 1.53,
+        "post_impact_stillness": 0.303,
+        "pitch_roll_delta": 1.96,
+        "vertical_impulse_ratio": 0.256,
+        "duration_ms": 53.0
+      },
+      "audio": {
+        "rms_energy": 0.0439,
+        "peak_db": -26.14,
+        "zero_crossing_rate": 0.1226,
+        "spectral_centroid_hz": 379.6,
+        "high_freq_burst_ratio": 0.072,
+        "low_freq_thud_ratio": 0.5712,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_030",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.237,
+        "jerk_max": 6.29,
+        "delta_v": 2.03,
+        "post_impact_stillness": 0.186,
+        "pitch_roll_delta": 1.26,
+        "vertical_impulse_ratio": 0.486,
+        "duration_ms": 68.2
+      },
+      "audio": {
+        "rms_energy": 0.2279,
+        "peak_db": -18.72,
+        "zero_crossing_rate": 0.1169,
+        "spectral_centroid_hz": 215.7,
+        "high_freq_burst_ratio": 0.0829,
+        "low_freq_thud_ratio": 0.6742,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_031",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.161,
+        "jerk_max": 0.5,
+        "delta_v": 1.27,
+        "post_impact_stillness": 0.29,
+        "pitch_roll_delta": 1.89,
+        "vertical_impulse_ratio": 0.557,
+        "duration_ms": 44.6
+      },
+      "audio": {
+        "rms_energy": 0.171,
+        "peak_db": -19.4,
+        "zero_crossing_rate": 0.1002,
+        "spectral_centroid_hz": 772.4,
+        "high_freq_burst_ratio": 0.0712,
+        "low_freq_thud_ratio": 0.7056,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_032",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.066,
+        "jerk_max": 11.79,
+        "delta_v": 1.7,
+        "post_impact_stillness": 0.378,
+        "pitch_roll_delta": 4.12,
+        "vertical_impulse_ratio": 0.29,
+        "duration_ms": 47.8
+      },
+      "audio": {
+        "rms_energy": 0.11,
+        "peak_db": -29.12,
+        "zero_crossing_rate": 0.1123,
+        "spectral_centroid_hz": 210.0,
+        "high_freq_burst_ratio": 0.1875,
+        "low_freq_thud_ratio": 0.77,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_033",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.171,
+        "jerk_max": 1.88,
+        "delta_v": 5.07,
+        "post_impact_stillness": 0.068,
+        "pitch_roll_delta": 2.7,
+        "vertical_impulse_ratio": 0.36,
+        "duration_ms": 32.9
+      },
+      "audio": {
+        "rms_energy": 0.2179,
+        "peak_db": -26.97,
+        "zero_crossing_rate": 0.0791,
+        "spectral_centroid_hz": 451.7,
+        "high_freq_burst_ratio": 0.036,
+        "low_freq_thud_ratio": 0.5901,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_034",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.214,
+        "jerk_max": 10.43,
+        "delta_v": 1.47,
+        "post_impact_stillness": 0.282,
+        "pitch_roll_delta": 0.1,
+        "vertical_impulse_ratio": 0.334,
+        "duration_ms": 62.1
+      },
+      "audio": {
+        "rms_energy": 0.164,
+        "peak_db": -32.44,
+        "zero_crossing_rate": 0.0948,
+        "spectral_centroid_hz": 120.0,
+        "high_freq_burst_ratio": 0.1371,
+        "low_freq_thud_ratio": 0.7421,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_035",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.083,
+        "jerk_max": 0.73,
+        "delta_v": 0.15,
+        "post_impact_stillness": 0.278,
+        "pitch_roll_delta": 3.27,
+        "vertical_impulse_ratio": 0.391,
+        "duration_ms": 15.9
+      },
+      "audio": {
+        "rms_energy": 0.166,
+        "peak_db": -21.7,
+        "zero_crossing_rate": 0.0909,
+        "spectral_centroid_hz": 131.9,
+        "high_freq_burst_ratio": 0.0681,
+        "low_freq_thud_ratio": 0.7256,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_036",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.28,
+        "jerk_max": 6.46,
+        "delta_v": 1.76,
+        "post_impact_stillness": 0.323,
+        "pitch_roll_delta": 1.38,
+        "vertical_impulse_ratio": 0.275,
+        "duration_ms": 31.4
+      },
+      "audio": {
+        "rms_energy": 0.1958,
+        "peak_db": -31.24,
+        "zero_crossing_rate": 0.115,
+        "spectral_centroid_hz": 510.0,
+        "high_freq_burst_ratio": 0.1142,
+        "low_freq_thud_ratio": 0.5147,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_037",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.246,
+        "jerk_max": 11.49,
+        "delta_v": 2.16,
+        "post_impact_stillness": 0.356,
+        "pitch_roll_delta": 1.97,
+        "vertical_impulse_ratio": 0.59,
+        "duration_ms": 43.5
+      },
+      "audio": {
+        "rms_energy": 0.1591,
+        "peak_db": -21.29,
+        "zero_crossing_rate": 0.0978,
+        "spectral_centroid_hz": 453.2,
+        "high_freq_burst_ratio": 0.135,
+        "low_freq_thud_ratio": 0.7223,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_038",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.203,
+        "jerk_max": 10.09,
+        "delta_v": 1.65,
+        "post_impact_stillness": 0.439,
+        "pitch_roll_delta": 1.49,
+        "vertical_impulse_ratio": 0.139,
+        "duration_ms": 46.1
+      },
+      "audio": {
+        "rms_energy": 0.0454,
+        "peak_db": -27.49,
+        "zero_crossing_rate": 0.055,
+        "spectral_centroid_hz": 503.7,
+        "high_freq_burst_ratio": 0.0776,
+        "low_freq_thud_ratio": 0.5357,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_039",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.124,
+        "jerk_max": 16.4,
+        "delta_v": 2.72,
+        "post_impact_stillness": 0.12,
+        "pitch_roll_delta": 1.94,
+        "vertical_impulse_ratio": 0.38,
+        "duration_ms": 39.8
+      },
+      "audio": {
+        "rms_energy": 0.1122,
+        "peak_db": -28.31,
+        "zero_crossing_rate": 0.0319,
+        "spectral_centroid_hz": 120.0,
+        "high_freq_burst_ratio": 0.0967,
+        "low_freq_thud_ratio": 0.7064,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_040",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.264,
+        "jerk_max": 11.27,
+        "delta_v": 2.16,
+        "post_impact_stillness": 0.199,
+        "pitch_roll_delta": 3.27,
+        "vertical_impulse_ratio": 0.314,
+        "duration_ms": 41.3
+      },
+      "audio": {
+        "rms_energy": 0.224,
+        "peak_db": -25.44,
+        "zero_crossing_rate": 0.0682,
+        "spectral_centroid_hz": 449.0,
+        "high_freq_burst_ratio": 0.1756,
+        "low_freq_thud_ratio": 0.8933,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_041",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.066,
+        "jerk_max": 3.85,
+        "delta_v": 2.67,
+        "post_impact_stillness": 0.176,
+        "pitch_roll_delta": 4.33,
+        "vertical_impulse_ratio": 0.4,
+        "duration_ms": 15.0
+      },
+      "audio": {
+        "rms_energy": 0.1696,
+        "peak_db": -34.97,
+        "zero_crossing_rate": 0.1274,
+        "spectral_centroid_hz": 336.4,
+        "high_freq_burst_ratio": 0.0842,
+        "low_freq_thud_ratio": 0.5434,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_042",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.135,
+        "jerk_max": 9.97,
+        "delta_v": 2.87,
+        "post_impact_stillness": 0.257,
+        "pitch_roll_delta": 0.28,
+        "vertical_impulse_ratio": 0.278,
+        "duration_ms": 44.0
+      },
+      "audio": {
+        "rms_energy": 0.1641,
+        "peak_db": -14.92,
+        "zero_crossing_rate": 0.0689,
+        "spectral_centroid_hz": 284.1,
+        "high_freq_burst_ratio": 0.0864,
+        "low_freq_thud_ratio": 0.6358,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_043",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.362,
+        "jerk_max": 7.86,
+        "delta_v": 2.67,
+        "post_impact_stillness": 0.381,
+        "pitch_roll_delta": 1.4,
+        "vertical_impulse_ratio": 0.353,
+        "duration_ms": 32.5
+      },
+      "audio": {
+        "rms_energy": 0.1752,
+        "peak_db": -12.37,
+        "zero_crossing_rate": 0.1094,
+        "spectral_centroid_hz": 615.1,
+        "high_freq_burst_ratio": 0.0935,
+        "low_freq_thud_ratio": 0.674,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_044",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.187,
+        "jerk_max": 10.58,
+        "delta_v": 3.04,
+        "post_impact_stillness": 0.052,
+        "pitch_roll_delta": 2.0,
+        "vertical_impulse_ratio": 0.454,
+        "duration_ms": 28.8
+      },
+      "audio": {
+        "rms_energy": 0.02,
+        "peak_db": -19.93,
+        "zero_crossing_rate": 0.11,
+        "spectral_centroid_hz": 708.5,
+        "high_freq_burst_ratio": 0.0763,
+        "low_freq_thud_ratio": 0.6973,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_045",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.284,
+        "jerk_max": 6.54,
+        "delta_v": 0.74,
+        "post_impact_stillness": 0.301,
+        "pitch_roll_delta": 3.44,
+        "vertical_impulse_ratio": 0.357,
+        "duration_ms": 65.5
+      },
+      "audio": {
+        "rms_energy": 0.0684,
+        "peak_db": -32.59,
+        "zero_crossing_rate": 0.0513,
+        "spectral_centroid_hz": 584.1,
+        "high_freq_burst_ratio": 0.0284,
+        "low_freq_thud_ratio": 0.7067,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_046",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.075,
+        "jerk_max": 10.1,
+        "delta_v": 3.1,
+        "post_impact_stillness": 0.289,
+        "pitch_roll_delta": 2.54,
+        "vertical_impulse_ratio": 0.253,
+        "duration_ms": 56.0
+      },
+      "audio": {
+        "rms_energy": 0.0524,
+        "peak_db": -24.36,
+        "zero_crossing_rate": 0.0284,
+        "spectral_centroid_hz": 491.2,
+        "high_freq_burst_ratio": 0.1625,
+        "low_freq_thud_ratio": 0.6771,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_047",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 0.92,
+        "jerk_max": 6.27,
+        "delta_v": 3.72,
+        "post_impact_stillness": 0.383,
+        "pitch_roll_delta": 1.34,
+        "vertical_impulse_ratio": 0.419,
+        "duration_ms": 52.2
+      },
+      "audio": {
+        "rms_energy": 0.1295,
+        "peak_db": -20.89,
+        "zero_crossing_rate": 0.0974,
+        "spectral_centroid_hz": 587.8,
+        "high_freq_burst_ratio": 0.0541,
+        "low_freq_thud_ratio": 0.5552,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_048",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.226,
+        "jerk_max": 9.49,
+        "delta_v": 1.32,
+        "post_impact_stillness": 0.424,
+        "pitch_roll_delta": 1.53,
+        "vertical_impulse_ratio": 0.198,
+        "duration_ms": 57.3
+      },
+      "audio": {
+        "rms_energy": 0.2756,
+        "peak_db": -25.66,
+        "zero_crossing_rate": 0.0369,
+        "spectral_centroid_hz": 921.2,
+        "high_freq_burst_ratio": 0.0468,
+        "low_freq_thud_ratio": 0.6681,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_049",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.328,
+        "jerk_max": 6.22,
+        "delta_v": 1.95,
+        "post_impact_stillness": 0.31,
+        "pitch_roll_delta": 2.94,
+        "vertical_impulse_ratio": 0.449,
+        "duration_ms": 26.7
+      },
+      "audio": {
+        "rms_energy": 0.1662,
+        "peak_db": -36.13,
+        "zero_crossing_rate": 0.1279,
+        "spectral_centroid_hz": 120.0,
+        "high_freq_burst_ratio": 0.1906,
+        "low_freq_thud_ratio": 0.6306,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_050",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.226,
+        "jerk_max": 14.1,
+        "delta_v": 1.51,
+        "post_impact_stillness": 0.316,
+        "pitch_roll_delta": 0.98,
+        "vertical_impulse_ratio": 0.378,
+        "duration_ms": 57.3
+      },
+      "audio": {
+        "rms_energy": 0.2087,
+        "peak_db": -18.51,
+        "zero_crossing_rate": 0.163,
+        "spectral_centroid_hz": 120.0,
+        "high_freq_burst_ratio": 0.1509,
+        "low_freq_thud_ratio": 0.5877,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_051",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.109,
+        "jerk_max": 8.12,
+        "delta_v": 1.33,
+        "post_impact_stillness": 0.055,
+        "pitch_roll_delta": 1.39,
+        "vertical_impulse_ratio": 0.297,
+        "duration_ms": 49.8
+      },
+      "audio": {
+        "rms_energy": 0.0408,
+        "peak_db": -27.8,
+        "zero_crossing_rate": 0.098,
+        "spectral_centroid_hz": 125.1,
+        "high_freq_burst_ratio": 0.0472,
+        "low_freq_thud_ratio": 0.6215,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_052",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.138,
+        "jerk_max": 4.14,
+        "delta_v": 1.31,
+        "post_impact_stillness": 0.331,
+        "pitch_roll_delta": 2.03,
+        "vertical_impulse_ratio": 0.402,
+        "duration_ms": 20.6
+      },
+      "audio": {
+        "rms_energy": 0.1131,
+        "peak_db": -25.94,
+        "zero_crossing_rate": 0.1047,
+        "spectral_centroid_hz": 243.6,
+        "high_freq_burst_ratio": 0.1923,
+        "low_freq_thud_ratio": 0.7357,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_053",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.107,
+        "jerk_max": 16.02,
+        "delta_v": 2.56,
+        "post_impact_stillness": 0.07,
+        "pitch_roll_delta": 0.1,
+        "vertical_impulse_ratio": 0.294,
+        "duration_ms": 24.6
+      },
+      "audio": {
+        "rms_energy": 0.1018,
+        "peak_db": -29.96,
+        "zero_crossing_rate": 0.0926,
+        "spectral_centroid_hz": 372.0,
+        "high_freq_burst_ratio": 0.1026,
+        "low_freq_thud_ratio": 0.7268,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_054",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 0.92,
+        "jerk_max": 9.29,
+        "delta_v": 0.0,
+        "post_impact_stillness": 0.325,
+        "pitch_roll_delta": 7.11,
+        "vertical_impulse_ratio": 0.228,
+        "duration_ms": 45.1
+      },
+      "audio": {
+        "rms_energy": 0.1271,
+        "peak_db": -17.03,
+        "zero_crossing_rate": 0.0494,
+        "spectral_centroid_hz": 351.2,
+        "high_freq_burst_ratio": 0.029,
+        "low_freq_thud_ratio": 0.6287,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_055",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.198,
+        "jerk_max": 0.5,
+        "delta_v": 1.75,
+        "post_impact_stillness": 0.174,
+        "pitch_roll_delta": 3.35,
+        "vertical_impulse_ratio": 0.307,
+        "duration_ms": 41.4
+      },
+      "audio": {
+        "rms_energy": 0.1955,
+        "peak_db": -24.87,
+        "zero_crossing_rate": 0.1116,
+        "spectral_centroid_hz": 370.0,
+        "high_freq_burst_ratio": 0.1109,
+        "low_freq_thud_ratio": 0.7877,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_056",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.294,
+        "jerk_max": 4.46,
+        "delta_v": 1.39,
+        "post_impact_stillness": 0.365,
+        "pitch_roll_delta": 3.36,
+        "vertical_impulse_ratio": 0.174,
+        "duration_ms": 44.4
+      },
+      "audio": {
+        "rms_energy": 0.1323,
+        "peak_db": -30.7,
+        "zero_crossing_rate": 0.1646,
+        "spectral_centroid_hz": 313.0,
+        "high_freq_burst_ratio": 0.0971,
+        "low_freq_thud_ratio": 0.6733,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_057",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.31,
+        "jerk_max": 3.87,
+        "delta_v": 0.48,
+        "post_impact_stillness": 0.348,
+        "pitch_roll_delta": 1.69,
+        "vertical_impulse_ratio": 0.446,
+        "duration_ms": 45.3
+      },
+      "audio": {
+        "rms_energy": 0.1071,
+        "peak_db": -27.6,
+        "zero_crossing_rate": 0.0615,
+        "spectral_centroid_hz": 422.3,
+        "high_freq_burst_ratio": 0.0762,
+        "low_freq_thud_ratio": 0.7282,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_058",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.074,
+        "jerk_max": 12.34,
+        "delta_v": 1.22,
+        "post_impact_stillness": 0.301,
+        "pitch_roll_delta": 1.99,
+        "vertical_impulse_ratio": 0.359,
+        "duration_ms": 16.6
+      },
+      "audio": {
+        "rms_energy": 0.1248,
+        "peak_db": -26.87,
+        "zero_crossing_rate": 0.02,
+        "spectral_centroid_hz": 368.3,
+        "high_freq_burst_ratio": 0.13,
+        "low_freq_thud_ratio": 0.7022,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    },
+    {
+      "id": "normal_059",
+      "label": "NORMAL",
+      "source": "uah_normal_motorway",
+      "imu": {
+        "peak_g": 1.138,
+        "jerk_max": 6.52,
+        "delta_v": 1.9,
+        "post_impact_stillness": 0.392,
+        "pitch_roll_delta": 2.57,
+        "vertical_impulse_ratio": 0.23,
+        "duration_ms": 43.5
+      },
+      "audio": {
+        "rms_energy": 0.209,
+        "peak_db": -30.86,
+        "zero_crossing_rate": 0.1023,
+        "spectral_centroid_hz": 610.2,
+        "high_freq_burst_ratio": 0.0909,
+        "low_freq_thud_ratio": 0.6948,
+        "ambient_rain_noise": false
+      },
+      "device_mount_loose": false
+    }
+  ]
+}

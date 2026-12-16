@@ -1,0 +1,62 @@
+import type { Metadata, Viewport } from "next";
+import { Figtree, JetBrains_Mono, Outfit, Syne } from "next/font/google";
+import "./globals.css";
+
+const outfit = Outfit({
+  variable: "--font-outfit",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const syne = Syne({
+  variable: "--font-syne",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+});
+
+const figtree = Figtree({
+  variable: "--font-figtree",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const jetbrains = JetBrains_Mono({
+  variable: "--font-jetbrains",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+export const metadata: Metadata = {
+  title: "PRANA-108 | NH-16 Golden-Hour Trauma & Anti-Referral Dispatch",
+  description:
+    "Multi-modal crash detection, bilingual EN/HI/OR DR-ABC field triage, offline <160B SOS packetization, and capability-matched 108 ambulance dispatch for NH-16 Bhubaneswar-Khordha-Cuttack.",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "PRANA-108",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#3A3F58",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="en"
+      className={`${outfit.variable} ${syne.variable} ${figtree.variable} ${jetbrains.variable} h-full antialiased`}
+    >
+      <body className="min-h-[100dvh] bg-[#C9D1CE] text-[#1B2321] flex flex-col">
+        {children}
+      </body>
+    </html>
+  );
+}

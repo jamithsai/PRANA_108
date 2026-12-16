@@ -1,0 +1,420 @@
+export type Severity = "CRITICAL" | "URGENT" | "MODERATE";
+
+export type CrashClassification =
+  | "CRASH"
+  | "POTHOLE_BUMP"
+  | "HARSH_BRAKE"
+  | "NORMAL";
+
+export type IncidentMechanism =
+  | "TWO_WHEELER_COLLISION"
+  | "HIGHWAY_HIGH_SPEED"
+  | "PEDESTRIAN_STRIKE"
+  | "ROLLOVER"
+  | "UNKNOWN";
+
+export type IncidentStatus =
+  | "PENDING_CONFIRMATION"
+  | "ACTIVE"
+  | "DISPATCHED"
+  | "EN_ROUTE_TO_HOSPITAL"
+  | "ARRIVED"
+  | "CANCELLED";
+
+export type AVPUState = "A" | "V" | "P" | "U";
+
+export type LanguageCode = "en" | "hi" | "or";
+
+export type AmbulanceStatus =
+  | "AVAILABLE"
+  | "DISPATCHED"
+  | "EN_ROUTE"
+  | "ON_SCENE"
+  | "TRANSPORTING";
+
+export type FacilityType =
+  | "LEVEL_1_TRAUMA"
+  | "TERTIARY_HOSPITAL"
+  | "DISTRICT_HOSPITAL"
+  | "CHC"
+  | "PHC";
+
+export type WSEventType =
+  | "incident.created"
+  | "triage.updated"
+  | "dispatch.assigned"
+  | "hospital.capacity_changed"
+  | "ambulance.location"
+  | "offline_sos.decoded"
+  | "incident.cancelled";
+
+export interface IMUSample {
+  t_ms: number;
+  ax: number;
+  ay: number;
+  az: number;
+  gx?: number;
+  gy?: number;
+  gz?: number;
+}
+
+export interface IMUKinematicsFeatures {
+  peak_g: number;
+  jerk_max: number;
+  delta_v: number;
+  post_impact_stillness: number;
+  pitch_roll_delta: number;
+  vertical_impulse_ratio: number;
+  duration_ms: number;
+}
+
+export interface AudioFeaturesInput {
+  rms_energy: number;
+  peak_db: number;
+  zero_crossing_rate: number;
+  spectral_centroid_hz: number;
+  high_freq_burst_ratio: number;
+  low_freq_thud_ratio: number;
+  mfcc_summary?: number[] | null;
+  wav_base64?: string | null;
+  ambient_rain_noise: boolean;
+}
+
+export interface TelemetryIngestRequest {
+  lat: number;
+  lng: number;
+  speed_kmh: number;
+  imu_samples?: IMUSample[] | null;
+  imu_features?: IMUKinematicsFeatures | null;
+  audio_features?: AudioFeaturesInput | null;
+  device_mount_loose?: boolean;
+  network_dead_zone?: boolean;
+  mechanism_hint?: IncidentMechanism;
+  lang?: LanguageCode;
+  auto_create_incident?: boolean;
+}
+
+export interface GeoJSONLineString {
+  type: "LineString";
+  coordinates: [number, number][];
+}
+
+export interface HospitalOut {
+  id: string;
+  name: string;
+  facility_type: FacilityType;
+  corridor_zone: string;
+  address: string;
+  phone: string;
+  lat: number;
+  lng: number;
+  trauma_level: 1 | 2 | 3 | 0;
+  has_ct: boolean;
+  has_blood_bank: boolean;
+  has_neuro: boolean;
+  icu_beds_free: number;
+  ot_ready: boolean;
+  pm_rahat_empanelled: boolean;
+  gjay_empanelled: boolean;
+  updated_at: string;
+}
+
+export interface HospitalReadinessUpdate {
+  has_ct?: boolean;
+  has_blood_bank?: boolean;
+  has_neuro?: boolean;
+  icu_beds_free?: number;
+  ot_ready?: boolean;
+  pm_rahat_empanelled?: boolean;
+  gjay_empanelled?: boolean;
+}
+
+export interface HospitalMatchCandidate {
+  hospital: HospitalOut;
+  distance_km: number;
+  eta_minutes: number;
+  suitability_score: number;
+  is_referral_trap: boolean;
+  missing_capabilities: string[];
+  rationale: string;
+}
+
+export interface AmbulanceOut {
+  id: string;
+  callsign: string;
+  vehicle_type: "ALS" | "BLS";
+  base_station: string;
+  lat: number;
+  lng: number;
+  status: AmbulanceStatus;
+  assigned_incident_id: string | null;
+  target_hospital_id: string | null;
+  route_geojson: GeoJSONLineString | null;
+  eta_minutes: number | null;
+  progress_pct: number;
+  updated_at: string;
+}
+
+export interface AmbulanceLocationStepRequest {
+  lat?: number | null;
+  lng?: number | null;
+  advance_step_pct?: number;
+}
+
+export interface TriageUpdateRequest {
+  avpu: AVPUState;
+  airway_ok: boolean;
+  heavy_bleeding: boolean;
+  helmet_on: boolean;
+  lang: LanguageCode;
+}
+
+export interface TriageStepOut {
+  order: number;
+  title: string;
+  instruction: string;
+  critical_warning: string | null;
+  voice_text: string;
+}
+
+export interface RahVeerShieldOut {
+  law_reference: string;
+  scheme_name: string;
+  reward_inr: number;
+  headline: string;
+  protections: string[];
+}
+
+export interface PMRahatEligibilityOut {
+  eligible: boolean;
+  scheme_name: string;
+  cashless_cap_inr: number;
+  golden_hour_window_hours: number;
+  hospital_empanelled: boolean;
+  note: string;
+}
+
+export interface EDARStubOut {
+  edar_ref_id: string;
+  incident_id: string;
+  timestamp_utc: string;
+  coordinates: { lat: number; lng: number };
+  mechanism: string;
+  severity: Severity;
+  mist_m: string;
+  mist_i: string;
+  mist_s: string;
+  mist_t: string;
+  matched_hospital_name: string | null;
+  eta_minutes: number | null;
+}
+
+export interface TriageGuidanceOut {
+  incident_id: string;
+  avpu: AVPUState;
+  airway_ok: boolean;
+  heavy_bleeding: boolean;
+  helmet_on: boolean;
+  lang: LanguageCode;
+  computed_severity: Severity;
+  triage_state: string;
+  steps: TriageStepOut[];
+  summary_voice_text: string;
+  rah_veer_shield: RahVeerShieldOut;
+  pm_rahat_eligible: PMRahatEligibilityOut;
+  edar_stub: EDARStubOut;
+}
+
+export interface IncidentCreate {
+  lat: number;
+  lng: number;
+  severity?: Severity;
+  mechanism?: IncidentMechanism;
+  crash_probability?: number;
+  imu_score?: number;
+  audio_score?: number;
+  pothole_rejected?: boolean;
+  failure_flags?: string[];
+  avpu?: AVPUState;
+  airway_ok?: boolean;
+  heavy_bleeding?: boolean;
+  helmet_on?: boolean;
+  lang?: LanguageCode;
+}
+
+export interface IncidentOut {
+  id: string;
+  lat: number;
+  lng: number;
+  severity: Severity;
+  mechanism: string;
+  status: IncidentStatus;
+  triage_state: string;
+  matched_hospital_id: string | null;
+  nearest_hospital_id: string | null;
+  referral_trap_avoided: boolean;
+  offline_packet_b64: string;
+  crash_probability: number;
+  imu_score: number;
+  audio_score: number;
+  pothole_rejected: boolean;
+  failure_flags: string[];
+  assigned_ambulance_id: string | null;
+  matched_hospital_name: string | null;
+  nearest_hospital_name: string | null;
+  recommended_eta_minutes: number | null;
+  nearest_eta_minutes: number | null;
+  referral_trap_reason: string | null;
+  recommended_route_geojson: GeoJSONLineString | null;
+  nearest_route_geojson: GeoJSONLineString | null;
+  avpu: AVPUState;
+  airway_ok: boolean;
+  heavy_bleeding: boolean;
+  helmet_on: boolean;
+  created_at: string;
+  updated_at: string;
+  cancel_deadline_at: string | null;
+}
+
+export interface IncidentDetailOut extends IncidentOut {
+  hospital_candidates: HospitalMatchCandidate[];
+  assigned_ambulance: AmbulanceOut | null;
+  triage_guidance: TriageGuidanceOut | null;
+}
+
+export interface CrashAssessmentResponse {
+  classification: CrashClassification;
+  crash_probability: number;
+  imu_score: number;
+  audio_score: number;
+  pothole_rejected: boolean;
+  audio_dominant_class:
+    | "crash"
+    | "tire"
+    | "scream"
+    | "ambulance"
+    | "road_noise"
+    | "unknown";
+  kinematics: IMUKinematicsFeatures;
+  failure_flags: string[];
+  explanation: string;
+  incident: IncidentOut | null;
+}
+
+export interface DispatchAssignmentOut {
+  incident_id: string;
+  ambulance: AmbulanceOut | null;
+  matched_hospital: HospitalOut;
+  nearest_hospital: HospitalOut | null;
+  referral_trap_avoided: boolean;
+  referral_trap_reason: string | null;
+  recommended_route_geojson: GeoJSONLineString | null;
+  nearest_route_geojson: GeoJSONLineString | null;
+  recommended_eta_minutes: number;
+  nearest_eta_minutes: number | null;
+  rerouted: boolean;
+}
+
+export interface HospitalReadinessResponse {
+  hospital: HospitalOut;
+  rerouted_dispatches: DispatchAssignmentOut[];
+}
+
+export interface OfflineSOSPacket {
+  version: number;
+  lat: number;
+  lng: number;
+  severity: Severity;
+  mechanism: IncidentMechanism;
+  avpu: AVPUState;
+  airway_ok: boolean;
+  heavy_bleeding: boolean;
+  helmet_on: boolean;
+  peak_g: number;
+  timestamp_epoch_min?: number | null;
+  crc16?: number | null;
+}
+
+export interface OfflineSOSEncodeResponse {
+  packet_b64: string;
+  byte_length: number;
+  crc16_hex: string;
+  payload: OfflineSOSPacket;
+}
+
+export interface OfflineSOSDecodeRequest {
+  packet_b64: string;
+  create_incident?: boolean;
+}
+
+export interface OfflineSOSDecodeResponse {
+  valid_checksum: boolean;
+  byte_length: number;
+  crc16_hex: string;
+  payload: OfflineSOSPacket;
+  incident: IncidentOut | null;
+}
+
+export interface DatasetSourceOut {
+  name: string;
+  role: string;
+  license_or_attribution: string;
+  sample_count: number;
+  notes: string;
+}
+
+export interface ConfusionMatrixOut {
+  labels: string[];
+  matrix: number[][];
+  accuracy: number;
+  crash_precision: number;
+  crash_recall: number;
+  crash_f1: number;
+}
+
+export interface FailureModeOut {
+  id: string;
+  title: string;
+  condition: string;
+  observed_degradation: string;
+  mitigation: string;
+}
+
+export interface EvalBenchmarkOut {
+  model_version: string;
+  evaluated_at: string;
+  evaluated_windows: number;
+  dataset_sources: DatasetSourceOut[];
+  confusion_matrix: ConfusionMatrixOut;
+  pothole_false_positive_rate: number;
+  harsh_brake_false_positive_rate: number;
+  failure_modes: FailureModeOut[];
+  honest_limitations: string[];
+}
+
+export interface HealthOut {
+  status: "ok" | "degraded";
+  service: string;
+  version: string;
+  database_ok: boolean;
+  hospitals_seeded: number;
+  ambulances_seeded: number;
+  active_ws_clients: number;
+  timestamp: string;
+}
+
+export interface APIErrorResponse {
+  error: {
+    code: string;
+    message: string;
+    request_id?: string | null;
+    details?: unknown;
+  };
+}
+
+export interface WSEventEnvelope<T = Record<string, unknown>> {
+  event: WSEventType;
+  timestamp: string;
+  request_id?: string | null;
+  data: T;
+}

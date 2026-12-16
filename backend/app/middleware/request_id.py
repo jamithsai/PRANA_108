@@ -1,0 +1,29 @@
+"""X-Request-ID correlation middleware."""
+
+from __future__ import annotations
+
+import uuid
+
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request
+from starlette.responses import Response
+
+from app.core.logging import reset_request_id, set_request_id
+
+
+class RequestIDMiddleware(BaseHTTPMiddleware):
+    """Assigns or propagates X-Request-ID on every HTTP request and response."""
+
+    header_name = "X-Request-ID"
+
+    async def dispatch(self, request: Request, call_next) -> Response:
+        incoming = request.headers.get(self.header_name)
+        request_id = incoming.strip() if incoming and incoming.strip() else str(uuid.uuid4())
+        request.state.request_id = request_id
+        token = set_request_id(request_id)
+        try:
+            response = await call_next(request)
+        finally:
+            reset_request_id(token)
+        response.headers[self.header_name] = request_id
+        return response

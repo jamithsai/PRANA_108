@@ -1,0 +1,67 @@
+"""Application configuration loaded from environment variables with safe defaults."""
+
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+from pathlib import Path
+from typing import List
+
+from pydantic import BaseModel, Field
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_SQLITE_PATH = BACKEND_DIR / "prana108.db"
+
+
+def _parse_csv(raw: str, default: List[str]) -> List[str]:
+    if not raw.strip():
+        return default
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+class Settings(BaseModel):
+    """Runtime settings for PRANA-108 FastAPI service."""
+
+    app_name: str = "PRANA-108 API"
+    app_version: str = "0.1.0"
+    environment: str = Field(default_factory=lambda: os.getenv("PRANA_ENV", "development"))
+    log_level: str = Field(default_factory=lambda: os.getenv("PRANA_LOG_LEVEL", "INFO"))
+    database_url: str = Field(
+        default_factory=lambda: os.getenv(
+            "PRANA_DB_URL",
+            f"sqlite:///{DEFAULT_SQLITE_PATH.as_posix()}",
+        )
+    )
+    cors_origins: List[str] = Field(
+        default_factory=lambda: _parse_csv(
+            os.getenv("PRANA_CORS_ORIGINS", ""),
+            [
+                "http://localhost:3000",
+                "http://127.0.0.1:3000",
+                "http://localhost:3001",
+                "http://127.0.0.1:3001",
+            ],
+        )
+    )
+    rate_limit_per_minute: int = Field(
+        default_factory=lambda: int(os.getenv("PRANA_RATE_LIMIT_PER_MIN", "240"))
+    )
+    osrm_base_url: str = Field(
+        default_factory=lambda: os.getenv(
+            "PRANA_OSRM_BASE_URL", "https://router.project-osrm.org"
+        )
+    )
+    overpass_url: str = Field(
+        default_factory=lambda: os.getenv(
+            "PRANA_OVERPASS_URL", "https://overpass-api.de/api/interpreter"
+        )
+    )
+    cancel_countdown_seconds: int = Field(
+        default_factory=lambda: int(os.getenv("PRANA_CANCEL_SECONDS", "10"))
+    )
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return cached application settings."""
+    return Settings()

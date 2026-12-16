@@ -1,0 +1,18 @@
+{
+  "name": "PRANA-108 Emergency Care",
+  "short_name": "PRANA-108",
+  "description": "Zero-Panic Crash Detection, Bilingual Triage & Anti-Referral 108 Dispatch for NH-16 Odisha",
+  "start_url": "/responder",
+  "display": "standalone",
+  "background_color": "#090D12",
+  "theme_color": "#090D12",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

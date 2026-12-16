@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sketch 001 — PRANA-108 Architectural Mood Boards</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; min-height: 100dvh; transition: background 0.45s ease, color 0.35s ease; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .toolbar {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 50;
+      display: flex; gap: 6px; padding: 6px; border-radius: 999px;
+      background: rgba(242, 240, 234, 0.85); backdrop-filter: blur(14px);
+      border: 1px solid rgba(27, 35, 33, 0.14); box-shadow: 0 12px 30px -12px rgba(0,0,0,0.2);
+    }
+    .tab-btn {
+      border: 0; background: transparent; padding: 8px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; cursor: pointer; color: #3d4845; transition: all 0.25s;
+    }
+    .tab-btn.active { background: #1B2321; color: #F2F0EA; }
+    .variant { display: none; min-height: 100dvh; padding: 88px 32px 48px; }
+    .variant.active { display: block; }
+
+    /* Variant 1: Kinetic Cartography */
+    #v1 { background: linear-gradient(145deg, #C9D1CE, #B9C5C2 50%, #D2CEC6); color: #1B2321; font-family: 'Outfit', sans-serif; }
+    .v1-grid { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; }
+    .zstack { perspective: 1100px; display: flex; flex-direction: column; gap: 14px; }
+    .zlayer {
+      background: rgba(242,240,234,0.78); backdrop-filter: blur(10px);
+      border: 1px solid rgba(27,35,33,0.12); border-radius: 16px; padding: 18px 20px;
+      transition: transform 0.5s cubic-bezier(0.32,0.72,0,1);
+    }
+    .zstack:hover .zlayer:nth-child(1) { transform: translateZ(26px) rotateX(6deg); }
+    .zstack:hover .zlayer:nth-child(2) { transform: translateZ(12px) rotateX(6deg); }
+    .zstack:hover .zlayer:nth-child(3) { transform: translateZ(0px) rotateX(6deg); }
+
+    /* Variant 2: Swiss Editorial */
+    #v2 { background: linear-gradient(155deg, #DDD3C8, #D1C4B7); color: #241E1A; }
+    .v2-split { max-width: 1220px; margin: 0 auto; display: grid; grid-template-columns: 55% 45%; border-top: 1px solid rgba(36,30,26,0.22); border-bottom: 1px solid rgba(36,30,26,0.22); }
+    .v2-left { padding: 36px 36px 36px 0; border-right: 1px solid rgba(36,30,26,0.22); }
+    .v2-right { padding: 36px 0 36px 36px; }
+    .v2-row { padding: 16px 0; border-bottom: 1px solid rgba(36,30,26,0.16); cursor: pointer; }
+    .v2-row:hover { background: rgba(214, 180, 170, 0.25); }
+
+    /* Variant 3: Twilight Pastel */
+    #v3 { background: linear-gradient(145deg, #3A3F58, #484D6B 52%, #364454); color: #F2EFF7; font-family: 'Figtree', sans-serif; }
+    .v3-stage { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1.1fr; gap: 36px; align-items: center; }
+    .v3-ring {
+      width: 340px; height: 340px; margin: 0 auto; border-radius: 50%;
+      border: 1px dashed rgba(166,184,240,0.45); display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle, rgba(138,209,179,0.14), rgba(58,63,88,0.5));
+      transform: perspective(900px) rotateX(18deg);
+    }
+
+    @media (max-width: 860px) {
+      .v1-grid, .v2-split, .v3-stage { grid-template-columns: 1fr; }
+      .v2-left { border-right: 0; border-bottom: 1px solid rgba(36,30,26,0.22); padding: 24px 0; }
+      .v2-right { padding: 24px 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar" role="tablist">
+    <button class="tab-btn active" onclick="showV('v1', this)">1 · Kinetic Cartography</button>
+    <button class="tab-btn" onclick="showV('v2', this)">2 · Swiss Editorial</button>
+    <button class="tab-btn" onclick="showV('v3', this)">3 · Twilight Telemetry</button>
+  </div>
+
+  <section id="v1" class="variant active">
+    <div class="v1-grid">
+      <div>
+        <p class="mono" style="font-size:11px; color:#3B6E82; margin-bottom:10px;">NH-16 TOPOGRAPHIC CORRIDOR · 20.2362° N</p>
+        <h1 style="font-size:48px; line-height:1.05; font-weight:700; margin-bottom:16px;">Kinetic Cartography</h1>
+        <p style="font-size:15px; line-height:1.6; opacity:0.84; margin-bottom:24px;">Topographic mineral ground with smoked parchment 3D Z-layers separating road IMU telemetry, 108 ambulance vectors, and trauma bay capacity.</p>
+        <div class="mono" style="font-size:12px; color:#447A68;">#C9D1CE · #C96452 · #447A68 · #3B6E82</div>
+      </div>
+      <div class="zstack">
+        <div class="zlayer"><strong style="color:#447A68;">Layer 03 · Trauma Bay</strong> — AIIMS BBSR Level-1 · CT &amp; Neuro Online</div>
+        <div class="zlayer"><strong style="color:#3B6E82;">Layer 02 · 108 Vector</strong> — OD-108-BBSR-01 · 13.3 min ETA (Trap Bypassed)</div>
+        <div class="zlayer"><strong style="color:#C96452;">Layer 01 · Road Telemetry</strong> — 8.42 G Impact · Pothole Gate Passed</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v2" class="variant">
+    <div class="v2-split">
+      <div class="v2-left">
+        <p class="mono" style="font-size:11px; color:#B8533E; margin-bottom:12px;">DISPATCH LEDGER · NH-16 ODISHA</p>
+        <h1 style="font-family:'Fraunces', serif; font-size:54px; line-height:1.02; margin-bottom:20px;">Swiss Trauma Editorial</h1>
+        <p style="font-size:15px; line-height:1.65; opacity:0.85;">High-contrast hairline print discipline on warm sandstone and clay—no rounded box clutter, immediate scannability for 108 operators and bystanders.</p>
+      </div>
+      <div class="v2-right">
+        <div class="v2-row"><strong>INC-616DD</strong> — Pitapalli 8.4G · <span style="color:#3F7059;">AIIMS BBSR (13.3m)</span></div>
+        <div class="v2-row"><strong>FILTERED</strong> — Tamando Deep Pothole · <span style="color:#B8533E;">Rejected (0.89 Z-ratio)</span></div>
+        <div class="v2-row"><strong>SHIELD</strong> — Sec 134A Rah-Veer ₹25k + PM-RAHAT ₹1.5L Active</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v3" class="variant">
+    <div class="v3-stage">
+      <div>
+        <p class="mono" style="font-size:11px; color:#A6B8F0; margin-bottom:12px;">TWILIGHT DUSK COMMAND · LOW GLARE</p>
+        <h1 style="font-family:'Syne', sans-serif; font-size:48px; line-height:1.05; margin-bottom:16px;">Twilight Pastel Telemetry</h1>
+        <p style="font-size:15px; line-height:1.6; opacity:0.85; margin-bottom:20px;">Rich mid-tone dusk indigo-plum glass with an orbital hospital readiness ring and magnetic bottom command dock.</p>
+        <div class="mono" style="font-size:12px; color:#8AD1B3;">#3A3F58 · #E08E93 · #8AD1B3 · #A6B8F0</div>
+      </div>
+      <div class="v3-ring">
+        <div style="text-align:center;">
+          <div class="mono" style="font-size:28px; font-weight:700; color:#8AD1B3;">93 / 100</div>
+          <div style="font-size:12px; opacity:0.8;">AIIMS BBSR Orbital Lock</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    function showV(id, btn) {
+      document.querySelectorAll('.variant').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>
