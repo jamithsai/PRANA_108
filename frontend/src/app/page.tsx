@@ -146,7 +146,7 @@ export default function HomePage() {
       mode: "KINETIC CARTOGRAPHY · 24/7 OPS",
       accent: "#3B6E82",
       Icon: Ambulance,
-      desc: "Interactive NH-16 street corridor map, multi-modal pothole filter telemetry, Nearest Clinic Trap vs Trauma-Matched Hospital 3D flip comparison, and live 108 fleet.",
+      desc: "Interactive NH-16 street corridor map, crash & pothole filter checks, Closest Clinic vs Best Trauma Hospital comparison, and live 108 ambulance tracking.",
     },
     {
       href: "/hospital",
@@ -192,9 +192,10 @@ export default function HomePage() {
                 Golden-hour trauma dispatch without the referral trap.
               </h1>
               <p className="text-sm sm:text-base leading-relaxed text-[#1B2321]/80 max-w-xl">
-                PRANA-108 pairs multi-modal IMU &amp; acoustic pothole rejection,
-                zero-panic EN/HI/OR bystander triage with Section 134A immunity,
-                and live hospital capability matching across NH-16.
+                PRANA-108 pairs phone motion &amp; sound sensors to ignore
+                potholes, gives bystanders zero-panic EN/HI/OR first-aid steps
+                with legal protection, and sends ambulances straight to
+                equipped hospitals along NH-16.
               </p>
             </div>
 

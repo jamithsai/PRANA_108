@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from app.db.database import init_db, reset_database_engine, session_scope
-from app.db.models import Ambulance, Hospital, Incident
+from app.db.models import Ambulance, Hospital, Incident, MedicalProfile
 from app.db.seed import fetch_overpass_nh16_facilities, seed_database
 from app.middleware.cors import setup_cors
 from app.middleware.error_handler import register_exception_handlers
@@ -19,6 +19,7 @@ from app.middleware.rate_limit import RateLimitMiddleware
 from app.middleware.request_id import RequestIDMiddleware
 from app.schemas.contracts import (
     AVPUState,
+    BloodGroup,
     IncidentMechanism,
     OfflineSOSPacket,
     Severity,
@@ -123,6 +124,122 @@ def test_incident_orm_to_schema_roundtrip(temp_db):
     assert schema.failure_flags == ["loose_mount"]
     assert schema.matched_hospital_id == "hosp-aiims-bbsr"
     assert schema.nearest_hospital_id == "hosp-phc-janla"
+    assert schema.victim_count == 1
+    assert schema.vehicle_type == "TWO_WHEELER"
+    assert schema.blood_group == BloodGroup.UNKNOWN
+
+
+def test_v3_medical_profile_and_incident_v3_columns(temp_db):
+    seed_database(temp_db)
+    seeded_prof = temp_db.get(MedicalProfile, "prof-demo-nh16")
+    assert seeded_prof is not None
+    prof_schema = seeded_prof.to_schema()
+    assert prof_schema.blood_group == BloodGroup.O_NEG
+    assert "ON_BLOOD_THINNERS" in prof_schema.surgical_red_flags
+    assert len(prof_schema.contacts) == 2
+
+    inc = Incident(
+        id="inc-v3-med",
+        lat=20.2035,
+        lng=85.7290,
+        severity=Severity.CRITICAL.value,
+        mechanism=IncidentMechanism.TWO_WHEELER_COLLISION.value,
+        status="DISPATCHED",
+        triage_state="AVPU:P",
+        offline_packet_b64="P108:TEST",
+        victim_count=2,
+        vehicle_type="CAR",
+        blood_group=BloodGroup.AB_NEG.value,
+        pre_op_red_flags_json=json.dumps(["BLOOD_CLOT_DISORDER", "DRUG_ALLERGY"]),
+        abha_id="91-0000-1111-2222",
+        medical_summary="Blood AB-, Clotting disorder",
+        contact_alerts_json=json.dumps(
+            [
+                {
+                    "contact_name": "Ananya Mohanty",
+                    "relation": "Spouse",
+                    "phone": "+91-9437010802",
+                    "channel": "SMS_GATEWAY",
+                    "status": "ALERTED",
+                    "message_preview": "SOS crash alert",
+                }
+            ]
+        ),
+    )
+    temp_db.add(inc)
+    temp_db.commit()
+    s = temp_db.get(Incident, "inc-v3-med").to_schema()
+    assert s.victim_count == 2
+    assert s.vehicle_type == "CAR"
+    assert s.blood_group == BloodGroup.AB_NEG
+    assert s.pre_op_red_flags == ["BLOOD_CLOT_DISORDER", "DRUG_ALLERGY"]
+    assert s.abha_id == "91-0000-1111-2222"
+    assert len(s.contact_alerts_sent) == 1
+    assert s.contact_alerts_sent[0].status == "ALERTED"
+
+
+def test_v3_sqlite_migration_adds_missing_columns(tmp_path: Path):
+    import sqlite3
+
+    legacy_db = tmp_path / "legacy_v1.db"
+    conn = sqlite3.connect(legacy_db)
+    conn.execute(
+        """
+        CREATE TABLE incidents (
+            id VARCHAR(64) PRIMARY KEY,
+            lat FLOAT NOT NULL,
+            lng FLOAT NOT NULL,
+            severity VARCHAR(20) NOT NULL,
+            mechanism VARCHAR(60) NOT NULL,
+            status VARCHAR(40) NOT NULL,
+            triage_state VARCHAR(120) NOT NULL,
+            matched_hospital_id VARCHAR(64),
+            nearest_hospital_id VARCHAR(64),
+            referral_trap_avoided BOOLEAN NOT NULL DEFAULT 0,
+            offline_packet_b64 VARCHAR(200) NOT NULL,
+            crash_probability FLOAT NOT NULL DEFAULT 0.0,
+            imu_score FLOAT NOT NULL DEFAULT 0.0,
+            audio_score FLOAT NOT NULL DEFAULT 0.0,
+            pothole_rejected BOOLEAN NOT NULL DEFAULT 0,
+            failure_flags_json TEXT NOT NULL DEFAULT '[]',
+            assigned_ambulance_id VARCHAR(64),
+            matched_hospital_name VARCHAR(200),
+            nearest_hospital_name VARCHAR(200),
+            recommended_eta_minutes FLOAT,
+            nearest_eta_minutes FLOAT,
+            referral_trap_reason TEXT,
+            recommended_route_json TEXT,
+            nearest_route_json TEXT,
+            avpu VARCHAR(4) NOT NULL DEFAULT 'V',
+            airway_ok BOOLEAN NOT NULL DEFAULT 1,
+            heavy_bleeding BOOLEAN NOT NULL DEFAULT 0,
+            helmet_on BOOLEAN NOT NULL DEFAULT 1,
+            lang VARCHAR(8) NOT NULL DEFAULT 'en',
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL,
+            cancel_deadline_at DATETIME
+        )
+        """
+    )
+    conn.execute(
+        """
+        INSERT INTO incidents (id, lat, lng, severity, mechanism, status, triage_state, offline_packet_b64, created_at, updated_at)
+        VALUES ('inc-legacy-1', 20.20, 85.72, 'CRITICAL', 'ROLLOVER', 'DISPATCHED', 'INITIAL', 'P108:LEGACY', '2026-12-15T00:00:00', '2026-12-15T00:00:00')
+        """
+    )
+    conn.commit()
+    conn.close()
+
+    reset_database_engine(f"sqlite:///{legacy_db.as_posix()}")
+    init_db()
+    with session_scope() as db:
+        migrated = db.get(Incident, "inc-legacy-1")
+        assert migrated is not None
+        s = migrated.to_schema()
+        assert s.victim_count == 1
+        assert s.blood_group == BloodGroup.UNKNOWN
+        assert s.contact_alerts_sent == []
+    reset_database_engine(f"sqlite:///{(tmp_path / 'cleanup_mig.db').as_posix()}")
 
 
 def test_overpass_offline_cache_fallback():
@@ -183,19 +300,77 @@ def test_offline_packet_encode_decode_under_160_bytes(
 
 def test_offline_packet_detects_tampering_and_malformed_inputs():
     encoded = encode_offline_packet(
-        OfflineSOSPacket(lat=20.23, lng=85.77, severity=Severity.CRITICAL)
+        OfflineSOSPacket(
+            lat=20.23,
+            lng=85.77,
+            severity=Severity.CRITICAL,
+            timestamp_epoch_min=555555,
+        )
     )
-    # Flip last character of token to corrupt CRC/body
-    last_char = encoded.packet_b64[-1]
-    replacement = "A" if last_char != "A" else "B"
-    tampered = encoded.packet_b64[:-1] + replacement
-
-    with pytest.raises(OfflinePacketError):
-        decode_offline_packet(tampered)
+    # Flip a character inside the body (idx 10) and inside the CRC (idx -2)
+    for idx in (10, len(encoded.packet_b64) - 2):
+        orig = encoded.packet_b64[idx]
+        replacement = "A" if orig != "A" else "B"
+        tampered = encoded.packet_b64[:idx] + replacement + encoded.packet_b64[idx + 1 :]
+        with pytest.raises(OfflinePacketError):
+            decode_offline_packet(tampered)
 
     for bad in ["BAD:1234", "P108:", "P108:!!!", "P108:AQID"]:
         with pytest.raises(OfflinePacketError):
             decode_offline_packet(bad)
+
+
+def test_offline_packet_v2_medical_flags_and_v1_backward_compat():
+    # v2 packet with 1-byte blood group + surgical/multi-victim flags
+    v2_pkt = OfflineSOSPacket(
+        version=2,
+        lat=20.203512,
+        lng=85.729044,
+        severity=Severity.CRITICAL,
+        mechanism=IncidentMechanism.TWO_WHEELER_COLLISION,
+        avpu=AVPUState.P,
+        airway_ok=True,
+        heavy_bleeding=True,
+        helmet_on=True,
+        peak_g=8.4,
+        timestamp_epoch_min=555555,
+        blood_group=BloodGroup.O_NEG,
+        medical_flags=["BLOOD_CLOT_DISORDER", "DRUG_ALLERGY", "DIABETES"],
+        multi_victim=True,
+    )
+    enc_v2 = encode_offline_packet(v2_pkt)
+    assert enc_v2.byte_length == 31
+    assert enc_v2.byte_length < 160
+    dec_v2, crc_v2, len_v2 = decode_offline_packet(enc_v2.packet_b64)
+    assert len_v2 == 31
+    assert crc_v2 == enc_v2.crc16_hex
+    assert dec_v2.version == 2
+    assert dec_v2.blood_group == BloodGroup.O_NEG
+    assert dec_v2.multi_victim is True
+    assert set(dec_v2.medical_flags) == {"ON_BLOOD_THINNERS", "DRUG_ALLERGY", "CARDIAC_OR_PREOP_RISK"}
+
+    # v1 packet (29B) backward compatibility (incl. mobile parity fixture)
+    v1_pkt = OfflineSOSPacket(
+        version=1,
+        lat=20.1755,
+        lng=85.6425,
+        severity=Severity.CRITICAL,
+        mechanism=IncidentMechanism.TWO_WHEELER_COLLISION,
+        avpu=AVPUState.P,
+        airway_ok=True,
+        heavy_bleeding=True,
+        helmet_on=True,
+        peak_g=8.4,
+        timestamp_epoch_min=1066596,
+    )
+    enc_v1 = encode_offline_packet(v1_pkt)
+    assert enc_v1.byte_length == 29
+    dec_v1, _, len_v1 = decode_offline_packet(enc_v1.packet_b64)
+    assert len_v1 == 29
+    assert dec_v1.version == 1
+    assert dec_v1.blood_group == BloodGroup.UNKNOWN
+    assert dec_v1.medical_flags == []
+    assert dec_v1.multi_victim is False
 
 
 # ---------------------------------------------------------------------------

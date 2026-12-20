@@ -13,6 +13,7 @@ directly to the highest-scoring trauma-capable hospital.
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 from datetime import datetime, timezone
@@ -27,6 +28,7 @@ from app.schemas.contracts import (
     AVPUState,
     AmbulanceOut,
     AmbulanceStatus,
+    BloodGroup,
     DispatchAssignmentOut,
     GeoJSONLineString,
     HospitalMatchCandidate,
@@ -35,6 +37,14 @@ from app.schemas.contracts import (
     IncidentStatus,
     Severity,
 )
+
+RARE_BLOOD_GROUPS = {
+    BloodGroup.O_NEG.value,
+    BloodGroup.AB_NEG.value,
+    BloodGroup.B_NEG.value,
+    BloodGroup.A_NEG.value,
+}
+BLOOD_RISK_RED_FLAGS = {"BLOOD_CLOT_DISORDER", "ON_BLOOD_THINNERS"}
 
 logger = logging.getLogger(__name__)
 
@@ -161,8 +171,10 @@ def required_capabilities_for_incident(
     mechanism: str,
     avpu: AVPUState = AVPUState.V,
     heavy_bleeding: bool = False,
+    blood_group: str = BloodGroup.UNKNOWN.value,
+    pre_op_red_flags: Sequence[str] | None = None,
 ) -> dict[str, bool]:
-    """Determine mandatory clinical capabilities from injury severity & mechanism."""
+    """Determine mandatory clinical capabilities from injury severity, mechanism & pre-op blood flags."""
     is_critical = severity == Severity.CRITICAL or avpu in (AVPUState.P, AVPUState.U)
     is_urgent = severity == Severity.URGENT or heavy_bleeding
     high_energy = mechanism in (
@@ -171,13 +183,19 @@ def required_capabilities_for_incident(
         IncidentMechanism.ROLLOVER.value,
         IncidentMechanism.PEDESTRIAN_STRIKE.value,
     )
+    flags_upper = {str(f).upper() for f in (pre_op_red_flags or [])}
+    blood_escalation = bool(
+        str(blood_group) in RARE_BLOOD_GROUPS
+        or bool(flags_upper & BLOOD_RISK_RED_FLAGS)
+    )
 
     return {
         "require_ct": bool(is_critical or is_urgent or high_energy),
-        "require_blood": bool(is_critical or heavy_bleeding),
+        "require_blood": bool(is_critical or heavy_bleeding or blood_escalation),
         "require_neuro": bool(is_critical and high_energy),
         "require_icu": bool(is_critical or is_urgent),
-        "require_ot": bool(is_critical),
+        "require_ot": bool(is_critical or blood_escalation),
+        "blood_escalation": blood_escalation,
     }
 
 
@@ -189,6 +207,8 @@ def evaluate_hospital_suitability(
     mechanism: str,
     avpu: AVPUState = AVPUState.V,
     heavy_bleeding: bool = False,
+    blood_group: str = BloodGroup.UNKNOWN.value,
+    pre_op_red_flags: Sequence[str] | None = None,
 ) -> tuple[float, bool, list[str], str]:
     """
     Score a hospital in [0, 100] and determine whether sending this patient there
@@ -199,6 +219,8 @@ def evaluate_hospital_suitability(
         mechanism=mechanism,
         avpu=avpu,
         heavy_bleeding=heavy_bleeding,
+        blood_group=blood_group,
+        pre_op_red_flags=pre_op_red_flags,
     )
     missing: list[str] = []
 
@@ -245,9 +267,14 @@ def evaluate_hospital_suitability(
     time_penalty = min(34.0, eta_minutes * 0.55)
 
     # Severe missing-capability penalty so an unequipped PHC/offline-CT hospital never wins over a Trauma Center
+    blood_esc = reqs["blood_escalation"]
     missing_penalty = 0.0
     for cap in missing:
-        if "CT" in cap or "ICU" in cap or "Blood" in cap:
+        if "Blood" in cap and blood_esc:
+            missing_penalty += 38.0
+        elif "OT" in cap and blood_esc:
+            missing_penalty += 28.0
+        elif "CT" in cap or "ICU" in cap or "Blood" in cap:
             missing_penalty += 24.0
         elif "Neuro" in cap:
             missing_penalty += 14.0
@@ -257,19 +284,23 @@ def evaluate_hospital_suitability(
     raw_score = clinical + 20.0 - time_penalty - missing_penalty
     suitability_score = round(max(0.0, min(100.0, raw_score)), 1)
 
-    # Referral trap definition: peripheral PHC/CHC (trauma_level == 0) OR missing >=2 critical capabilities
-    # OR missing CT/ICU/Blood for a CRITICAL/URGENT patient
+    # Referral trap definition: peripheral PHC/CHC (trauma_level == 0)
+    # OR missing CT/ICU/Blood/OT for CRITICAL/URGENT
+    # OR missing Blood Bank / Trauma OT when blood_escalation is active!
     critical_gap = any(
         k in cap for cap in missing for k in ("CT", "ICU", "Blood", "OT")
     )
+    blood_esc_trap = blood_esc and (not hospital.has_blood_bank or not hospital.ot_ready)
     is_referral_trap = bool(
         hospital.trauma_level == 0
+        or blood_esc_trap
         or (severity in (Severity.CRITICAL, Severity.URGENT) and critical_gap)
     )
 
     if is_referral_trap:
         gap_str = ", ".join(missing) if missing else "No Level-1/2 Trauma Bay"
-        rationale = f"REFERRAL RISK: Missing {gap_str} — patient would require secondary transfer."
+        esc_note = " [Pre-Op / Rare Blood Escalation]" if blood_esc_trap else ""
+        rationale = f"REFERRAL RISK: Missing {gap_str}{esc_note} — patient would require secondary transfer."
     else:
         badge = "PM-RAHAT Cashless" if hospital.pm_rahat_empanelled else "Trauma Capable"
         rationale = (
@@ -289,6 +320,8 @@ def rank_hospitals_for_incident(
     avpu: AVPUState = AVPUState.V,
     heavy_bleeding: bool = False,
     use_live_osrm: bool = False,
+    blood_group: str = BloodGroup.UNKNOWN.value,
+    pre_op_red_flags: Sequence[str] | None = None,
 ) -> tuple[list[HospitalMatchCandidate], HospitalMatchCandidate, HospitalMatchCandidate]:
     """
     Evaluate all hospitals in DB and return:
@@ -314,6 +347,8 @@ def rank_hospitals_for_incident(
             mechanism=mechanism,
             avpu=avpu,
             heavy_bleeding=heavy_bleeding,
+            blood_group=blood_group,
+            pre_op_red_flags=pre_op_red_flags,
         )
         cand = HospitalMatchCandidate(
             hospital=hosp.to_schema(),
@@ -347,6 +382,20 @@ def rank_hospitals_for_incident(
     return candidates, recommended, nearest_cand
 
 
+def _incident_blood_and_flags(incident: Incident) -> tuple[str, list[str], int]:
+    bg = str(getattr(incident, "blood_group", BloodGroup.UNKNOWN.value) or BloodGroup.UNKNOWN.value)
+    raw_flags = getattr(incident, "pre_op_red_flags_json", None)
+    if raw_flags:
+        try:
+            flags = [str(x) for x in json.loads(raw_flags)]
+        except Exception:
+            flags = []
+    else:
+        flags = list(getattr(incident, "pre_op_red_flags", []) or [])
+    victim_count = int(getattr(incident, "victim_count", 1) or 1)
+    return bg, flags, victim_count
+
+
 def assign_ambulance_and_route(
     db: Session,
     incident: Incident,
@@ -358,6 +407,7 @@ def assign_ambulance_and_route(
     facility is inadequate, assign best available 108 ambulance, and persist route GeoJSON.
     """
     now = datetime.now(timezone.utc)
+    bg, pre_op_flags, victim_count = _incident_blood_and_flags(incident)
     _, recommended, nearest = rank_hospitals_for_incident(
         db=db,
         lat=incident.lat,
@@ -367,6 +417,8 @@ def assign_ambulance_and_route(
         avpu=AVPUState(incident.avpu),
         heavy_bleeding=incident.heavy_bleeding,
         use_live_osrm=use_live_osrm,
+        blood_group=bg,
+        pre_op_red_flags=pre_op_flags,
     )
 
     rec_route, rec_km, rec_eta = fetch_osrm_or_fallback_route(
@@ -395,11 +447,18 @@ def assign_ambulance_and_route(
             f"{missing_txt}; routed directly to {recommended.hospital.name} ({rec_eta:.0f} min) "
             f"to prevent secondary transfer delay."
         )
+    if victim_count >= 2:
+        mv_note = f"MULTI-VICTIM (2nd 108 Unit Recommended) — {victim_count} victims"
+        trap_reason = f"{trap_reason} | {mv_note}" if trap_reason else mv_note
 
-    # Select ambulance: keep existing if rerouting, else pick closest AVAILABLE (prefer ALS for CRITICAL)
+    # Select ambulance: keep existing if still bound to this incident, else pick closest AVAILABLE,
+    # and if all units are busy, reassign the least-progressed / nearest unit so dispatch never leaves ambulance=None.
     amb: Optional[Ambulance] = None
+    reassigned_from_busy = False
     if incident.assigned_ambulance_id:
-        amb = db.get(Ambulance, incident.assigned_ambulance_id)
+        candidate_amb = db.get(Ambulance, incident.assigned_ambulance_id)
+        if candidate_amb is not None and candidate_amb.assigned_incident_id in (None, incident.id):
+            amb = candidate_amb
 
     if amb is None:
         avail = db.query(Ambulance).filter(Ambulance.status == AmbulanceStatus.AVAILABLE.value).all()
@@ -411,6 +470,23 @@ def assign_ambulance_and_route(
                 )
             )
             amb = avail[0]
+        else:
+            all_ambs = db.query(Ambulance).all()
+            if all_ambs:
+                all_ambs.sort(
+                    key=lambda a: (
+                        round(a.progress_pct, 1),
+                        0 if (incident.severity == Severity.CRITICAL.value and a.vehicle_type == "ALS") else 1,
+                        haversine_km(a.lat, a.lng, incident.lat, incident.lng),
+                    )
+                )
+                amb = all_ambs[0]
+                if amb.assigned_incident_id and amb.assigned_incident_id != incident.id:
+                    prev_inc = db.get(Incident, amb.assigned_incident_id)
+                    if prev_inc is not None and prev_inc.assigned_ambulance_id == amb.id:
+                        prev_inc.assigned_ambulance_id = None
+                        prev_inc.updated_at = now
+                reassigned_from_busy = True
 
     if amb is not None:
         # Build full ambulance route: Ambulance -> Incident -> Recommended Hospital
@@ -427,7 +503,7 @@ def assign_ambulance_and_route(
         amb.target_hospital_id = recommended.hospital.id
         amb.route_geojson_json = amb_route.model_dump_json()
         amb.eta_minutes = round(leg1_eta + rec_eta, 1)
-        if not rerouted:
+        if not rerouted or reassigned_from_busy:
             amb.progress_pct = 0.0
         amb.updated_at = now
         incident.assigned_ambulance_id = amb.id
@@ -491,6 +567,7 @@ def reroute_incidents_for_hospital(
 
     rerouted_list: list[DispatchAssignmentOut] = []
     for inc in affected:
+        bg, pre_op_flags, _ = _incident_blood_and_flags(inc)
         _, recommended, _ = rank_hospitals_for_incident(
             db=db,
             lat=inc.lat,
@@ -500,6 +577,8 @@ def reroute_incidents_for_hospital(
             avpu=AVPUState(inc.avpu),
             heavy_bleeding=inc.heavy_bleeding,
             use_live_osrm=False,
+            blood_group=bg,
+            pre_op_red_flags=pre_op_flags,
         )
         if recommended.hospital.id != hospital.id:
             assignment = assign_ambulance_and_route(

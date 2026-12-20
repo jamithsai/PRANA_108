@@ -16,6 +16,7 @@ import {
 } from "@phosphor-icons/react";
 import "leaflet/dist/leaflet.css";
 import type { LayerGroup, Map as LeafletMap, TileLayer } from "leaflet";
+import { formatNH16Stretch } from "@/lib/format";
 import type { AmbulanceOut, HospitalOut, IncidentOut } from "@/lib/types";
 
 interface CorridorMapProps {
@@ -419,14 +420,21 @@ function LeafletStage({
         .addTo(group);
     }
 
+    const incId = selectedIncident?.id ?? null;
+    const incLat = selectedIncident?.lat ?? null;
+    const incLng = selectedIncident?.lng ?? null;
+
     if (isMapAlive(map)) {
       const bounds = computeFitBounds(L);
       map.fitBounds(bounds, {
         padding: isModal ? [56, 56] : [48, 48],
-        maxZoom: 13,
+        maxZoom: 14,
         animate: false,
       });
     }
+    void incId;
+    void incLat;
+    void incLng;
   }, [
     ambulances,
     computeFitBounds,
@@ -543,23 +551,35 @@ function LeafletStage({
         </div>
       </div>
 
+      {/* Selected Incident Map Banner */}
+      {selectedIncident && (
+        <div className="pointer-events-none absolute top-14 left-3 z-[800] max-w-[calc(100%-24px)] truncate rounded-full border border-[#C96452]/40 bg-[#F2F0EA]/96 px-3 py-1 font-mono text-[10px] font-bold text-[#1B2321] shadow-sm">
+          <span className="text-[#C96452]">TRACKING:</span>{" "}
+          {formatNH16Stretch(selectedIncident.lat, selectedIncident.lng)} (
+          {selectedIncident.lat.toFixed(4)}, {selectedIncident.lng.toFixed(4)}) →{" "}
+          <span className="text-[#2F6150]">
+            {selectedIncident.matched_hospital_name || "Matching Hospital"}
+          </span>
+        </div>
+      )}
+
       {/* Mineral Legend */}
       <div className="pointer-events-none absolute bottom-3 left-3 z-[800] flex flex-wrap items-center gap-2.5 rounded-full border border-[#1B2321]/14 bg-[#F2F0EA]/96 px-3.5 py-1.5 text-[11px] font-medium text-[#1B2321] shadow-sm">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#C96452]" /> Crash Beacon
+          <span className="h-2.5 w-2.5 rounded-full bg-[#C96452]" /> Crash Location
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[#447A68]" /> Trauma-Ready
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#447A68]" /> Ready Trauma Hospital
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[#B8843E]" /> Trap PHC
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#B8843E]" /> Skipped Clinic
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-0.5 w-4 bg-[#447A68]" /> Recommended
+          <span className="h-0.5 w-4 bg-[#447A68]" /> Best Hospital Route
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-0.5 w-4 border-t-2 border-dashed border-[#B8843E]" />{" "}
-          Nearest (Trap)
+          Skipped Clinic Route
         </span>
       </div>
     </div>
@@ -730,7 +750,7 @@ export function CorridorMap({
                               className="h-3.5 w-3.5"
                               weight="bold"
                             />
-                            <span>Advance 108 (+20%)</span>
+                            <span>Move Ambulance Closer (+20%)</span>
                           </button>
                         )}
                       </>

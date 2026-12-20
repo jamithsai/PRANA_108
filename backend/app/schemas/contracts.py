@@ -1,10 +1,10 @@
-"""Pydantic v2 API, ML, Clinical Routing, Triage, Offline SOS, and WebSocket contracts for PRANA-108."""
+"""Pydantic v2 API, ML, Clinical Routing, Triage, Medical ID, Offline SOS, and WebSocket contracts for PRANA-108."""
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Literal, Optional, Union
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -61,6 +61,18 @@ class LanguageCode(str, Enum):
     OR = "or"
 
 
+class BloodGroup(str, Enum):
+    O_POS = "O+"
+    O_NEG = "O-"
+    A_POS = "A+"
+    A_NEG = "A-"
+    B_POS = "B+"
+    B_NEG = "B-"
+    AB_POS = "AB+"
+    AB_NEG = "AB-"
+    UNKNOWN = "UNKNOWN"
+
+
 class AmbulanceStatus(str, Enum):
     AVAILABLE = "AVAILABLE"
     DISPATCHED = "DISPATCHED"
@@ -85,6 +97,131 @@ class WSEventType(str, Enum):
     AMBULANCE_LOCATION = "ambulance.location"
     OFFLINE_SOS_DECODED = "offline_sos.decoded"
     INCIDENT_CANCELLED = "incident.cancelled"
+    CONTACTS_ALERTED = "contacts.alerted"
+
+
+# ---------------------------------------------------------------------------
+# 0. Emergency Medical ID & ICE Contacts (v3)
+# ---------------------------------------------------------------------------
+
+
+class EmergencyContactIn(BaseModel):
+    name: str = Field(..., min_length=1, max_length=100)
+    relation: str = Field(default="Family", min_length=1, max_length=60)
+    phone: str = Field(..., min_length=5, max_length=32)
+
+
+class EmergencyContactOut(BaseModel):
+    name: str
+    relation: str
+    phone: str
+
+
+class MedicalProfileIn(BaseModel):
+    id: Optional[str] = Field(default=None, max_length=64)
+    full_name: str = Field(..., min_length=1, max_length=120)
+    age: Optional[int] = Field(default=None, ge=0, le=130)
+    phone: Optional[str] = Field(default=None, max_length=32)
+    blood_group: BloodGroup = Field(default=BloodGroup.UNKNOWN)
+    abha_id: Optional[str] = Field(default=None, max_length=32)
+    surgical_red_flags: list[str] = Field(default_factory=list)
+    allergies: str = Field(default="", max_length=300)
+    medications: str = Field(default="", max_length=300)
+    medical_notes: str = Field(default="", max_length=500)
+    contacts: list[EmergencyContactIn] = Field(default_factory=list, max_length=5)
+    auto_alert_contacts: bool = True
+
+
+class MedicalProfileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    full_name: str
+    age: Optional[int] = None
+    phone: Optional[str] = None
+    blood_group: BloodGroup = BloodGroup.UNKNOWN
+    abha_id: Optional[str] = None
+    surgical_red_flags: list[str] = Field(default_factory=list)
+    allergies: str = ""
+    medications: str = ""
+    medical_notes: str = ""
+    contacts: list[EmergencyContactOut] = Field(default_factory=list)
+    auto_alert_contacts: bool = True
+    created_at: datetime
+    updated_at: datetime
+
+
+class ContactAlertOut(BaseModel):
+    contact_name: str
+    relation: str
+    phone: str
+    channel: Literal["SMS_GATEWAY", "NATIVE_SMS"] = "SMS_GATEWAY"
+    status: Literal["ALERTED"] = "ALERTED"
+    message_preview: str
+    sent_at: datetime = Field(default_factory=utc_now)
+
+
+class NotifyContactsRequest(BaseModel):
+    contacts: list[EmergencyContactIn] = Field(default_factory=list)
+    profile_id: Optional[str] = None
+    channel: Literal["SMS_GATEWAY", "NATIVE_SMS"] = "SMS_GATEWAY"
+    blood_group: Optional[BloodGroup] = None
+    pre_op_red_flags: Optional[list[str]] = None
+    abha_id: Optional[str] = None
+    medical_summary: Optional[str] = None
+
+
+class NotifyContactsResponse(BaseModel):
+    incident_id: str
+    alerts_sent: list[ContactAlertOut] = Field(default_factory=list)
+    incident: Optional["IncidentOut"] = None
+
+
+class SafetyCheckMissedRequest(BaseModel):
+    lat: float = Field(default=20.2038, ge=-90.0, le=90.0)
+    lng: float = Field(default=85.7292, ge=-180.0, le=180.0)
+    profile_id: Optional[str] = None
+    medical_profile: Optional[MedicalProfileIn] = None
+    victim_count: int = Field(default=1, ge=1, le=50)
+    vehicle_type: str = Field(default="TWO_WHEELER", max_length=40)
+    lang: LanguageCode = Field(default=LanguageCode.EN)
+    notes: str = Field(
+        default="Highway Ride Safety Check timer expired without check-in",
+        max_length=300,
+    )
+
+
+class SafetyCheckGpsPoint(BaseModel):
+    lat: float = Field(..., ge=-90.0, le=90.0)
+    lng: float = Field(..., ge=-180.0, le=180.0)
+
+
+class SafetyCheckStepRequest(BaseModel):
+    stage: int = Field(default=1, ge=1, le=3)
+    lat: float = Field(default=20.2038, ge=-90.0, le=90.0)
+    lng: float = Field(default=85.7292, ge=-180.0, le=180.0)
+    previous_gps: list[SafetyCheckGpsPoint] = Field(default_factory=list)
+    on_highway: bool = Field(default=True)
+    gps_moved_threshold_m: float = Field(default=150.0, ge=10.0, le=5000.0)
+    profile_id: Optional[str] = None
+    medical_profile: Optional[MedicalProfileIn] = None
+    victim_count: int = Field(default=1, ge=1, le=50)
+    vehicle_type: str = Field(default="TWO_WHEELER", max_length=40)
+    lang: LanguageCode = Field(default=LanguageCode.EN)
+
+
+class SafetyCheckStepResponse(BaseModel):
+    status: str
+    stage: int
+    max_stages: int = 3
+    family_alerts_sent: list[ContactAlertOut] = Field(default_factory=list)
+    dispatch_triggered: bool = False
+    highway_team_alerted: bool = False
+    gps_stationary: bool = True
+    max_distance_moved_m: float = 0.0
+    next_reminder_minutes: Optional[int] = None
+    message: str
+    incident: Optional["IncidentOut"] = None
 
 
 # ---------------------------------------------------------------------------
@@ -181,6 +318,9 @@ class TelemetryIngestRequest(BaseModel):
         default=True,
         description="If true and crash is verified, creates an Incident and runs routing",
     )
+    medical_profile: Optional[MedicalProfileIn] = Field(default=None)
+    victim_count: int = Field(default=1, ge=1, le=50)
+    vehicle_type: str = Field(default="TWO_WHEELER", max_length=40)
 
 
 class CrashAssessmentResponse(BaseModel):
@@ -346,6 +486,10 @@ class EDARStubOut(BaseModel):
     mist_t: str  # Treatment / Bystander stabilization given
     matched_hospital_name: Optional[str] = None
     eta_minutes: Optional[float] = None
+    abha_id: Optional[str] = None
+    blood_group: BloodGroup = BloodGroup.UNKNOWN
+    pre_op_red_flags: list[str] = Field(default_factory=list)
+    pre_auth_status: str = "DRAFT"
 
 
 class TriageGuidanceOut(BaseModel):
@@ -384,6 +528,13 @@ class IncidentCreate(BaseModel):
     heavy_bleeding: bool = False
     helmet_on: bool = True
     lang: LanguageCode = LanguageCode.EN
+    victim_count: int = Field(default=1, ge=1, le=50)
+    vehicle_type: str = Field(default="TWO_WHEELER", max_length=40)
+    blood_group: BloodGroup = Field(default=BloodGroup.UNKNOWN)
+    pre_op_red_flags: list[str] = Field(default_factory=list)
+    abha_id: Optional[str] = None
+    medical_summary: Optional[str] = None
+    medical_profile: Optional[MedicalProfileIn] = None
 
 
 class IncidentOut(BaseModel):
@@ -417,6 +568,13 @@ class IncidentOut(BaseModel):
     airway_ok: bool = True
     heavy_bleeding: bool = False
     helmet_on: bool = True
+    victim_count: int = 1
+    vehicle_type: str = "TWO_WHEELER"
+    blood_group: BloodGroup = BloodGroup.UNKNOWN
+    pre_op_red_flags: list[str] = Field(default_factory=list)
+    abha_id: Optional[str] = None
+    medical_summary: Optional[str] = None
+    contact_alerts_sent: list[ContactAlertOut] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
     cancel_deadline_at: Optional[datetime] = None
@@ -450,14 +608,14 @@ class HospitalReadinessResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# 6. Offline <160-byte SMS/QR SOS Packet
+# 6. Offline <160-byte SMS/QR SOS Packet (v1 29B & v2 31B with Medical Flag)
 # ---------------------------------------------------------------------------
 
 
 class OfflineSOSPacket(BaseModel):
-    """Compact <160-byte offline SOS packet schema."""
+    """Compact <160-byte offline SOS packet schema (v1=29B, v2=31B with 1-byte medical flags)."""
 
-    version: int = Field(1, ge=1, le=15)
+    version: int = Field(2, ge=1, le=15)
     lat: float = Field(..., ge=-90.0, le=90.0)
     lng: float = Field(..., ge=-180.0, le=180.0)
     severity: Severity = Severity.CRITICAL
@@ -470,6 +628,9 @@ class OfflineSOSPacket(BaseModel):
     timestamp_epoch_min: Optional[int] = Field(
         default=None, description="UTC Unix minutes since 2025-01-01"
     )
+    blood_group: BloodGroup = Field(default=BloodGroup.UNKNOWN)
+    medical_flags: list[str] = Field(default_factory=list)
+    multi_victim: bool = Field(default=False)
     crc16: Optional[int] = Field(default=None, description="CRC-16-CCITT checksum")
 
 
@@ -495,6 +656,9 @@ class OfflineSOSDecodeResponse(BaseModel):
     byte_length: int
     crc16_hex: str
     payload: OfflineSOSPacket
+    blood_group: BloodGroup = BloodGroup.UNKNOWN
+    medical_flags: list[str] = Field(default_factory=list)
+    multi_victim: bool = False
     incident: Optional[IncidentOut] = None
 
 
@@ -583,3 +747,4 @@ class WSEventEnvelope(BaseModel):
 
 # Resolve forward references
 CrashAssessmentResponse.model_rebuild()
+NotifyContactsResponse.model_rebuild()

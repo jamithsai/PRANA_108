@@ -1,15 +1,18 @@
-"""SQLAlchemy database engine and session management (sync + optional async)."""
+"""SQLAlchemy database engine, session management, and non-destructive SQLite schema sync."""
 
 from __future__ import annotations
 
+import logging
 from contextlib import contextmanager
 from typing import AsyncGenerator, Generator, Optional
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 
 class Base(DeclarativeBase):
@@ -78,12 +81,39 @@ def reset_database_engine(database_url: str) -> Engine:
     return get_engine(database_url)
 
 
+_V3_INCIDENT_MIGRATIONS = [
+    ("victim_count", "INTEGER NOT NULL DEFAULT 1"),
+    ("vehicle_type", "VARCHAR(40) NOT NULL DEFAULT 'TWO_WHEELER'"),
+    ("blood_group", "VARCHAR(16) NOT NULL DEFAULT 'UNKNOWN'"),
+    ("pre_op_red_flags_json", "TEXT NOT NULL DEFAULT '[]'"),
+    ("abha_id", "VARCHAR(32)"),
+    ("medical_summary", "TEXT"),
+    ("contact_alerts_json", "TEXT NOT NULL DEFAULT '[]'"),
+]
+
+
+def _sync_sqlite_columns(sync_conn) -> None:
+    """Safely add any missing v3 columns on pre-existing SQLite tables."""
+    if sync_conn.dialect.name != "sqlite":
+        return
+    rows = sync_conn.execute(text("PRAGMA table_info(incidents)")).fetchall()
+    existing_cols = {row[1] for row in rows}
+    if not existing_cols:
+        return
+    for col_name, col_ddl in _V3_INCIDENT_MIGRATIONS:
+        if col_name not in existing_cols:
+            logger.info("Migrating SQLite incidents table: adding column %s", col_name)
+            sync_conn.execute(text(f"ALTER TABLE incidents ADD COLUMN {col_name} {col_ddl}"))
+
+
 def init_db(target_engine: Optional[Engine] = None) -> None:
-    """Create all database tables if they do not exist."""
+    """Create all database tables and apply non-destructive column migrations."""
     import app.db.models  # noqa: F401
 
     eng = target_engine or get_engine()
     Base.metadata.create_all(bind=eng)
+    with eng.begin() as conn:
+        _sync_sqlite_columns(conn)
 
 
 def get_db() -> Generator[Session, None, None]:
@@ -129,6 +159,7 @@ async def init_async_db() -> None:
     async_eng, _ = _ensure_async_engine()
     async with async_eng.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(_sync_sqlite_columns)
 
 
 async def get_async_db() -> AsyncGenerator:

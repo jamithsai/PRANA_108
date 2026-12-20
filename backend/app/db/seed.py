@@ -12,8 +12,8 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.db.models import Ambulance, Hospital
-from app.schemas.contracts import AmbulanceStatus, FacilityType
+from app.db.models import Ambulance, Hospital, MedicalProfile
+from app.schemas.contracts import AmbulanceStatus, BloodGroup, FacilityType
 
 logger = logging.getLogger(__name__)
 OVERPASS_CACHE_FILE = Path(__file__).resolve().parent / "nh16_overpass_cache.json"
@@ -241,11 +241,35 @@ SEED_AMBULANCES: List[Dict[str, Any]] = [
 ]
 
 
+SEED_PROFILES: List[Dict[str, Any]] = [
+    {
+        "id": "prof-demo-nh16",
+        "full_name": "Subham Mohanty",
+        "age": 29,
+        "phone": "+91-9437010801",
+        "blood_group": BloodGroup.O_NEG.value,
+        "abha_id": "91-4821-7734-1092",
+        "surgical_red_flags_json": json.dumps(["ON_BLOOD_THINNERS", "DRUG_ALLERGY"]),
+        "allergies": "Penicillin anaphylaxis",
+        "medications": "Clopidogrel 75mg daily",
+        "medical_notes": "Rider along NH-16 Khordha-Bhubaneswar daily commute",
+        "contacts_json": json.dumps(
+            [
+                {"name": "Ananya Mohanty", "relation": "Spouse", "phone": "+91-9437010802"},
+                {"name": "Ramesh Mohanty", "relation": "Father", "phone": "+91-9437010803"},
+            ]
+        ),
+        "auto_alert_contacts": True,
+    }
+]
+
+
 def seed_database(db: Session, force: bool = False) -> Dict[str, int]:
-    """Idempotently seed NH-16 Odisha hospitals and 108 ambulances."""
+    """Idempotently seed NH-16 Odisha hospitals, 108 ambulances, and sample Medical ID."""
     now = datetime.now(timezone.utc)
     hospitals_added = 0
     ambulances_added = 0
+    profiles_added = 0
 
     for item in SEED_HOSPITALS:
         existing = db.get(Hospital, item["id"])
@@ -272,12 +296,24 @@ def seed_database(db: Session, force: bool = False) -> Dict[str, int]:
             existing_amb.progress_pct = 0.0
             existing_amb.updated_at = now
 
+    for item in SEED_PROFILES:
+        existing_prof = db.get(MedicalProfile, item["id"])
+        if existing_prof is None:
+            db.add(MedicalProfile(**item, created_at=now, updated_at=now))
+            profiles_added += 1
+        elif force:
+            for k, v in item.items():
+                setattr(existing_prof, k, v)
+            existing_prof.updated_at = now
+
     db.commit()
     return {
         "hospitals_added": hospitals_added,
         "ambulances_added": ambulances_added,
+        "profiles_added": profiles_added,
         "total_hospitals": db.query(Hospital).count(),
         "total_ambulances": db.query(Ambulance).count(),
+        "total_profiles": db.query(MedicalProfile).count(),
     }
 
 

@@ -12,12 +12,14 @@ DR-ABC trauma first-aid protocols (FirstAidQA / Baddoub / NLie2-TRIAGE):
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from typing import Optional
 
 from app.db.models import Hospital, Incident
 from app.schemas.contracts import (
     AVPUState,
+    BloodGroup,
     EDARStubOut,
     LanguageCode,
     PMRahatEligibilityOut,
@@ -398,6 +400,44 @@ def build_triage_guidance(
     if not airway_ok:
         treatment_parts.append("Jaw-thrust airway check initiated")
 
+    # v3 Pre-Op Red Flags, Blood Group & ABHA Pre-Fill
+    raw_bg = str(getattr(incident, "blood_group", BloodGroup.UNKNOWN.value) or BloodGroup.UNKNOWN.value)
+    try:
+        blood_group = BloodGroup(raw_bg)
+    except ValueError:
+        blood_group = BloodGroup.UNKNOWN
+
+    raw_flags_json = getattr(incident, "pre_op_red_flags_json", None)
+    if raw_flags_json:
+        try:
+            pre_op_red_flags = [str(f) for f in json.loads(raw_flags_json)]
+        except Exception:
+            pre_op_red_flags = []
+    else:
+        pre_op_red_flags = [str(f) for f in (getattr(incident, "pre_op_red_flags", None) or [])]
+
+    abha_id: Optional[str] = getattr(incident, "abha_id", None) or None
+    medical_summary: Optional[str] = getattr(incident, "medical_summary", None) or None
+    victim_count = int(getattr(incident, "victim_count", 1) or 1)
+    pre_auth_status = "PRE_FILLED_ABHA_PM_RAHAT" if abha_id else "PM_RAHAT_ELIGIBLE"
+
+    if pre_op_red_flags:
+        injuries_parts.append(f"PRE-OP RED FLAG: {', '.join(pre_op_red_flags)}")
+    if blood_group != BloodGroup.UNKNOWN:
+        injuries_parts.append(f"Blood Group: {blood_group.value}")
+
+    mist_s_parts = [
+        f"AVPU={avpu.value}",
+        f"Airway={'Patent' if airway_ok else 'At Risk'}",
+        f"Bleeding={'Heavy' if heavy_bleeding else 'Controlled'}",
+    ]
+    if pre_op_red_flags:
+        mist_s_parts.append(f"PRE-OP RED FLAG: {', '.join(pre_op_red_flags)}")
+    if medical_summary:
+        mist_s_parts.append(medical_summary)
+
+    victim_note = f" | {victim_count} victims" if victim_count >= 2 else ""
+
     edar_stub = EDARStubOut(
         edar_ref_id=f"EDAR-OD-{incident.id[-8:].upper()}",
         incident_id=incident.id,
@@ -405,12 +445,16 @@ def build_triage_guidance(
         coordinates={"lat": round(incident.lat, 6), "lng": round(incident.lng, 6)},
         mechanism=incident.mechanism,
         severity=computed_sev,
-        mist_m=f"{incident.mechanism.replace('_', ' ').title()} on NH-16 corridor (crash_p={incident.crash_probability:.2f})",
+        mist_m=f"{incident.mechanism.replace('_', ' ').title()} on NH-16 corridor (crash_p={incident.crash_probability:.2f}{victim_note})",
         mist_i="; ".join(injuries_parts),
-        mist_s=f"AVPU={avpu.value}, Airway={'Patent' if airway_ok else 'At Risk'}, Bleeding={'Heavy' if heavy_bleeding else 'Controlled'}",
+        mist_s=", ".join(mist_s_parts),
         mist_t="; ".join(treatment_parts),
         matched_hospital_name=incident.matched_hospital_name,
         eta_minutes=incident.recommended_eta_minutes,
+        abha_id=abha_id,
+        blood_group=blood_group,
+        pre_op_red_flags=pre_op_red_flags,
+        pre_auth_status=pre_auth_status,
     )
 
     return TriageGuidanceOut(

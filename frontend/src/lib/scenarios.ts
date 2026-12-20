@@ -1,19 +1,85 @@
-import type { LanguageCode, TelemetryIngestRequest } from "./types";
+import type { IncidentMechanism, LanguageCode, TelemetryIngestRequest } from "./types";
 
 export const NH16_CENTER: [number, number] = [85.79, 20.295];
 
-export function buildHighwayCrashTelemetry(
-  lang: LanguageCode = "en"
-): TelemetryIngestRequest {
-  // NH-16 Pitapalli / Tamando stretch near Khordha–Bhubaneswar where nearest clinic is a PHC without CT/Neuro
-  return {
+interface HighwayStretchPreset {
+  zone: string;
+  lat: number;
+  lng: number;
+  speed_kmh: number;
+  mechanism_hint: IncidentMechanism;
+  peak_g: number;
+  delta_v: number;
+}
+
+export const NH16_CRASH_PRESETS: HighwayStretchPreset[] = [
+  {
+    zone: "Pitapalli / Janla Stretch",
     lat: 20.2362,
     lng: 85.7248,
     speed_kmh: 72.0,
+    mechanism_hint: "TWO_WHEELER_COLLISION",
+    peak_g: 8.4,
+    delta_v: 44.0,
+  },
+  {
+    zone: "Khordha Bypass",
+    lat: 20.1815,
+    lng: 85.649,
+    speed_kmh: 86.0,
+    mechanism_hint: "HIGHWAY_HIGH_SPEED",
+    peak_g: 9.2,
+    delta_v: 52.0,
+  },
+  {
+    zone: "Tamando / Khandagiri Junction",
+    lat: 20.2518,
+    lng: 85.7745,
+    speed_kmh: 64.0,
+    mechanism_hint: "PEDESTRIAN_STRIKE",
+    peak_g: 7.5,
+    delta_v: 36.0,
+  },
+  {
+    zone: "Pahala / Phulnakhara Flyover",
+    lat: 20.3385,
+    lng: 85.8812,
+    speed_kmh: 92.0,
+    mechanism_hint: "ROLLOVER",
+    peak_g: 9.8,
+    delta_v: 58.0,
+  },
+  {
+    zone: "Tangi Rural Corridor",
+    lat: 20.155,
+    lng: 85.598,
+    speed_kmh: 78.0,
+    mechanism_hint: "HIGHWAY_HIGH_SPEED",
+    peak_g: 8.1,
+    delta_v: 46.0,
+  },
+];
+
+let crashScenarioCursor = 0;
+
+export function buildHighwayCrashTelemetry(
+  lang: LanguageCode = "en",
+  presetIndex?: number
+): TelemetryIngestRequest {
+  const idx =
+    presetIndex != null
+      ? Math.abs(presetIndex) % NH16_CRASH_PRESETS.length
+      : crashScenarioCursor++ % NH16_CRASH_PRESETS.length;
+  const preset = NH16_CRASH_PRESETS[idx];
+
+  return {
+    lat: preset.lat,
+    lng: preset.lng,
+    speed_kmh: preset.speed_kmh,
     imu_features: {
-      peak_g: 8.4,
+      peak_g: preset.peak_g,
       jerk_max: 148.0,
-      delta_v: 44.0,
+      delta_v: preset.delta_v,
       post_impact_stillness: 0.91,
       pitch_roll_delta: 76.0,
       vertical_impulse_ratio: 0.27,
@@ -30,7 +96,7 @@ export function buildHighwayCrashTelemetry(
     },
     device_mount_loose: false,
     network_dead_zone: false,
-    mechanism_hint: "TWO_WHEELER_COLLISION",
+    mechanism_hint: preset.mechanism_hint,
     lang,
     auto_create_incident: true,
   };
@@ -98,7 +164,7 @@ export function buildRuralDeadZoneTelemetry(
     },
     device_mount_loose: false,
     network_dead_zone: true,
-    mechanism_hint: "HIGHWAY_HIGH_SPEED",
+    mechanism_hint: "TWO_WHEELER_COLLISION",
     lang,
     auto_create_incident: true,
   };

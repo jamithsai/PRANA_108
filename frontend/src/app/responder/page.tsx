@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle,
   Copy,
+  IdentificationCard,
   Microphone,
   PhoneCall,
   Pulse,
@@ -13,6 +14,8 @@ import {
   ShieldCheck,
   SpeakerHigh,
   SpeakerSlash,
+  Timer,
+  Users,
   WarningOctagon,
   WifiSlash,
   XCircle,
@@ -21,7 +24,12 @@ import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
 import { CartographyNav } from "@/components/ui/CartographyNav";
 import { Tilt3DCard } from "@/components/ui/Tilt3DCard";
 import { QrCanvas } from "@/components/QrCanvas";
+import {
+  CrashMedicalQrModal,
+  MedicalProfileModal,
+} from "@/components/ResponderMedicalModal";
 import { pranaApi } from "@/lib/api";
+import { formatRedFlag, formatVehicleType } from "@/lib/format";
 import { buildLocalFallbackGuidance, RESPONDER_I18N } from "@/lib/i18n";
 import { encodeOfflineSOSLocal } from "@/lib/offline-sos";
 import {
@@ -32,13 +40,22 @@ import {
 import { usePranaWebSocket } from "@/lib/ws";
 import type {
   AVPUState,
+  BloodGroup,
   CrashAssessmentResponse,
+  EmergencyContactIn,
   IncidentOut,
   LanguageCode,
+  MedicalProfileIn,
   OfflineSOSDecodeResponse,
   OfflineSOSEncodeResponse,
+  SafetyCheckGpsPoint,
+  SafetyCheckStepResponse,
   TriageGuidanceOut,
+  VehicleType,
 } from "@/lib/types";
+
+const PROFILE_STORAGE_KEY = "prana108_medical_profile_v3";
+const PROFILE_SKIP_KEY = "prana108_medical_setup_dismissed_v3";
 
 export default function ResponderPage() {
   const prefersReduced = useReducedMotion();
@@ -70,14 +87,142 @@ export default function ResponderPage() {
   const [decodeResult, setDecodeResult] =
     useState<OfflineSOSDecodeResponse | null>(null);
 
-  // DR-ABC / AVPU Triage state
+  // DR-ABC / AVPU Triage + Multi-Victim / Vehicle state
   const [avpu, setAvpu] = useState<AVPUState>("P");
   const [airwayOk, setAirwayOk] = useState<boolean>(true);
   const [heavyBleeding, setHeavyBleeding] = useState<boolean>(true);
   const [helmetOn, setHelmetOn] = useState<boolean>(true);
+  const [victimCount, setVictimCount] = useState<number>(1);
+  const [vehicleType, setVehicleType] = useState<VehicleType>("TWO_WHEELER");
   const [triageGuidance, setTriageGuidance] =
     useState<TriageGuidanceOut | null>(null);
   const [speaking, setSpeaking] = useState(false);
+
+  // Medical ID & Contacts + Auto QR Pop-up + Ride Safety Check Timer (v3)
+  const [medicalProfile, setMedicalProfile] =
+    useState<MedicalProfileIn | null>(null);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [isFirstTimePrompt, setIsFirstTimePrompt] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [busyNotify, setBusyNotify] = useState(false);
+  const [safetyCheckSec, setSafetyCheckSec] = useState<number | null>(null);
+  const [safetyDurationSec, setSafetyDurationSec] = useState<number>(0);
+  const [safetyStage, setSafetyStage] = useState<0 | 1 | 2 | 3>(0);
+  const [safetyDemoMode, setSafetyDemoMode] = useState<boolean>(false);
+  const [safetySimulateMoved, setSafetySimulateMoved] =
+    useState<boolean>(false);
+  const [safetyGpsHistory, setSafetyGpsHistory] = useState<
+    SafetyCheckGpsPoint[]
+  >([]);
+  const [safetyEvents, setSafetyEvents] = useState<SafetyCheckStepResponse[]>(
+    []
+  );
+
+  // Load saved Medical ID from localStorage cleanly after mount
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (typeof window === "undefined") return;
+      try {
+        const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as MedicalProfileIn;
+          setMedicalProfile(parsed);
+          return;
+        }
+        const skipped = window.localStorage.getItem(PROFILE_SKIP_KEY);
+        if (!skipped) {
+          setIsFirstTimePrompt(true);
+          setProfileModalOpen(true);
+        }
+      } catch {
+        // ignore localStorage read errors
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const triggerSafetyCheckMissed = useCallback(
+    async (stageToRun: 1 | 2 | 3) => {
+      setBusyAction("safety");
+      setErrorMsg(null);
+      const baseLat = 20.2038;
+      const baseLng = 85.7292;
+      const offsetLat =
+        safetySimulateMoved && stageToRun >= 2 ? 0.008 * (stageToRun - 1) : 0;
+      const currentLat = Number((baseLat + offsetLat).toFixed(5));
+      const currentLng = baseLng;
+      try {
+        const res = await pranaApi.safetyCheckStep({
+          stage: stageToRun,
+          lat: currentLat,
+          lng: currentLng,
+          previous_gps: safetyGpsHistory,
+          on_highway: true,
+          gps_moved_threshold_m: 150,
+          profile_id: medicalProfile?.id ?? undefined,
+          medical_profile: medicalProfile,
+          victim_count: victimCount,
+          vehicle_type: vehicleType,
+          lang,
+        });
+        setSafetyStage(stageToRun);
+        setSafetyGpsHistory((prev) => [
+          ...prev,
+          { lat: currentLat, lng: currentLng },
+        ]);
+        setSafetyEvents((prev) => [...prev, res]);
+
+        if (stageToRun < 3) {
+          const nextWaitSec = safetyDemoMode ? 10 : 1800;
+          setSafetyDurationSec(nextWaitSec);
+          setSafetyCheckSec(nextWaitSec);
+        } else {
+          setSafetyCheckSec(null);
+          if (res.dispatch_triggered && res.incident) {
+            setIncident(res.incident);
+            setDispatchLocked(true);
+            setCountdownSec(null);
+            setQrModalOpen(true);
+          }
+        }
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error
+            ? err.message
+            : "Safety Check step failed — could not reach backend on :8000"
+        );
+      } finally {
+        setBusyAction(null);
+      }
+    },
+    [
+      lang,
+      medicalProfile,
+      safetyDemoMode,
+      safetyGpsHistory,
+      safetySimulateMoved,
+      vehicleType,
+      victimCount,
+    ]
+  );
+
+  // Highway Safety Check countdown ticker (Stage 1 -> +30m Reminder #1 -> +30m Reminder #2)
+  useEffect(() => {
+    if (safetyCheckSec === null || safetyCheckSec <= 0) return;
+    const timer = setTimeout(() => {
+      if (safetyCheckSec === 1) {
+        setSafetyCheckSec(null);
+        const nextStage = (Math.min(3, safetyStage + 1) as 1 | 2 | 3);
+        void triggerSafetyCheckMissed(nextStage);
+      } else {
+        setSafetyCheckSec((prev) =>
+          prev !== null ? Math.max(0, prev - 1) : null
+        );
+      }
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [safetyCheckSec, safetyStage, triggerSafetyCheckMissed]);
 
   const { status: wsStatus } = usePranaWebSocket(
     useCallback(
@@ -104,6 +249,7 @@ export default function ResponderPage() {
       if (countdownSec === 1) {
         setCountdownSec(0);
         setDispatchLocked(true);
+        setQrModalOpen(true);
       } else {
         setCountdownSec((prev) =>
           prev !== null ? Math.max(0, prev - 1) : null
@@ -113,7 +259,7 @@ export default function ResponderPage() {
     return () => clearTimeout(timer);
   }, [countdownSec]);
 
-  // Derived <160-byte offline SOS packet
+  // Derived <160-byte offline SOS packet (v2 31B with 1-byte Medical & Multi-Victim bitfield)
   const offlinePacket = useMemo<OfflineSOSEncodeResponse | null>(() => {
     if (!deadZoneMode) return null;
     const lat = incident?.lat ?? 20.1755;
@@ -122,7 +268,7 @@ export default function ResponderPage() {
       avpu === "U" || !airwayOk || heavyBleeding ? "CRITICAL" : "URGENT";
 
     return encodeOfflineSOSLocal({
-      version: 1,
+      version: 2,
       lat,
       lng,
       severity,
@@ -133,6 +279,9 @@ export default function ResponderPage() {
       helmet_on: helmetOn,
       peak_g: assessment?.kinematics?.peak_g ?? 7.6,
       timestamp_epoch_min: deadZoneEpochMin,
+      blood_group: medicalProfile?.blood_group ?? "UNKNOWN",
+      medical_flags: medicalProfile?.surgical_red_flags ?? [],
+      multi_victim: victimCount >= 2,
     });
   }, [
     deadZoneMode,
@@ -144,6 +293,9 @@ export default function ResponderPage() {
     heavyBleeding,
     helmetOn,
     assessment?.kinematics?.peak_g,
+    medicalProfile?.blood_group,
+    medicalProfile?.surgical_red_flags,
+    victimCount,
   ]);
 
   useEffect(() => {
@@ -252,7 +404,7 @@ export default function ResponderPage() {
       }
     } catch {
       setSensorStatusMsg(
-        "IMU armed (Mic unavailable on this device — scenario triggers active)."
+        "Motion sensor armed (Mic unavailable on this device — demo buttons ready)."
       );
     }
 
@@ -287,7 +439,7 @@ export default function ResponderPage() {
         kinematics: payload.imu_features!,
         failure_flags: ["NETWORK_DEAD_ZONE_OFFLINE_FALLBACK"],
         explanation:
-          "Rural 2G dead-zone active: telemetry compressed into <160-byte CRC-16 SMS/QR packet for zero-data transmission.",
+          "Rural low-signal mode active: SOS alert compressed into a tiny <160-byte offline SMS/QR message.",
         incident: null,
       });
       setBusyAction(null);
@@ -296,10 +448,16 @@ export default function ResponderPage() {
 
     setBusyAction(mode);
     try {
-      const req =
+      const baseReq =
         mode === "crash"
           ? buildHighwayCrashTelemetry(lang)
           : buildDeepPotholeTelemetry(lang);
+      const req = {
+        ...baseReq,
+        victim_count: victimCount,
+        vehicle_type: vehicleType,
+        medical_profile: mode === "crash" ? medicalProfile : null,
+      };
       const res = await pranaApi.ingestTelemetry(req);
       setAssessment(res);
 
@@ -453,6 +611,135 @@ export default function ResponderPage() {
     }
   };
 
+  const handleSaveProfile = async (nextProfile: MedicalProfileIn) => {
+    setSavingProfile(true);
+    setErrorMsg(null);
+    let persisted: MedicalProfileIn = nextProfile;
+    try {
+      const saved = await pranaApi.saveProfile(nextProfile);
+      persisted = {
+        ...nextProfile,
+        id: saved.id,
+      };
+    } catch {
+      // Keep localStorage copy even if backend is temporarily offline
+    } finally {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(
+          PROFILE_STORAGE_KEY,
+          JSON.stringify(persisted)
+        );
+        window.localStorage.setItem(PROFILE_SKIP_KEY, "1");
+      }
+      setMedicalProfile(persisted);
+      setIsFirstTimePrompt(false);
+      setProfileModalOpen(false);
+      setSavingProfile(false);
+    }
+  };
+
+  const handleSkipFirstTimeSetup = () => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(PROFILE_SKIP_KEY, "1");
+    }
+    setIsFirstTimePrompt(false);
+    setProfileModalOpen(false);
+  };
+
+  const handleBystanderQrUpdate = async (payload: {
+    bloodGroup: BloodGroup;
+    redFlags: string[];
+    abhaId: string;
+    medicalSummary: string;
+    contact: EmergencyContactIn | null;
+  }) => {
+    setBusyNotify(true);
+    setErrorMsg(null);
+    const mergedContacts = [
+      ...(medicalProfile?.contacts ?? []),
+      ...(payload.contact ? [payload.contact] : []),
+    ];
+    const nextLocal: MedicalProfileIn = {
+      id: medicalProfile?.id ?? null,
+      full_name: medicalProfile?.full_name || "Highway Trauma Patient",
+      age: medicalProfile?.age ?? null,
+      phone: medicalProfile?.phone ?? null,
+      blood_group: payload.bloodGroup,
+      abha_id: payload.abhaId || null,
+      surgical_red_flags: payload.redFlags,
+      allergies: medicalProfile?.allergies ?? "",
+      medications: medicalProfile?.medications ?? "",
+      medical_notes: payload.medicalSummary || medicalProfile?.medical_notes || "",
+      contacts: mergedContacts,
+      auto_alert_contacts: true,
+    };
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(nextLocal));
+    }
+    setMedicalProfile(nextLocal);
+
+    if (incident) {
+      try {
+        const res = await pranaApi.notifyContacts(incident.id, {
+          contacts: mergedContacts,
+          profile_id: medicalProfile?.id ?? undefined,
+          channel: "SMS_GATEWAY",
+          blood_group: payload.bloodGroup,
+          pre_op_red_flags: payload.redFlags,
+          abha_id: payload.abhaId || null,
+          medical_summary: payload.medicalSummary || null,
+        });
+        if (res.incident) {
+          setIncident(res.incident);
+        }
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error
+            ? err.message
+            : "Saved locally; could not sync contact alert to backend"
+        );
+      }
+    }
+    setBusyNotify(false);
+  };
+
+  const startSafetyCheck = (seconds: number) => {
+    setCancelledNotice(false);
+    setErrorMsg(null);
+    setSafetyDemoMode(seconds < 60);
+    setSafetyStage(0);
+    setSafetyGpsHistory([]);
+    setSafetyEvents([]);
+    setSafetyDurationSec(seconds);
+    setSafetyCheckSec(seconds);
+  };
+
+  const endSafetyCheckSafe = () => {
+    setSafetyCheckSec(null);
+    setSafetyDurationSec(0);
+    setSafetyStage(0);
+    setSafetyGpsHistory([]);
+    setSafetyEvents([]);
+  };
+
+  const qrCardPayload = useMemo(() => {
+    if (incident?.offline_packet_b64) {
+      const bg =
+        incident.blood_group && incident.blood_group !== "UNKNOWN"
+          ? incident.blood_group
+          : medicalProfile?.blood_group || "UNKNOWN";
+      const flags =
+        incident.pre_op_red_flags?.length
+          ? incident.pre_op_red_flags.join(",")
+          : (medicalProfile?.surgical_red_flags ?? []).join(",");
+      return `${incident.offline_packet_b64}|ID:${incident.id}|BG:${bg}|FLAGS:${flags || "NONE"}|ABHA:${incident.abha_id || medicalProfile?.abha_id || "NONE"}`;
+    }
+    return (
+      offlinePacket?.packet_b64 ||
+      `PRANA108|BG:${medicalProfile?.blood_group || "UNKNOWN"}|FLAGS:${(medicalProfile?.surgical_red_flags ?? []).join(",") || "NONE"}`
+    );
+  }, [incident, medicalProfile, offlinePacket]);
+
   return (
     <div
       style={{
@@ -507,7 +794,249 @@ export default function ResponderPage() {
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setIsFirstTimePrompt(false);
+                setProfileModalOpen(true);
+              }}
+              className="w-full flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#3B6E82]/35 bg-[#D5DDD9]/75 hover:bg-[#D5DDD9] px-4 py-2.5 text-left transition-colors cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 text-xs font-extrabold text-[#1B2321]">
+                <IdentificationCard
+                  className="h-4 w-4 text-[#C96452]"
+                  weight="bold"
+                />
+                <span>
+                  {medicalProfile
+                    ? `My Medical ID: ${medicalProfile.full_name} · Blood ${medicalProfile.blood_group}`
+                    : "My Medical ID & ICE Contacts (Not Set Up)"}
+                </span>
+              </span>
+              <span className="rounded-full bg-[#1B2321] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#F2F0EA]">
+                {medicalProfile
+                  ? `${medicalProfile.contacts.length} ICE · Edit`
+                  : "Set Up Now"}
+              </span>
+            </button>
           </div>
+        </section>
+
+        {/* Highway Ride Safety Check Timer — 3-Stage Family-First Escalation */}
+        <section className="rounded-3xl border border-[#1B2321]/14 bg-[#F2F0EA]/96 p-5 shadow-[0_18px_36px_-22px_rgba(27,35,33,0.25)] space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="max-w-2xl space-y-1">
+              <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#3B6E82]">
+                <Timer className="h-4 w-4" weight="bold" />
+                <span>HIGHWAY RIDE SAFETY CHECK · 3-STAGE ESCALATION</span>
+              </div>
+              <h2 className="text-base font-extrabold text-[#1B2321]">
+                Auto-SOS if You Don&apos;t Check In Safely
+              </h2>
+              <p className="text-xs leading-relaxed text-[#4A5854]">
+                Initial check-in, if not done, sends an{" "}
+                <strong className="text-[#1B2321]">
+                  SOS to your family / emergency contacts only
+                </strong>{" "}
+                (no ambulance yet).{" "}
+                <strong className="text-[#1B2321]">
+                  Two follow-up reminders (+30 min, then +30 min)
+                </strong>{" "}
+                re-share your GPS each time. Only if both reminders go
+                unanswered{" "}
+                <strong className="text-[#1B2321]">
+                  and your last GPS stays in the same spot
+                </strong>{" "}
+                will a{" "}
+                <strong className="text-[#C96452]">
+                  108 ambulance or highway response team
+                </strong>{" "}
+                be dispatched.
+              </p>
+            </div>
+            {safetyCheckSec !== null && (
+              <div className="rounded-2xl border-2 border-[#B8843E] bg-[#B8843E]/14 px-3.5 py-2 text-right font-mono shrink-0">
+                <div className="text-[9px] font-bold uppercase text-[#8A5D20]">
+                  {safetyStage === 0
+                    ? "INITIAL CHECK-IN"
+                    : safetyStage === 1
+                      ? "REMINDER #1 (+30M)"
+                      : "FINAL REMINDER #2 (+30M)"}
+                </div>
+                <div className="text-xl font-extrabold tabular-nums text-[#1B2321]">
+                  {String(Math.floor(safetyCheckSec / 60)).padStart(2, "0")}:
+                  {String(safetyCheckSec % 60).padStart(2, "0")}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 3-Stage Visual Ladder */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {[
+              {
+                num: 1,
+                title: "1. Initial Miss",
+                desc: "Family SOS + GPS only (no 108 yet)",
+              },
+              {
+                num: 2,
+                title: "2. Reminder #1 (+30 min)",
+                desc: "Re-sends GPS to family & checks movement",
+              },
+              {
+                num: 3,
+                title: "3. Reminder #2 (+30 min)",
+                desc: "Same GPS? Dispatch 108 + Highway Team",
+              },
+            ].map((s) => {
+              const reached = safetyStage >= s.num;
+              const isFinalDispatch =
+                s.num === 3 &&
+                safetyEvents.some((e) => e.stage === 3 && e.dispatch_triggered);
+              return (
+                <div
+                  key={s.num}
+                  className={`rounded-2xl border px-3 py-2.5 text-[11px] transition-colors ${
+                    isFinalDispatch
+                      ? "border-[#C96452] bg-[#C96452]/14"
+                      : reached
+                        ? "border-[#B8843E] bg-[#B8843E]/14"
+                        : "border-[#1B2321]/10 bg-[#D5DDD9]/55"
+                  }`}
+                >
+                  <div className="font-mono text-[10px] font-extrabold text-[#1B2321]">
+                    {s.title}
+                  </div>
+                  <div className="mt-0.5 text-[#4A5854]">{s.desc}</div>
+                </div>
+              );
+            })}
+          </div>
+
+          {safetyCheckSec === null && safetyStage === 0 ? (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {[
+                  { label: "10s Demo Test", sec: 10 },
+                  { label: "15 min Ride", sec: 900 },
+                  { label: "30 min Ride", sec: 1800 },
+                  { label: "60 min Ride", sec: 3600 },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => startSafetyCheck(preset.sec)}
+                    className="min-h-[46px] rounded-2xl border border-[#3B6E82]/35 bg-[#D5DDD9]/75 hover:bg-[#D5DDD9] px-3 font-mono text-xs font-bold text-[#1B2321] cursor-pointer transition-colors"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#4A5854]">
+                <span className="font-mono text-[10px] font-bold uppercase text-[#3B6E82]">
+                  Demo GPS Check:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSafetySimulateMoved(false)}
+                  className={`rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold cursor-pointer ${
+                    !safetySimulateMoved
+                      ? "border-[#C96452] bg-[#C96452]/14 text-[#9E3F2E]"
+                      : "border-[#1B2321]/14 bg-[#F2F0EA] text-[#4A5854]"
+                  }`}
+                >
+                  Same GPS (Stationary → Dispatch 108)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSafetySimulateMoved(true)}
+                  className={`rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold cursor-pointer ${
+                    safetySimulateMoved
+                      ? "border-[#447A68] bg-[#447A68]/14 text-[#2F6150]"
+                      : "border-[#1B2321]/14 bg-[#F2F0EA] text-[#4A5854]"
+                  }`}
+                >
+                  GPS Moved (+850m → Hold 108)
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={endSafetyCheckSafe}
+                  className="flex-1 min-h-[50px] rounded-2xl bg-[#447A68] hover:bg-[#356354] px-4 text-sm font-extrabold text-[#F2F0EA] inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <CheckCircle className="h-5 w-5" weight="fill" />
+                  <span>I&apos;m Safe — End Check</span>
+                </button>
+                {safetyCheckSec !== null && safetyStage < 3 && (
+                  <button
+                    type="button"
+                    disabled={busyAction === "safety"}
+                    onClick={() => {
+                      setSafetyCheckSec(null);
+                      const nextStage = Math.min(3, safetyStage + 1) as
+                        | 1
+                        | 2
+                        | 3;
+                      void triggerSafetyCheckMissed(nextStage);
+                    }}
+                    className="min-h-[50px] rounded-2xl border border-[#B8843E]/55 bg-[#B8843E]/15 hover:bg-[#B8843E]/25 px-4 font-mono text-xs font-bold text-[#8A5D20] cursor-pointer disabled:opacity-50"
+                  >
+                    Simulate Next Missed Check-In
+                  </button>
+                )}
+              </div>
+
+              {safetyEvents.length > 0 && (
+                <div className="space-y-1.5">
+                  {safetyEvents.map((ev) => (
+                    <div
+                      key={`${ev.stage}-${ev.status}`}
+                      className={`rounded-2xl border px-3.5 py-2.5 text-xs ${
+                        ev.dispatch_triggered
+                          ? "border-[#C96452] bg-[#C96452]/12 text-[#9E3F2E]"
+                          : ev.status === "HELD_GPS_MOVED"
+                            ? "border-[#447A68] bg-[#447A68]/12 text-[#2F6150]"
+                            : "border-[#B8843E]/45 bg-[#D5DDD9]/65 text-[#1B2321]"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold">
+                        <span>
+                          STAGE {ev.stage}/3 ·{" "}
+                          {ev.dispatch_triggered
+                            ? ev.highway_team_alerted
+                              ? "108 + HIGHWAY TEAM DISPATCHED"
+                              : "108 DISPATCHED"
+                            : ev.status === "HELD_GPS_MOVED"
+                              ? "108 HELD — GPS MOVED"
+                              : "FAMILY SOS ONLY (NO 108 YET)"}
+                        </span>
+                        <span>
+                          {ev.family_alerts_sent.length} contact(s) · moved{" "}
+                          {Math.round(ev.max_distance_moved_m)}m
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] font-medium">
+                        {ev.message}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {safetyCheckSec !== null && (
+                <div className="font-mono text-[10px] font-semibold text-[#4A5854]">
+                  {safetyDemoMode
+                    ? `Demo timer: ${safetyDurationSec}s per stage (real rides use +30m, then +30m)`
+                    : `Timer armed for ${Math.round(safetyDurationSec / 60)}m`}
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
         {/* 10-Second Tactile False-Alarm Cancel Countdown */}
@@ -533,24 +1062,48 @@ export default function ResponderPage() {
               />
             </div>
 
-            <button
-              type="button"
-              onClick={handleCancelCountdown}
-              disabled={busyAction === "cancel"}
-              className="w-full min-h-[60px] rounded-2xl bg-[#C96452] hover:bg-[#B25342] active:scale-[0.98] px-5 py-3 text-base font-bold text-[#F2F0EA] shadow-sm flex items-center justify-center gap-2.5 cursor-pointer"
-            >
-              <XCircle className="h-6 w-6" weight="light" />
-              <span>{t.cancelBtn}</span>
-            </button>
+            <div className="grid sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={handleCancelCountdown}
+                disabled={busyAction === "cancel"}
+                className="w-full min-h-[60px] rounded-2xl bg-[#C96452] hover:bg-[#B25342] active:scale-[0.98] px-5 py-3 text-base font-bold text-[#F2F0EA] shadow-sm flex items-center justify-center gap-2.5 cursor-pointer"
+              >
+                <XCircle className="h-6 w-6" weight="light" />
+                <span>{t.cancelBtn}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCountdownSec(0);
+                  setDispatchLocked(true);
+                  setQrModalOpen(true);
+                }}
+                className="w-full min-h-[60px] rounded-2xl bg-[#1B2321] hover:bg-[#2A3532] px-5 py-3 text-sm font-bold text-[#F2F0EA] flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <QrCode className="h-5 w-5" weight="bold" />
+                <span>Confirm Crash &amp; Open Medical QR</span>
+              </button>
+            </div>
           </motion.section>
         )}
 
         {/* Dispatch Locked Banner */}
         {incident && dispatchLocked && (
-          <section className="rounded-3xl border-2 border-[#3B6E82] bg-[#F2F0EA]/95 p-5 shadow-sm space-y-3">
-            <div className="flex items-center gap-2.5 text-[#2C5566]">
-              <CheckCircle className="h-6 w-6 text-[#3B6E82]" weight="fill" />
-              <h2 className="text-lg font-bold">{t.dispatchLockedTitle}</h2>
+          <section className="rounded-3xl border-2 border-[#3B6E82] bg-[#F2F0EA]/96 p-5 shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 text-[#2C5566]">
+                <CheckCircle className="h-6 w-6 text-[#3B6E82]" weight="fill" />
+                <h2 className="text-lg font-bold">{t.dispatchLockedTitle}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQrModalOpen(true)}
+                className="rounded-full bg-[#C96452] hover:bg-[#b55544] px-3.5 py-1.5 font-mono text-xs font-extrabold text-[#F2F0EA] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <QrCode className="h-4 w-4" weight="bold" />
+                <span>Victim Medical QR</span>
+              </button>
             </div>
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div className="rounded-2xl border border-[#1B2321]/12 bg-[#C9D1CE]/40 p-3">
@@ -589,8 +1142,8 @@ export default function ResponderPage() {
             </div>
             <p className="text-sm text-[#1B2321]/85">{t.potholeRejectedSub}</p>
             <div className="pt-1 font-mono text-xs text-[#2F5B4C] tabular-nums">
-              IMU Score: {(assessment.imu_score * 100).toFixed(0)}% · Audio:{" "}
-              {(assessment.audio_score * 100).toFixed(0)}% · Vertical Z:{" "}
+              Impact Score: {(assessment.imu_score * 100).toFixed(0)}% · Sound:{" "}
+              {(assessment.audio_score * 100).toFixed(0)}% · Vertical Bump:{" "}
               {(assessment.kinematics.vertical_impulse_ratio * 100).toFixed(0)}%
             </div>
           </section>
@@ -670,7 +1223,7 @@ export default function ResponderPage() {
               <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#1B2321]/12 bg-[#C9D1CE]/40 p-3">
                 <div>
                   <div className="font-mono text-[10px] uppercase text-[#1B2321]/60">
-                    Live IMU Resultant
+                    Impact Force (G-Force)
                   </div>
                   <div className="font-mono text-xl font-bold tabular-nums text-[#1B2321]">
                     {liveG.toFixed(2)} G
@@ -692,6 +1245,64 @@ export default function ResponderPage() {
                 )}
               </div>
             )}
+
+            {/* Victim Count + Vehicle Type Selectors (Multi-Victim & Ambulance Dispatch) */}
+            <div className="grid sm:grid-cols-2 gap-3 rounded-2xl border border-[#1B2321]/12 bg-[#D5DDD9]/55 p-3.5">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#4A5854]">
+                  <Users className="h-3.5 w-3.5 text-[#C96452]" weight="bold" />
+                  <span>Number of Victims</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { count: 1, label: "1 Victim" },
+                    { count: 2, label: "2 Victims" },
+                    { count: 3, label: "3+ Multi" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.count}
+                      type="button"
+                      onClick={() => setVictimCount(opt.count)}
+                      className={`min-h-[42px] rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+                        victimCount === opt.count
+                          ? "border-[#C96452] bg-[#C96452] text-[#F2F0EA]"
+                          : "border-[#1B2321]/14 bg-[#F2F0EA] text-[#1B2321]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="font-mono text-[10px] font-bold uppercase text-[#4A5854]">
+                  Vehicle Involved
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { code: "TWO_WHEELER", label: "2-Wheeler" },
+                      { code: "CAR", label: "Car" },
+                      { code: "HEAVY_VEHICLE", label: "Truck" },
+                    ] as const
+                  ).map((v) => (
+                    <button
+                      key={v.code}
+                      type="button"
+                      onClick={() => setVehicleType(v.code)}
+                      className={`min-h-[42px] rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+                        vehicleType === v.code
+                          ? "border-[#1B2321] bg-[#1B2321] text-[#F2F0EA]"
+                          : "border-[#1B2321]/14 bg-[#F2F0EA] text-[#1B2321]"
+                      }`}
+                    >
+                      {v.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
 
             {/* 3 Oversized >=56px Scenario Triggers */}
             <div className="grid gap-3">
@@ -813,7 +1424,7 @@ export default function ResponderPage() {
                   <div className="rounded-xl bg-[#F2F0EA] border border-[#1B2321]/10 px-2.5 py-1.5">
                     <span className="text-[#1B2321]/65">{t.bytesLabel}: </span>
                     <span className="font-mono font-bold text-[#1B2321]">
-                      {offlinePacket.byte_length} B
+                      {offlinePacket.byte_length} B (v2 Medical)
                     </span>
                   </div>
                   <div className="rounded-xl bg-[#F2F0EA] border border-[#1B2321]/10 px-2.5 py-1.5">
@@ -824,6 +1435,32 @@ export default function ResponderPage() {
                       0x{offlinePacket.crc16_hex}
                     </span>
                   </div>
+                </div>
+
+                {/* Decoded 1-Byte Medical & Multi-Victim Flags Preview */}
+                <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#C96452]/30 bg-[#F2F0EA] px-3 py-2 text-[11px] font-mono">
+                  <span className="font-bold text-[#A94938]">
+                    1-BYTE MEDICAL BITFIELD:
+                  </span>
+                  <span className="rounded-full bg-[#C96452]/15 px-2 py-0.5 font-bold text-[#A94938]">
+                    Blood: {offlinePacket.payload.blood_group || "UNKNOWN"}
+                  </span>
+                  {offlinePacket.payload.multi_victim && (
+                    <span className="rounded-full bg-[#B8843E]/18 px-2 py-0.5 font-bold text-[#8A5D20]">
+                      MULTI-VICTIM ({victimCount})
+                    </span>
+                  )}
+                  {(offlinePacket.payload.medical_flags ?? []).map((flag) => (
+                    <span
+                      key={flag}
+                      className="rounded-full bg-[#1B2321] px-2 py-0.5 font-bold text-[#F2F0EA]"
+                    >
+                      {formatRedFlag(flag)}
+                    </span>
+                  ))}
+                  <span className="text-[#4A5854]">
+                    · {formatVehicleType(vehicleType)}
+                  </span>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-2 pt-1">
@@ -869,9 +1506,12 @@ export default function ResponderPage() {
                 </div>
                 <div className="font-mono">
                   Lat {decodeResult.payload.lat.toFixed(4)}, Lng{" "}
-                  {decodeResult.payload.lng.toFixed(4)} · Severity:{" "}
-                  {decodeResult.payload.severity} · AVPU:{" "}
-                  {decodeResult.payload.avpu}
+                  {decodeResult.payload.lng.toFixed(4)} · Blood:{" "}
+                  {decodeResult.blood_group} · Multi-Victim:{" "}
+                  {decodeResult.multi_victim ? "YES" : "NO"}
+                  {decodeResult.medical_flags.length > 0
+                    ? ` · Flags: ${decodeResult.medical_flags.map(formatRedFlag).join(", ")}`
+                    : ""}
                   {decodeResult.incident?.matched_hospital_name
                     ? ` → Routed to ${decodeResult.incident.matched_hospital_name}`
                     : ""}
@@ -1084,6 +1724,29 @@ export default function ResponderPage() {
           </div>
         </section>
       </main>
+
+      <MedicalProfileModal
+        key={`${profileModalOpen}-${medicalProfile?.id ?? "new"}`}
+        open={profileModalOpen}
+        isFirstTime={isFirstTimePrompt}
+        initialProfile={medicalProfile}
+        saving={savingProfile}
+        onSave={handleSaveProfile}
+        onSkip={handleSkipFirstTimeSetup}
+        onClose={() => setProfileModalOpen(false)}
+      />
+
+      <CrashMedicalQrModal
+        key={`${qrModalOpen}-${incident?.id ?? "qr"}-${incident?.blood_group ?? "u"}`}
+        open={qrModalOpen}
+        incident={incident}
+        profile={medicalProfile}
+        qrValue={qrCardPayload}
+        alertsSent={incident?.contact_alerts_sent ?? []}
+        busyNotify={busyNotify}
+        onClose={() => setQrModalOpen(false)}
+        onBystanderUpdate={handleBystanderQrUpdate}
+      />
     </div>
   );
 }

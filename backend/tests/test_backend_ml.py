@@ -410,3 +410,416 @@ def test_wav_base64_via_telemetry_endpoint(client: TestClient):
     data = res.json()
     assert data["classification"] == "CRASH"
     assert data["incident"] is None
+
+
+def test_eval_cache_warmed_on_startup_and_fast(client: TestClient):
+    import time
+
+    before = run_honest_benchmark.cache_info()
+    # Lifespan already invoked run_honest_benchmark() at least once
+    assert before.currsize == 1
+
+    t0 = time.perf_counter()
+    res = client.get("/api/eval")
+    elapsed = time.perf_counter() - t0
+    assert res.status_code == 200
+    assert res.json()["evaluated_windows"] == 240
+    assert elapsed < 0.25
+    after = run_honest_benchmark.cache_info()
+    assert after.hits > before.hits
+
+
+def test_ambulance_fallback_reassignment_when_all_busy(client: TestClient):
+    # Create 6 incidents (more than the 4 seeded ambulances)
+    created_ids = []
+    coords = [
+        (20.2038, 85.7292),
+        (20.1815, 85.6490),
+        (20.2518, 85.7745),
+        (20.3385, 85.8812),
+        (20.1550, 85.5980),
+        (20.3630, 85.8750),
+    ]
+    for idx, (lat, lng) in enumerate(coords):
+        res = client.post(
+            "/api/incidents",
+            json={
+                "lat": lat,
+                "lng": lng,
+                "severity": "CRITICAL" if idx % 2 == 0 else "URGENT",
+                "mechanism": "TWO_WHEELER_COLLISION",
+            },
+        )
+        assert res.status_code == 201
+        inc = res.json()
+        # Even the 5th and 6th incidents MUST receive an assigned ambulance
+        assert inc["assigned_ambulance_id"] is not None
+        assert inc["status"] == "DISPATCHED"
+        created_ids.append(inc["id"])
+
+    # Re-dispatching the earliest incident (whose ambulance was reassigned) reassigns a unit cleanly
+    disp = client.post(f"/api/incidents/{created_ids[0]}/dispatch")
+    assert disp.status_code == 200
+    d_body = disp.json()
+    assert d_body["ambulance"] is not None
+    assert d_body["ambulance"]["assigned_incident_id"] == created_ids[0]
+    assert d_body["ambulance"]["progress_pct"] == 0.0
+    assert d_body["ambulance"]["status"] == "DISPATCHED"
+
+
+def test_reset_demo_clears_and_seeds_varied_incidents(client: TestClient):
+    # Create a test incident and degrade AIIMS readiness
+    client.post(
+        "/api/incidents",
+        json={"lat": 20.2038, "lng": 85.7292, "severity": "CRITICAL", "mechanism": "ROLLOVER"},
+    )
+    client.patch("/api/hospitals/hosp-aiims-bbsr/readiness", json={"has_ct": False, "icu_beds_free": 0})
+
+    with client.websocket_connect("/ws") as ws:
+        reset_res = client.post("/api/incidents/reset-demo")
+        assert reset_res.status_code == 200
+        body = reset_res.json()
+        assert body["status"] == "reset"
+        assert body["incidents_cleared"] >= 1
+        assert body["hospitals_reset"] == 10
+        assert body["ambulances_reset"] == 4
+        assert len(body["seeded_incidents"]) == 2
+
+        inc1, inc2 = body["seeded_incidents"]
+        assert inc1["lat"] != inc2["lat"]
+        assert inc1["nearest_hospital_id"] != inc2["nearest_hospital_id"]
+        assert inc1["assigned_ambulance_id"] is not None
+        assert inc2["assigned_ambulance_id"] is not None
+
+        # Verify AIIMS CT & ICU were restored
+        aiims = client.get("/api/hospitals/hosp-aiims-bbsr").json()
+        assert aiims["has_ct"] is True
+        assert aiims["icu_beds_free"] > 0
+
+        # WS received reset broadcasts
+        first_ev = ws.receive_json()
+        assert first_ev["event"] in ("hospital.capacity_changed", "incident.created", "dispatch.assigned")
+
+    # Also verify ?seed_samples=false clears cleanly to zero incidents and 4 AVAILABLE ambulances
+    blank_res = client.post("/api/incidents/reset-demo?seed_samples=false")
+    assert blank_res.status_code == 200
+    assert blank_res.json()["seeded_incidents"] == []
+    assert client.get("/api/incidents").json() == []
+    ambs = client.get("/api/ambulances").json()
+    assert all(a["status"] == "AVAILABLE" for a in ambs)
+
+
+# ---------------------------------------------------------------------------
+# 3. v3 Medical ID, Blood-Bank Routing, ICE Alerts, Safety Check & v2 SOS
+# ---------------------------------------------------------------------------
+
+
+def test_profiles_upsert_and_fetch(client: TestClient):
+    res = client.post(
+        "/api/profiles",
+        json={
+            "full_name": "Subham Mohanty",
+            "age": 29,
+            "phone": "+91-9437000001",
+            "blood_group": "O-",
+            "abha_id": "91-1234-5678-9012",
+            "surgical_red_flags": ["ON_BLOOD_THINNERS", "DRUG_ALLERGY"],
+            "allergies": "Penicillin",
+            "medications": "Warfarin 5mg",
+            "medical_notes": "Prior knee surgery",
+            "contacts": [
+                {"name": "Ananya Mohanty", "relation": "Spouse", "phone": "+91-9437001122"}
+            ],
+            "auto_alert_contacts": True,
+        },
+    )
+    assert res.status_code == 200
+    prof = res.json()
+    prof_id = prof["id"]
+    assert prof_id.startswith("prof-")
+    assert prof["blood_group"] == "O-"
+    assert prof["abha_id"] == "91-1234-5678-9012"
+    assert len(prof["contacts"]) == 1
+
+    fetched = client.get(f"/api/profiles/{prof_id}")
+    assert fetched.status_code == 200
+    assert fetched.json()["full_name"] == "Subham Mohanty"
+
+    # Update existing profile
+    upd = client.post(
+        "/api/profiles",
+        json={
+            "id": prof_id,
+            "full_name": "Subham Mohanty",
+            "blood_group": "AB-",
+            "surgical_red_flags": ["BLOOD_CLOT_DISORDER"],
+            "contacts": [],
+        },
+    )
+    assert upd.status_code == 200
+    assert upd.json()["blood_group"] == "AB-"
+
+    assert client.get("/api/profiles/prof-nonexistent").status_code == 404
+
+
+def test_blood_bank_and_multi_victim_routing_escalation(client: TestClient):
+    # Toggle off blood bank on AIIMS to verify blood-bank escalation skips AIIMS even if closest
+    client.patch("/api/hospitals/hosp-aiims-bbsr/readiness", json={"has_blood_bank": False})
+
+    res = client.post(
+        "/api/incidents",
+        json={
+            "lat": 20.2310,
+            "lng": 85.7750,
+            "severity": "MODERATE",
+            "mechanism": "UNKNOWN",
+            "victim_count": 2,
+            "vehicle_type": "CAR",
+            "blood_group": "O-",
+            "pre_op_red_flags": ["ON_BLOOD_THINNERS"],
+        },
+    )
+    assert res.status_code == 201
+    inc = res.json()
+    assert inc["victim_count"] == 2
+    assert inc["blood_group"] == "O-"
+    # Must bypass AIIMS (blood bank offline!) and route to a Blood-Bank + OT ready hospital (e.g., Apollo)
+    assert inc["matched_hospital_id"] != "hosp-aiims-bbsr"
+    assert "MULTI-VICTIM (2nd 108 Unit Recommended)" in (inc["referral_trap_reason"] or "")
+
+    detail = client.get(f"/api/incidents/{inc['id']}").json()
+    aiims_cand = next(c for c in detail["hospital_candidates"] if c["hospital"]["id"] == "hosp-aiims-bbsr")
+    assert aiims_cand["is_referral_trap"] is True
+    assert "Blood Bank" in aiims_cand["missing_capabilities"]
+
+
+def test_telemetry_auto_alerts_ice_contacts_and_abha_edar_prefill(client: TestClient):
+    with client.websocket_connect("/ws") as ws:
+        res = client.post(
+            "/api/incidents/telemetry",
+            json={
+                "lat": 20.2038,
+                "lng": 85.7292,
+                "speed_kmh": 70.0,
+                "imu_features": {
+                    "peak_g": 8.5,
+                    "jerk_max": 205.0,
+                    "delta_v": 45.0,
+                    "post_impact_stillness": 0.91,
+                    "pitch_roll_delta": 70.0,
+                    "vertical_impulse_ratio": 0.25,
+                    "duration_ms": 225.0,
+                },
+                "audio_features": {
+                    "rms_energy": 0.80,
+                    "peak_db": -3.5,
+                    "zero_crossing_rate": 0.31,
+                    "spectral_centroid_hz": 3000.0,
+                    "high_freq_burst_ratio": 0.56,
+                    "low_freq_thud_ratio": 0.22,
+                    "ambient_rain_noise": False,
+                },
+                "victim_count": 2,
+                "vehicle_type": "TWO_WHEELER",
+                "medical_profile": {
+                    "full_name": "Rohan Das",
+                    "age": 34,
+                    "blood_group": "O-",
+                    "abha_id": "91-4455-6677-8899",
+                    "surgical_red_flags": ["ON_BLOOD_THINNERS", "DRUG_ALLERGY"],
+                    "allergies": "Penicillin",
+                    "medications": "Clopidogrel",
+                    "contacts": [
+                        {"name": "Meera Das", "relation": "Mother", "phone": "+91-9437112233"}
+                    ],
+                    "auto_alert_contacts": True,
+                },
+                "auto_create_incident": True,
+            },
+        )
+        assert res.status_code == 200
+        inc = res.json()["incident"]
+        assert inc is not None
+        assert inc["blood_group"] == "O-"
+        assert inc["abha_id"] == "91-4455-6677-8899"
+        assert inc["victim_count"] == 2
+        assert len(inc["contact_alerts_sent"]) == 1
+        assert inc["contact_alerts_sent"][0]["status"] == "ALERTED"
+
+        events = [ws.receive_json()["event"] for _ in range(3)]
+        assert set(events) == {"incident.created", "dispatch.assigned", "contacts.alerted"}
+
+        # Verify ABHA pre-fill & PRE-OP RED FLAG in triage e-DAR MIST handoff
+        triage = client.get(f"/api/incidents/{inc['id']}/triage").json()
+        edar = triage["edar_stub"]
+        assert edar["abha_id"] == "91-4455-6677-8899"
+        assert edar["blood_group"] == "O-"
+        assert edar["pre_auth_status"] == "PRE_FILLED_ABHA_PM_RAHAT"
+        assert "PRE-OP RED FLAG" in edar["mist_i"]
+        assert "PRE-OP RED FLAG" in edar["mist_s"]
+
+        # Manual notify-contacts endpoint
+        notify_res = client.post(
+            f"/api/incidents/{inc['id']}/notify-contacts",
+            json={
+                "contacts": [{"name": "Amit Das", "relation": "Brother", "phone": "+91-9437998877"}],
+                "channel": "NATIVE_SMS",
+            },
+        )
+        assert notify_res.status_code == 200
+        assert len(notify_res.json()["alerts_sent"]) == 1
+        assert len(notify_res.json()["incident"]["contact_alerts_sent"]) == 2
+        ev_c = ws.receive_json()
+        assert ev_c["event"] == "contacts.alerted"
+
+
+def test_safety_check_missed_triggers_incident_and_ice_alert(client: TestClient):
+    prof = client.post(
+        "/api/profiles",
+        json={
+            "full_name": "Priya Sahoo",
+            "blood_group": "B-",
+            "surgical_red_flags": ["DIABETES"],
+            "contacts": [
+                {"name": "Bikash Sahoo", "relation": "Father", "phone": "+91-9861001122"}
+            ],
+            "auto_alert_contacts": True,
+        },
+    ).json()
+
+    with client.websocket_connect("/ws") as ws:
+        res = client.post(
+            "/api/incidents/safety-check-missed",
+            json={
+                "lat": 20.1815,
+                "lng": 85.6490,
+                "profile_id": prof["id"],
+                "victim_count": 1,
+                "vehicle_type": "TWO_WHEELER",
+            },
+        )
+        assert res.status_code == 201
+        inc = res.json()
+        assert inc["severity"] == "URGENT"
+        assert inc["triage_state"] == "SAFETY_CHECK_MISSED"
+        assert inc["blood_group"] == "B-"
+        assert len(inc["contact_alerts_sent"]) == 1
+
+        events = [ws.receive_json()["event"] for _ in range(3)]
+        assert set(events) == {"incident.created", "dispatch.assigned", "contacts.alerted"}
+
+
+def test_offline_sos_v2_one_byte_medical_flags_endpoint(client: TestClient):
+    enc = client.post(
+        "/api/offline-sos/encode",
+        json={
+            "version": 2,
+            "lat": 20.2038,
+            "lng": 85.7292,
+            "severity": "CRITICAL",
+            "mechanism": "TWO_WHEELER_COLLISION",
+            "avpu": "P",
+            "airway_ok": True,
+            "heavy_bleeding": True,
+            "helmet_on": True,
+            "peak_g": 8.2,
+            "blood_group": "O-",
+            "medical_flags": ["ON_BLOOD_THINNERS", "DRUG_ALLERGY"],
+            "multi_victim": True,
+        },
+    )
+    assert enc.status_code == 200
+    enc_body = enc.json()
+    assert enc_body["byte_length"] < 160
+    assert enc_body["byte_length"] == 31
+
+    dec = client.post(
+        "/api/offline-sos/decode",
+        json={"packet_b64": enc_body["packet_b64"], "create_incident": True},
+    )
+    assert dec.status_code == 200
+    dec_body = dec.json()
+    assert dec_body["valid_checksum"] is True
+    assert dec_body["blood_group"] == "O-"
+    assert set(dec_body["medical_flags"]) == {"ON_BLOOD_THINNERS", "DRUG_ALLERGY"}
+    assert dec_body["multi_victim"] is True
+    assert dec_body["incident"]["blood_group"] == "O-"
+    assert dec_body["incident"]["victim_count"] == 2
+
+
+def test_safety_check_3_stage_stationary_and_moved(client: TestClient):
+    profile = {
+        "full_name": "Aarav Mohanty",
+        "blood_group": "O-",
+        "surgical_red_flags": ["ON_BLOOD_THINNERS"],
+        "contacts": [{"name": "Ananya Patnaik", "relation": "Family", "phone": "+91-9437001122"}],
+    }
+    base_pt = {"lat": 20.2038, "lng": 85.7292}
+
+    # Stage 1: Initial miss -> Family SOS only, NO 108 dispatched
+    r1 = client.post(
+        "/api/incidents/safety-check-step",
+        json={"stage": 1, "lat": base_pt["lat"], "lng": base_pt["lng"], "previous_gps": [], "medical_profile": profile},
+    )
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert d1["status"] == "FAMILY_SOS_SENT"
+    assert d1["dispatch_triggered"] is False
+    assert d1["next_reminder_minutes"] == 30
+    assert d1["incident"] is None
+    assert len(d1["family_alerts_sent"]) == 1
+
+    # Stage 2: Reminder #1 miss (+30m) -> Family SOS #2 only, still NO 108
+    r2 = client.post(
+        "/api/incidents/safety-check-step",
+        json={"stage": 2, "lat": base_pt["lat"], "lng": base_pt["lng"], "previous_gps": [base_pt], "medical_profile": profile},
+    )
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert d2["status"] == "REMINDER_1_FAMILY_SOS_SENT"
+    assert d2["dispatch_triggered"] is False
+    assert d2["gps_stationary"] is True
+    assert d2["next_reminder_minutes"] == 30
+
+    # Stage 3 (moved > 150m): HOLD 108 dispatch!
+    r3_moved = client.post(
+        "/api/incidents/safety-check-step",
+        json={
+            "stage": 3,
+            "lat": 20.2150,
+            "lng": 85.7292,
+            "previous_gps": [base_pt, base_pt],
+            "on_highway": True,
+            "medical_profile": profile,
+        },
+    )
+    assert r3_moved.status_code == 200
+    dm = r3_moved.json()
+    assert dm["status"] == "HELD_GPS_MOVED"
+    assert dm["dispatch_triggered"] is False
+    assert dm["gps_stationary"] is False
+    assert dm["incident"] is None
+
+    # Stage 3 (stationary <= 150m): DISPATCH 108 + Highway Response Team!
+    r3_stat = client.post(
+        "/api/incidents/safety-check-step",
+        json={
+            "stage": 3,
+            "lat": base_pt["lat"],
+            "lng": base_pt["lng"],
+            "previous_gps": [base_pt, base_pt],
+            "on_highway": True,
+            "medical_profile": profile,
+        },
+    )
+    assert r3_stat.status_code == 200
+    ds = r3_stat.json()
+    assert ds["status"] == "DISPATCHED_STATIONARY_GPS"
+    assert ds["dispatch_triggered"] is True
+    assert ds["highway_team_alerted"] is True
+    assert ds["gps_stationary"] is True
+    assert ds["incident"] is not None
+    assert "highway_response_team_alerted" in ds["incident"]["failure_flags"]
+
+
+

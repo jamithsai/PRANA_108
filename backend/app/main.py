@@ -13,6 +13,7 @@ from app.api import (
     hospitals,
     incidents,
     offline_sos,
+    profiles,
     triage,
 )
 from app.core.config import get_settings
@@ -20,6 +21,7 @@ from app.core.logging import configure_logging
 from app.db.database import init_db, session_scope
 from app.db.seed import seed_database
 from app.middleware import register_middlewares
+from app.ml.eval_benchmark import run_honest_benchmark
 from app.ws.manager import ws_manager
 
 
@@ -33,6 +35,7 @@ async def lifespan(_app: FastAPI):
     # Warm ML models & benchmark cache on startup for zero-latency first request
     incidents.get_imu_classifier()
     incidents.get_audio_detector()
+    run_honest_benchmark()
     yield
 
 
@@ -54,6 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(triage.router)
     app.include_router(eval_router.router)
     app.include_router(offline_sos.router)
+    app.include_router(profiles.router)
 
     @app.websocket("/ws")
     async def websocket_endpoint(websocket: WebSocket) -> None:

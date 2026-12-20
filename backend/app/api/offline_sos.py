@@ -1,4 +1,4 @@
-"""Offline <160-Byte SMS/QR SOS Packet Router."""
+"""Offline <160-Byte SMS/QR SOS Packet Router (v1 29B & v2 31B Medical Flag)."""
 
 from __future__ import annotations
 
@@ -58,6 +58,9 @@ async def decode_sos_packet(
             helmet_on=packet.helmet_on,
             lang=LanguageCode.EN,
             peak_g=packet.peak_g,
+            victim_count=2 if packet.multi_victim else 1,
+            blood_group=packet.blood_group,
+            pre_op_red_flags=list(packet.medical_flags),
         )
         created_inc = inc.to_schema()
 
@@ -66,6 +69,9 @@ async def decode_sos_packet(
         byte_length=byte_length,
         crc16_hex=crc16_hex,
         payload=packet,
+        blood_group=packet.blood_group,
+        medical_flags=list(packet.medical_flags),
+        multi_victim=packet.multi_victim,
         incident=created_inc,
     )
 

@@ -1,4 +1,4 @@
-"""SQLAlchemy 2.0 ORM models for Hospitals, Incidents, and 108 Ambulances."""
+"""SQLAlchemy 2.0 ORM models for Hospitals, Incidents, Ambulances, and Medical Profiles."""
 
 from __future__ import annotations
 
@@ -14,11 +14,15 @@ from app.schemas.contracts import (
     AVPUState,
     AmbulanceOut,
     AmbulanceStatus,
+    BloodGroup,
+    ContactAlertOut,
+    EmergencyContactOut,
     FacilityType,
     GeoJSONLineString,
     HospitalOut,
     IncidentOut,
     IncidentStatus,
+    MedicalProfileOut,
     Severity,
 )
 
@@ -31,6 +35,15 @@ def _ensure_tz(dt: Optional[datetime]) -> Optional[datetime]:
     if dt is None:
         return None
     return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
+
+def _safe_blood_group(value: Optional[str]) -> BloodGroup:
+    if not value:
+        return BloodGroup.UNKNOWN
+    try:
+        return BloodGroup(value)
+    except ValueError:
+        return BloodGroup.UNKNOWN
 
 
 class Hospital(Base):
@@ -76,6 +89,46 @@ class Hospital(Base):
         )
 
 
+class MedicalProfile(Base):
+    __tablename__ = "medical_profiles"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    full_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    age: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    phone: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    blood_group: Mapped[str] = mapped_column(String(16), nullable=False, default=BloodGroup.UNKNOWN.value)
+    abha_id: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    surgical_red_flags_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    allergies: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    medications: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    medical_notes: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    contacts_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    auto_alert_contacts: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
+
+    def to_schema(self) -> MedicalProfileOut:
+        flags = json.loads(self.surgical_red_flags_json) if self.surgical_red_flags_json else []
+        raw_contacts = json.loads(self.contacts_json) if self.contacts_json else []
+        contacts = [EmergencyContactOut.model_validate(c) for c in raw_contacts]
+        return MedicalProfileOut(
+            id=self.id,
+            full_name=self.full_name,
+            age=self.age,
+            phone=self.phone,
+            blood_group=_safe_blood_group(self.blood_group),
+            abha_id=self.abha_id,
+            surgical_red_flags=flags,
+            allergies=self.allergies,
+            medications=self.medications,
+            medical_notes=self.medical_notes,
+            contacts=contacts,
+            auto_alert_contacts=self.auto_alert_contacts,
+            created_at=_ensure_tz(self.created_at) or _utc_now(),
+            updated_at=_ensure_tz(self.updated_at) or _utc_now(),
+        )
+
+
 class Incident(Base):
     __tablename__ = "incidents"
 
@@ -117,12 +170,24 @@ class Incident(Base):
     helmet_on: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     lang: Mapped[str] = mapped_column(String(8), nullable=False, default="en")
 
+    # v3 medical, multi-victim & ICE contact fields
+    victim_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    vehicle_type: Mapped[str] = mapped_column(String(40), nullable=False, default="TWO_WHEELER")
+    blood_group: Mapped[str] = mapped_column(String(16), nullable=False, default=BloodGroup.UNKNOWN.value)
+    pre_op_red_flags_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    abha_id: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    medical_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    contact_alerts_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
     cancel_deadline_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     def to_schema(self) -> IncidentOut:
         flags = json.loads(self.failure_flags_json) if self.failure_flags_json else []
+        pre_op_flags = json.loads(self.pre_op_red_flags_json) if self.pre_op_red_flags_json else []
+        raw_alerts = json.loads(self.contact_alerts_json) if self.contact_alerts_json else []
+        contact_alerts = [ContactAlertOut.model_validate(a) for a in raw_alerts]
         rec_route = (
             GeoJSONLineString.model_validate_json(self.recommended_route_json)
             if self.recommended_route_json
@@ -162,6 +227,13 @@ class Incident(Base):
             airway_ok=self.airway_ok,
             heavy_bleeding=self.heavy_bleeding,
             helmet_on=self.helmet_on,
+            victim_count=self.victim_count,
+            vehicle_type=self.vehicle_type,
+            blood_group=_safe_blood_group(self.blood_group),
+            pre_op_red_flags=pre_op_flags,
+            abha_id=self.abha_id,
+            medical_summary=self.medical_summary,
+            contact_alerts_sent=contact_alerts,
             created_at=_ensure_tz(self.created_at) or _utc_now(),
             updated_at=_ensure_tz(self.updated_at) or _utc_now(),
             cancel_deadline_at=_ensure_tz(self.cancel_deadline_at),
@@ -206,3 +278,10 @@ class Ambulance(Base):
             progress_pct=self.progress_pct,
             updated_at=_ensure_tz(self.updated_at) or _utc_now(),
         )
+
+
+# Explicit aliases matching v3 naming conventions
+IncidentModel = Incident
+MedicalProfileModel = MedicalProfile
+HospitalModel = Hospital
+AmbulanceModel = Ambulance

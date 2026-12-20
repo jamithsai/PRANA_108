@@ -20,6 +20,14 @@ import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
 import { CartographyNav } from "@/components/ui/CartographyNav";
 import { pranaApi } from "@/lib/api";
 import {
+  formatIncidentStatus,
+  formatMechanism,
+  formatNH16Stretch,
+  formatRedFlag,
+  formatTriageSummary,
+  formatVehicleType,
+} from "@/lib/format";
+import {
   buildDeepPotholeTelemetry,
   buildHighwayCrashTelemetry,
 } from "@/lib/scenarios";
@@ -164,6 +172,9 @@ export default function DispatchPage() {
         setSelectedId(res.incident.id);
       }
       await loadAll();
+      if (res.incident) {
+        await loadDetail(res.incident.id);
+      }
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : "Failed crash trigger"
@@ -188,12 +199,35 @@ export default function DispatchPage() {
     }
   };
 
-  const handleDispatchReeval = async () => {
-    if (!detail) return;
-    setBusy("dispatch");
+  const handleResetDemo = async () => {
+    setBusy("reset");
+    setErrorMsg(null);
     try {
-      await pranaApi.dispatchIncident(detail.id);
-      await Promise.all([loadAll(), loadDetail(detail.id)]);
+      const res = await pranaApi.resetDemo();
+      setLastTelemetry(null);
+      const firstId = res.seeded_incidents?.[0]?.id ?? null;
+      await loadAll();
+      if (firstId) {
+        setSelectedId(firstId);
+        await loadDetail(firstId);
+      }
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to reset demo corridor"
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleDispatchReeval = async () => {
+    const targetId = detail?.id || selectedId;
+    if (!targetId) return;
+    setBusy("dispatch");
+    setErrorMsg(null);
+    try {
+      await pranaApi.dispatchIncident(targetId);
+      await Promise.all([loadAll(), loadDetail(targetId)]);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Dispatch failed");
     } finally {
@@ -201,28 +235,43 @@ export default function DispatchPage() {
     }
   };
 
+  const selectedSummary =
+    (detail && detail.id === selectedId ? detail : null) ||
+    incidents.find((i) => i.id === selectedId) ||
+    detail ||
+    null;
+
+  const activeAmb =
+    (detail && detail.id === selectedSummary?.id
+      ? detail.assigned_ambulance
+      : null) ||
+    ambulances.find((a) => a.id === selectedSummary?.assigned_ambulance_id) ||
+    ambulances.find((a) => a.assigned_incident_id === selectedSummary?.id) ||
+    null;
+
   const handleAdvanceAmbulance = async () => {
-    const ambId =
-      detail?.assigned_ambulance?.id ||
-      ambulances.find((a) => a.status !== "AVAILABLE")?.id;
-    if (!ambId) return;
+    const targetId = selectedSummary?.id || selectedId;
     setBusy("step");
+    setErrorMsg(null);
     try {
+      let ambId = activeAmb?.id || null;
+      // Ensure an ambulance is assigned if this incident didn't have one yet
+      if (!ambId && targetId) {
+        const assigned = await pranaApi.dispatchIncident(targetId);
+        ambId = assigned.ambulance?.id || null;
+      }
+      if (!ambId) {
+        ambId = ambulances.find((a) => a.status !== "AVAILABLE")?.id || null;
+      }
+      if (!ambId) return;
       await pranaApi.stepAmbulance(ambId, { advance_step_pct: 20 });
-      await Promise.all([loadAll(), loadDetail(selectedId)]);
+      await Promise.all([loadAll(), loadDetail(targetId)]);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Step advance failed");
     } finally {
       setBusy(null);
     }
   };
-
-  const selectedSummary =
-    detail || incidents.find((i) => i.id === selectedId) || null;
-  const activeAmb =
-    detail?.assigned_ambulance ||
-    ambulances.find((a) => a.assigned_incident_id === selectedSummary?.id) ||
-    null;
 
   return (
     <div
@@ -249,10 +298,10 @@ export default function DispatchPage() {
         >
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-[#1B2321]">
-              PRANA-108 · Anti-Referral Dispatch
+              108 Ambulance Control Room
             </h1>
             <span className="rounded-full border border-[#1B2321]/12 bg-[#D5DDD9] px-3 py-0.5 font-mono text-[11px] font-bold text-[#3B6E82] tabular-nums">
-              OPEN: {incidents.length} · FLEET: {ambulances.length}
+              {incidents.length} ACTIVE CRASHES · {ambulances.length} AMBULANCES
             </span>
           </div>
 
@@ -265,7 +314,7 @@ export default function DispatchPage() {
             >
               <Lightning className="h-3.5 w-3.5" weight="fill" />
               <span>
-                {busy === "sim-crash" ? "Triggering..." : "Trigger NH-16 Crash"}
+                {busy === "sim-crash" ? "Triggering..." : "Simulate New Crash"}
               </span>
             </button>
 
@@ -281,11 +330,20 @@ export default function DispatchPage() {
 
             <button
               type="button"
+              onClick={handleResetDemo}
+              disabled={busy !== null}
+              className="rounded-full border border-[#3B6E82]/40 bg-[#3B6E82]/12 hover:bg-[#3B6E82]/22 px-3 py-1.5 text-xs font-bold text-[#2B586B] flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
+            >
+              <ArrowsClockwise className="h-3.5 w-3.5" weight="bold" />
+              <span>{busy === "reset" ? "Resetting..." : "Reset Demo"}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={loadAll}
               className="rounded-full border border-[#1B2321]/14 bg-[#D5DDD9]/80 hover:bg-[#D5DDD9] px-3 py-1.5 text-xs font-semibold text-[#1B2321] flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <ArrowsClockwise className="h-3.5 w-3.5" weight="bold" />
-              <span>Sync</span>
+              <span>Refresh</span>
             </button>
           </div>
         </div>
@@ -293,7 +351,7 @@ export default function DispatchPage() {
 
       {errorMsg && (
         <div className="relative z-10 mx-auto mt-3 w-full max-w-[1600px] px-4">
-          <div className="rounded-2xl border border-[#B8843E]/45 bg-[#F2F0EA]/92 px-4 py-2 text-xs font-semibold text-[#8A5D20]">
+          <div className="rounded-2xl border border-[#B8843E]/45 bg-[#F2F0EA]/96 px-4 py-2 text-xs font-semibold text-[#8A5D20]">
             {errorMsg}
           </div>
         </div>
@@ -301,7 +359,7 @@ export default function DispatchPage() {
 
       {/* 3-Column Kinetic Cartography Command Grid */}
       <main className="relative z-10 mx-auto w-full max-w-[1600px] flex-1 p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* LEFT PANE: Incident Queue + Multi-Modal Verification + WS Feed */}
+        {/* LEFT PANE: Incident Queue + Real-Crash Check + Live Feed */}
         <section className="lg:col-span-3 flex flex-col gap-4">
           <div
             style={{
@@ -311,13 +369,18 @@ export default function DispatchPage() {
             }}
             className="rounded-3xl border border-[#1B2321]/12 p-4 space-y-3"
           >
-            <div className="flex items-center justify-between">
-              <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#3B6E82]">
-                Live Incident Queue
-              </h2>
-              <span className="font-mono text-[11px] font-bold text-[#447A68] tabular-nums">
-                {incidents.length} ACTIVE
-              </span>
+            <div>
+              <div className="flex items-center justify-between">
+                <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#3B6E82]">
+                  Active Crash Alerts
+                </h2>
+                <span className="font-mono text-[11px] font-bold text-[#447A68] tabular-nums">
+                  {incidents.length} OPEN
+                </span>
+              </div>
+              <p className="mt-0.5 text-[11px] text-[#4A5854]">
+                Click any alert below to switch the map and hospital route.
+              </p>
             </div>
 
             {incidents.length === 0 ? (
@@ -327,13 +390,10 @@ export default function DispatchPage() {
                   weight="duotone"
                 />
                 <p className="text-xs text-[#4A5854]">
-                  No active crashes on NH-16. Trigger one from{" "}
-                  <code className="font-mono text-[#1B2321]">/responder</code>{" "}
-                  or click{" "}
-                  <strong className="text-[#1B2321]">
-                    Trigger NH-16 Crash
-                  </strong>
-                  .
+                  No active crashes on NH-16. Click{" "}
+                  <strong className="text-[#1B2321]">Simulate New Crash</strong>{" "}
+                  or{" "}
+                  <strong className="text-[#2B586B]">Reset Demo</strong> above.
                 </p>
               </div>
             ) : (
@@ -354,7 +414,7 @@ export default function DispatchPage() {
                       onClick={() => setSelectedId(inc.id)}
                       className={`w-full text-left rounded-2xl border p-3 transition-all cursor-pointer ${
                         selected
-                          ? "border-[#3B6E82] bg-[#DCE4E0] shadow-sm"
+                          ? "border-[#3B6E82] bg-[#DCE4E0] shadow-sm ring-1 ring-[#3B6E82]/30"
                           : "border-[#1B2321]/10 bg-[#D5DDD9]/55 hover:bg-[#D5DDD9]/90"
                       }`}
                     >
@@ -365,19 +425,49 @@ export default function DispatchPage() {
                           {inc.severity}
                         </span>
                         <span className="font-mono text-[10px] font-semibold text-[#4A5854]">
-                          {inc.status}
+                          {formatIncidentStatus(inc.status)}
                         </span>
                       </div>
-                      <div className="mt-1.5 text-xs font-bold text-[#1B2321] truncate">
-                        {inc.matched_hospital_name || "Awaiting Match"}
+                      <div className="mt-1.5 text-xs font-extrabold text-[#1B2321] truncate">
+                        {formatNH16Stretch(inc.lat, inc.lng)} →{" "}
+                        {inc.matched_hospital_name || "Finding Hospital"}
                       </div>
+                      <div className="mt-0.5 text-[11px] text-[#4A5854] truncate">
+                        {formatMechanism(inc.mechanism)} ·{" "}
+                        {formatVehicleType(inc.vehicle_type)}
+                      </div>
+                      {(inc.victim_count >= 2 ||
+                        (inc.blood_group && inc.blood_group !== "UNKNOWN") ||
+                        inc.pre_op_red_flags.length > 0 ||
+                        inc.contact_alerts_sent.length > 0) && (
+                        <div className="mt-1.5 flex flex-wrap gap-1 font-mono text-[9px] font-extrabold">
+                          {inc.victim_count >= 2 && (
+                            <span className="rounded-full bg-[#B8843E] px-2 py-0.5 text-[#F2F0EA]">
+                              MULTI-VICTIM ({inc.victim_count})
+                            </span>
+                          )}
+                          {((inc.blood_group && inc.blood_group !== "UNKNOWN") ||
+                            inc.pre_op_red_flags.length > 0) && (
+                            <span className="rounded-full bg-[#C96452] px-2 py-0.5 text-[#F2F0EA]">
+                              {inc.blood_group !== "UNKNOWN"
+                                ? `BLOOD ${inc.blood_group}`
+                                : "PRE-OP FLAG"}
+                            </span>
+                          )}
+                          {inc.contact_alerts_sent.length > 0 && (
+                            <span className="rounded-full bg-[#3B6E82]/16 border border-[#3B6E82]/35 px-2 py-0.5 text-[#2B586B]">
+                              {inc.contact_alerts_sent.length} ICE ALERTED
+                            </span>
+                          )}
+                        </div>
+                      )}
                       <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-[#4A5854] tabular-nums">
                         <span>
                           {inc.lat.toFixed(4)}, {inc.lng.toFixed(4)}
                         </span>
                         {inc.referral_trap_avoided && (
                           <span className="text-[#447A68] font-bold">
-                            TRAP AVOIDED
+                            SKIPPED SMALL CLINIC
                           </span>
                         )}
                       </div>
@@ -388,7 +478,7 @@ export default function DispatchPage() {
             )}
           </div>
 
-          {/* Multi-Modal Verification */}
+          {/* Real Crash Check (Plain English) */}
           <div
             style={{
               background: "rgba(242, 240, 234, 0.96)",
@@ -397,15 +487,21 @@ export default function DispatchPage() {
             }}
             className="rounded-3xl border border-[#1B2321]/12 p-4 space-y-3"
           >
-            <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#3B6E82]">
-              Multi-Modal Crash Verification
-            </h2>
+            <div>
+              <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#3B6E82]">
+                Is This a Real Crash?
+              </h2>
+              <p className="mt-0.5 text-[11px] text-[#4A5854]">
+                Checks impact force + crash sound to block potholes &amp; speed
+                bumps.
+              </p>
+            </div>
 
             {lastTelemetry?.pothole_rejected && (
               <div className="rounded-2xl border border-[#447A68]/45 bg-[#447A68]/12 p-3 space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[#2F6150]">
                   <CheckCircle className="h-4 w-4" weight="fill" />
-                  <span>POTHOLE REJECTED (NO FALSE DISPATCH)</span>
+                  <span>POTHOLE IGNORED (NO FALSE ALARM)</span>
                 </div>
                 <p className="text-[11px] text-[#1B2321]/80">
                   {lastTelemetry.explanation}
@@ -418,7 +514,7 @@ export default function DispatchPage() {
                 <div className="grid grid-cols-3 gap-2 font-mono tabular-nums">
                   <div className="rounded-2xl border border-[#1B2321]/10 bg-[#D5DDD9]/75 p-2.5">
                     <div className="text-[9px] font-semibold text-[#4A5854]">
-                      FUSED
+                      CONFIDENCE
                     </div>
                     <div className="text-base font-extrabold text-[#C96452]">
                       {(selectedSummary.crash_probability * 100).toFixed(0)}%
@@ -426,7 +522,7 @@ export default function DispatchPage() {
                   </div>
                   <div className="rounded-2xl border border-[#1B2321]/10 bg-[#D5DDD9]/75 p-2.5">
                     <div className="text-[9px] font-semibold text-[#4A5854]">
-                      IMU
+                      IMPACT FORCE
                     </div>
                     <div className="text-base font-extrabold text-[#3B6E82]">
                       {(selectedSummary.imu_score * 100).toFixed(0)}%
@@ -434,7 +530,7 @@ export default function DispatchPage() {
                   </div>
                   <div className="rounded-2xl border border-[#1B2321]/10 bg-[#D5DDD9]/75 p-2.5">
                     <div className="text-[9px] font-semibold text-[#4A5854]">
-                      AUDIO
+                      CRASH SOUND
                     </div>
                     <div className="text-base font-extrabold text-[#447A68]">
                       {(selectedSummary.audio_score * 100).toFixed(0)}%
@@ -444,34 +540,73 @@ export default function DispatchPage() {
 
                 <div className="rounded-2xl border border-[#1B2321]/10 bg-[#D5DDD9]/60 p-3 text-[11px] space-y-1.5">
                   <div className="flex justify-between gap-2">
-                    <span className="text-[#4A5854]">Pothole Gate</span>
+                    <span className="text-[#4A5854]">Pothole Check</span>
                     <span className="font-mono font-bold text-[#447A68]">
                       {selectedSummary.pothole_rejected
-                        ? "REJECTED"
-                        : "PASSED (CRASH)"}
+                        ? "Ignored (Pothole)"
+                        : "Real Crash"}
                     </span>
                   </div>
                   <div className="flex items-start justify-between gap-3">
-                    <span className="text-[#4A5854] shrink-0">Triage</span>
-                    <span className="font-mono font-semibold text-right break-all text-[#1B2321]">
-                      {selectedSummary.triage_state}
+                    <span className="text-[#4A5854] shrink-0">
+                      Victim Status
+                    </span>
+                    <span className="font-semibold text-right text-[#1B2321]">
+                      {formatTriageSummary({
+                        triageState: selectedSummary.triage_state,
+                        avpu: selectedSummary.avpu,
+                        airwayOk: selectedSummary.airway_ok,
+                        heavyBleeding: selectedSummary.heavy_bleeding,
+                        helmetOn: selectedSummary.helmet_on,
+                      })}
                     </span>
                   </div>
                   {selectedSummary.failure_flags.length > 0 && (
                     <div className="pt-1 text-[#8A5D20] font-mono font-semibold">
-                      Flags: {selectedSummary.failure_flags.join(", ")}
+                      Conditions: {selectedSummary.failure_flags.join(", ")}
                     </div>
                   )}
+
+                  {/* v3 Medical Flags, Multi-Victim & ICE Contact Alerts */}
+                  <div className="border-t border-[#1B2321]/10 pt-2 space-y-1.5">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#4A5854]">Victims / Vehicle</span>
+                      <span className="font-mono font-bold text-[#1B2321]">
+                        {selectedSummary.victim_count}{" "}
+                        {selectedSummary.victim_count >= 2 ? "(2nd 108 Recommended)" : "Victim"} ·{" "}
+                        {formatVehicleType(selectedSummary.vehicle_type)}
+                      </span>
+                    </div>
+                    {(selectedSummary.blood_group !== "UNKNOWN" ||
+                      selectedSummary.pre_op_red_flags.length > 0) && (
+                      <div className="rounded-xl border border-[#C96452]/40 bg-[#C96452]/12 px-2.5 py-1.5 text-[10px] font-bold text-[#A94938]">
+                        Blood Bank / Pre-Op Required: {selectedSummary.blood_group}
+                        {selectedSummary.pre_op_red_flags.length > 0
+                          ? ` · ${selectedSummary.pre_op_red_flags.map(formatRedFlag).join(", ")}`
+                          : ""}
+                      </div>
+                    )}
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-[#4A5854] shrink-0">
+                        Emergency Contacts
+                      </span>
+                      <span className="font-mono font-bold text-right text-[#2B586B]">
+                        {selectedSummary.contact_alerts_sent.length > 0
+                          ? `${selectedSummary.contact_alerts_sent.length} Alerted (${selectedSummary.contact_alerts_sent.map((c) => c.contact_name).join(", ")})`
+                          : "None listed"}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
             ) : (
               <p className="text-xs text-[#4A5854]">
-                Select an incident to inspect IMU + audio fusion telemetry.
+                Select a crash alert above to inspect sensor proof.
               </p>
             )}
           </div>
 
-          {/* Live /ws Stream */}
+          {/* Live System Feed */}
           <div
             style={{
               background: "rgba(242, 240, 234, 0.96)",
@@ -482,11 +617,11 @@ export default function DispatchPage() {
           >
             <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#3B6E82]">
               <Radio className="h-3.5 w-3.5" weight="bold" />
-              <span>Live /ws Telemetry Feed</span>
+              <span>Live System Updates</span>
             </div>
             {wsLog.length === 0 ? (
               <p className="font-mono text-[11px] text-[#4A5854]">
-                Listening for telemetry, ER toggles, and 108 updates...
+                Listening for crash alerts, ER bed changes, and 108 moves...
               </p>
             ) : (
               <ul className="space-y-1 font-mono text-[11px] text-[#1B2321]/85">
@@ -518,16 +653,16 @@ export default function DispatchPage() {
             <div className="space-y-2.5" style={{ perspective: "1200px" }}>
               <div className="flex items-center justify-between px-1">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#3B6E82]">
-                  3D Anti-Referral Route Comparison (Click card to flip)
+                  Why We Skipped the Closest Clinic (Click card to flip)
                 </span>
                 <button
                   type="button"
                   onClick={() => setFlipTrapCard((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#1B2321]/14 bg-[#F2F0EA]/90 hover:bg-[#F2F0EA] px-3 py-1 font-mono text-[10px] font-bold text-[#1B2321] cursor-pointer shadow-sm"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#1B2321]/14 bg-[#F2F0EA]/96 hover:bg-[#F2F0EA] px-3 py-1 font-mono text-[10px] font-bold text-[#1B2321] cursor-pointer shadow-sm"
                 >
                   <ArrowsClockwise className="h-3 w-3" weight="bold" />
                   <span>
-                    {flipTrapCard ? "View Nearest Trap" : "View Recommended"}
+                    {flipTrapCard ? "Show Skipped Clinic" : "Show Best Hospital"}
                   </span>
                 </button>
               </div>
@@ -546,7 +681,7 @@ export default function DispatchPage() {
                 {/* Front: Nearest Clinic (Referral Trap) */}
                 <div
                   style={{
-                    background: "rgba(242, 240, 234, 0.94)",
+                    background: "rgba(242, 240, 234, 0.96)",
                     backfaceVisibility: "hidden",
                     WebkitBackfaceVisibility: "hidden",
                     boxShadow: "0 18px 36px -24px rgba(27,35,33,0.28)",
@@ -555,7 +690,7 @@ export default function DispatchPage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-full bg-[#B8843E]/16 border border-[#B8843E]/35 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#8A5D20]">
-                      NEAREST CLINIC · HIGH REFERRAL RISK
+                      CLOSEST CLINIC · MISSING TRAUMA GEAR
                     </span>
                     <span className="font-mono text-sm font-extrabold tabular-nums text-[#8A5D20]">
                       {selectedSummary.nearest_eta_minutes != null
@@ -565,11 +700,12 @@ export default function DispatchPage() {
                   </div>
                   <div>
                     <div className="text-base font-extrabold text-[#1B2321]">
-                      {selectedSummary.nearest_hospital_name || "Peripheral PHC"}
+                      {selectedSummary.nearest_hospital_name ||
+                        "Small Local Clinic"}
                     </div>
                     <p className="mt-1 text-xs text-[#4A5854] line-clamp-2">
                       {selectedSummary.referral_trap_reason ||
-                        "Lacks CT scanner / blood bank / neuro trauma — risks secondary referral delay."}
+                        "No CT scanner, blood bank, or ICU — patient would have to be transferred again."}
                     </p>
                   </div>
                 </div>
@@ -587,7 +723,7 @@ export default function DispatchPage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-full bg-[#447A68]/15 border border-[#447A68]/35 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#2F6150]">
-                      TRAUMA-MATCHED · RECOMMENDED
+                      BEST TRAUMA HOSPITAL · RECOMMENDED
                     </span>
                     <span className="font-mono text-sm font-extrabold tabular-nums text-[#3B6E82]">
                       {selectedSummary.recommended_eta_minutes != null
@@ -602,8 +738,8 @@ export default function DispatchPage() {
                     </div>
                     <p className="mt-1 text-xs font-medium text-[#2F6150]">
                       {selectedSummary.referral_trap_avoided
-                        ? "Anti-Referral Guard: Direct single-hop routing to verified CT + Blood + ICU + OT facility."
-                        : "Verified trauma capabilities confirmed online."}
+                        ? "Direct single-trip routing to verified CT + Blood + ICU + Operating Room."
+                        : "Verified trauma equipment and ICU beds confirmed ready."}
                     </p>
                   </div>
                 </div>
@@ -612,7 +748,7 @@ export default function DispatchPage() {
           )}
         </section>
 
-        {/* RIGHT PANE: 108 Unit Progression + Hospital Capability Match Matrix */}
+        {/* RIGHT PANE: Ambulance Tracking + Nearby Hospitals Ready or Not */}
         <section className="lg:col-span-4 flex flex-col gap-4">
           <div
             style={{
@@ -624,7 +760,7 @@ export default function DispatchPage() {
           >
             <div className="flex items-center justify-between">
               <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#3B6E82]">
-                108 Unit &amp; Route Progression
+                Ambulance Tracking &amp; Progress
               </h2>
               {activeAmb && (
                 <span className="rounded-full bg-[#3B6E82]/14 border border-[#3B6E82]/30 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#2B586B]">
@@ -638,7 +774,7 @@ export default function DispatchPage() {
                 <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                   <div className="rounded-2xl border border-[#1B2321]/10 bg-[#D5DDD9]/75 p-2.5">
                     <div className="text-[9px] font-semibold text-[#4A5854]">
-                      VEHICLE
+                      AMBULANCE TYPE
                     </div>
                     <div className="font-extrabold text-[#1B2321]">
                       {activeAmb.vehicle_type}
@@ -646,17 +782,17 @@ export default function DispatchPage() {
                   </div>
                   <div className="rounded-2xl border border-[#1B2321]/10 bg-[#D5DDD9]/75 p-2.5">
                     <div className="text-[9px] font-semibold text-[#4A5854]">
-                      ETA
+                      ARRIVAL TIME
                     </div>
                     <div className="font-extrabold text-[#3B6E82]">
                       {activeAmb.eta_minutes != null
-                        ? `${activeAmb.eta_minutes.toFixed(1)}m`
+                        ? `${activeAmb.eta_minutes.toFixed(1)} min`
                         : "—"}
                     </div>
                   </div>
                   <div className="rounded-2xl border border-[#1B2321]/10 bg-[#D5DDD9]/75 p-2.5">
                     <div className="text-[9px] font-semibold text-[#4A5854]">
-                      ROUTE
+                      TRIP PROGRESS
                     </div>
                     <div className="font-extrabold text-[#447A68]">
                       {activeAmb.progress_pct.toFixed(0)}%
@@ -675,7 +811,13 @@ export default function DispatchPage() {
               </div>
             ) : (
               <p className="text-xs text-[#4A5854]">
-                Select an active incident to inspect its assigned 108 ALS unit.
+                Click{" "}
+                <strong className="text-[#1B2321]">Assign / Re-route 108</strong>{" "}
+                or{" "}
+                <strong className="text-[#2B586B]">
+                  Move Ambulance Closer (+20%)
+                </strong>{" "}
+                to send a 108 unit to this alert.
               </p>
             )}
 
@@ -683,30 +825,32 @@ export default function DispatchPage() {
               <button
                 type="button"
                 onClick={handleDispatchReeval}
-                disabled={!detail || busy !== null}
+                disabled={!selectedSummary || busy !== null}
                 className="rounded-full bg-[#1B2321] hover:bg-[#2c3835] px-3.5 py-2 text-xs font-bold text-[#F2F0EA] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
               >
                 <Sparkle className="h-3.5 w-3.5" weight="fill" />
                 <span>
-                  {busy === "dispatch" ? "Matching..." : "1-Click Re-Dispatch"}
+                  {busy === "dispatch" ? "Matching..." : "Assign / Re-route 108"}
                 </span>
               </button>
 
               <button
                 type="button"
                 onClick={handleAdvanceAmbulance}
-                disabled={!activeAmb || busy !== null}
+                disabled={!selectedSummary || busy !== null}
                 className="rounded-full border border-[#3B6E82]/45 bg-[#3B6E82]/14 hover:bg-[#3B6E82]/22 px-3.5 py-2 text-xs font-bold text-[#2B586B] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
               >
                 <NavigationArrow className="h-3.5 w-3.5" weight="bold" />
                 <span>
-                  {busy === "step" ? "Advancing..." : "Advance 108 (+20%)"}
+                  {busy === "step"
+                    ? "Moving..."
+                    : "Move Ambulance Closer (+20%)"}
                 </span>
               </button>
             </div>
           </div>
 
-          {/* Hospital Capability Match Matrix */}
+          {/* Nearby Hospitals — Ready or Not */}
           <div
             style={{
               background: "rgba(242, 240, 234, 0.96)",
@@ -715,13 +859,18 @@ export default function DispatchPage() {
             }}
             className="rounded-3xl border border-[#1B2321]/12 p-4 flex-1 flex flex-col gap-3"
           >
-            <div className="flex items-center justify-between">
-              <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#3B6E82]">
-                Hospital Capability Matrix
-              </h2>
-              <span className="font-mono text-[10px] font-semibold text-[#4A5854]">
-                CT · BLOOD · NEURO · ICU · OT
-              </span>
+            <div>
+              <div className="flex items-center justify-between">
+                <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#3B6E82]">
+                  Nearby Hospitals — Ready or Not
+                </h2>
+                <span className="font-mono text-[10px] font-semibold text-[#4A5854]">
+                  RANKED BY READINESS
+                </span>
+              </div>
+              <p className="mt-0.5 text-[11px] text-[#4A5854]">
+                Checks real-time CT, Blood Bank, Brain Care, ICU beds &amp; OT.
+              </p>
             </div>
 
             {detail?.hospital_candidates &&
@@ -749,18 +898,18 @@ export default function DispatchPage() {
                             </span>
                             {isMatched && (
                               <span className="rounded-full bg-[#447A68] px-2 py-0.5 font-mono text-[9px] font-extrabold text-[#F2F0EA]">
-                                ASSIGNED
+                                SELECTED
                               </span>
                             )}
                             {cand.is_referral_trap && !isMatched && (
                               <span className="rounded-full bg-[#B8843E]/18 border border-[#B8843E]/35 px-2 py-0.5 font-mono text-[9px] font-bold text-[#8A5D20]">
-                                REFERRAL TRAP
+                                MISSING GEAR
                               </span>
                             )}
                           </div>
                           <div className="font-mono text-[10px] text-[#4A5854] tabular-nums">
-                            {cand.distance_km.toFixed(1)} km ·{" "}
-                            {cand.eta_minutes.toFixed(1)} min · Level{" "}
+                            {cand.distance_km.toFixed(1)} km away ·{" "}
+                            {cand.eta_minutes.toFixed(1)} min drive · Level{" "}
                             {h.trauma_level || "PHC"}
                           </div>
                         </div>
@@ -769,21 +918,21 @@ export default function DispatchPage() {
                             {cand.suitability_score.toFixed(0)}
                           </div>
                           <div className="text-[9px] font-semibold text-[#4A5854]">
-                            SCORE
+                            FIT SCORE
                           </div>
                         </div>
                       </div>
 
                       <div className="flex flex-wrap gap-1 font-mono text-[10px]">
                         {[
-                          { label: "CT", ok: h.has_ct },
-                          { label: "BLOOD", ok: h.has_blood_bank },
-                          { label: "NEURO", ok: h.has_neuro },
+                          { label: "CT Scan", ok: h.has_ct },
+                          { label: "Blood Bank", ok: h.has_blood_bank },
+                          { label: "Brain/Neuro", ok: h.has_neuro },
                           {
                             label: `ICU:${h.icu_beds_free}`,
                             ok: h.icu_beds_free > 0,
                           },
-                          { label: "OT", ok: h.ot_ready },
+                          { label: "OT Ready", ok: h.ot_ready },
                         ].map((cap) => (
                           <span
                             key={cap.label}
@@ -807,7 +956,7 @@ export default function DispatchPage() {
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-[#1B2321]/18 bg-[#D5DDD9]/60 p-4 text-xs text-[#4A5854]">
-                Capability scoring matrix loads automatically when an incident
+                Hospital readiness scores load automatically when a crash alert
                 is selected.
               </div>
             )}
@@ -817,16 +966,16 @@ export default function DispatchPage() {
                 <Ambulance className="h-3.5 w-3.5 text-[#3B6E82]" weight="bold" />
                 <span>
                   {ambulances.filter((a) => a.status === "AVAILABLE").length}{" "}
-                  standby ·{" "}
-                  {ambulances.filter((a) => a.status !== "AVAILABLE").length}{" "}
-                  active
+                  ready ·{" "}
+                  {ambulances.filter((a) => a.status !== "AVAILABLE").length} on
+                  route
                 </span>
               </span>
               <Link
                 href="/hospital"
                 className="inline-flex items-center gap-1 font-bold text-[#2F6150] hover:underline"
               >
-                <span>ER Readiness</span>
+                <span>Hospital Equipment Bay</span>
                 <ArrowUpRight className="h-3.5 w-3.5" weight="bold" />
               </Link>
             </div>

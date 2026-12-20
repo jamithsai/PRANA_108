@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "PRANA-108",
+    "slug": "prana-108",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#C9D1CE"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.prana108.emergency",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "PRANA-108 uses your GPS coordinates to pinpoint highway crashes and dispatch the nearest 108 trauma ambulance.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "PRANA-108 monitors location during active emergency SOS dispatch.",
+        "NSMotionUsageDescription": "PRANA-108 uses accelerometer and gyroscope telemetry to detect high-G crashes while filtering out potholes.",
+        "NSMicrophoneUsageDescription": "PRANA-108 optionally samples ambient acoustic energy during impact verification.",
+        "LSApplicationQueriesSchemes": [
+          "sms"
+        ]
+      }
+    },
+    "android": {
+      "package": "org.prana108.emergency",
+      "backgroundColor": "#C9D1CE",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "RECORD_AUDIO",
+        "SEND_SMS",
+        "VIBRATE"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "backgroundColor": "#C9D1CE"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow PRANA-108 to access your GPS location to dispatch 108 trauma ambulances to crash coordinates."
+        }
+      ],
+      "expo-status-bar"
+    ]
+  }
+}

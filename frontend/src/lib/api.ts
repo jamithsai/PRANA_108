@@ -13,10 +13,17 @@ import type {
   IncidentDetailOut,
   IncidentOut,
   LanguageCode,
+  MedicalProfileIn,
+  MedicalProfileOut,
+  NotifyContactsRequest,
+  NotifyContactsResponse,
   OfflineSOSDecodeRequest,
   OfflineSOSDecodeResponse,
   OfflineSOSEncodeResponse,
   OfflineSOSPacket,
+  SafetyCheckMissedRequest,
+  SafetyCheckStepRequest,
+  SafetyCheckStepResponse,
   TelemetryIngestRequest,
   TriageGuidanceOut,
   TriageUpdateRequest,
@@ -48,16 +55,47 @@ export class PranaAPIError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(
+  path: string,
+  init?: RequestInit & { timeoutMs?: number }
+): Promise<T> {
   const url = `${API_BASE_URL}${path}`;
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers || {}),
-    },
-    cache: "no-store",
-  });
+  const { timeoutMs = 10000, signal: externalSignal, ...fetchInit } = init || {};
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...fetchInit,
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(fetchInit.headers || {}),
+      },
+      cache: "no-store",
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new PranaAPIError(
+        `Request timed out after ${Math.round(timeoutMs / 1000)}s calling ${path}. Ensure FastAPI is running on :8000.`,
+        408,
+        "REQUEST_TIMEOUT"
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
 
   if (!res.ok) {
     let parsed: APIErrorResponse | null = null;
@@ -170,5 +208,45 @@ export const pranaApi = {
       body: JSON.stringify(payload),
     }),
 
-  getEvalBenchmark: () => request<EvalBenchmarkOut>("/api/eval"),
+  getEvalBenchmark: (timeoutMs = 10000) =>
+    request<EvalBenchmarkOut>("/api/eval", { timeoutMs }),
+
+  resetDemo: () =>
+    request<{
+      status: string;
+      incidents_cleared: number;
+      hospitals_reset: number;
+      ambulances_reset: number;
+      seeded_incidents: IncidentOut[];
+    }>("/api/incidents/reset-demo", { method: "POST" }),
+
+  saveProfile: (payload: MedicalProfileIn) =>
+    request<MedicalProfileOut>("/api/profiles", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getProfile: (profileId: string) =>
+    request<MedicalProfileOut>(`/api/profiles/${encodeURIComponent(profileId)}`),
+
+  notifyContacts: (incidentId: string, payload: NotifyContactsRequest) =>
+    request<NotifyContactsResponse>(
+      `/api/incidents/${encodeURIComponent(incidentId)}/notify-contacts`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  safetyCheckMissed: (payload: SafetyCheckMissedRequest) =>
+    request<IncidentOut>("/api/incidents/safety-check-missed", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  safetyCheckStep: (payload: SafetyCheckStepRequest) =>
+    request<SafetyCheckStepResponse>("/api/incidents/safety-check-step", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };

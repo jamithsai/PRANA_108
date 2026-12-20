@@ -12,14 +12,24 @@ import {
   FileText,
   Hospital,
   MapPin,
+  PhoneCall,
   Pulse,
   ShieldCheck,
+  ShieldWarning,
   Siren,
   WarningOctagon,
 } from "@phosphor-icons/react";
 import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
 import { CartographyNav } from "@/components/ui/CartographyNav";
 import { pranaApi } from "@/lib/api";
+import {
+  formatIncidentStatus,
+  formatMechanism,
+  formatNH16Stretch,
+  formatRedFlag,
+  formatTriageSummary,
+  formatVehicleType,
+} from "@/lib/format";
 import { usePranaWebSocket } from "@/lib/ws";
 import type {
   DispatchAssignmentOut,
@@ -296,20 +306,20 @@ export default function HospitalPage() {
           <div className="space-y-1">
             <div className="flex items-center gap-2 font-mono text-xs font-bold text-[#447A68]">
               <Hospital className="h-4 w-4" weight="duotone" />
-              <span>TRAUMA ER READINESS &amp; PRE-ARRIVAL BAY</span>
+              <span>HOSPITAL EQUIPMENT &amp; INCOMING PATIENTS</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1B2321]">
-              Live Capability Toggles &amp; MIST Trauma Handoff
+              Live Hospital Readiness &amp; Incoming Trauma Alerts
             </h1>
             <p className="text-xs sm:text-sm text-[#4A5854]">
-              Toggle CT, Blood Bank, Neuro Trauma, ICU Beds, or OT readiness.
-              Dropping a required capability automatically re-routes inbound 108
-              ambulances on{" "}
+              Turn equipment on or off to reflect real ER capacity. Turning off
+              CT, Blood Bank, OT, or setting ICU beds to 0 automatically sends
+              108 ambulances to another ready hospital on{" "}
               <Link
                 href="/dispatch"
                 className="font-bold text-[#3B6E82] underline"
               >
-                /dispatch
+                108 Dispatch
               </Link>
               .
             </p>
@@ -731,17 +741,95 @@ export default function HospitalPage() {
                           )}
                         </div>
                         <div className="font-mono text-[11px] text-[#4A5854] tabular-nums">
-                          Status: <strong>{inc.status}</strong> · Verification:{" "}
+                          Status: <strong>{formatIncidentStatus(inc.status)}</strong> ·
+                          Crash Check:{" "}
                           <strong>
-                            {(inc.crash_probability * 100).toFixed(0)}% Fused
+                            {(inc.crash_probability * 100).toFixed(0)}% Confident
                           </strong>{" "}
-                          (IMU {(inc.imu_score * 100).toFixed(0)}% / Audio{" "}
+                          (Impact {(inc.imu_score * 100).toFixed(0)}% / Sound{" "}
                           {(inc.audio_score * 100).toFixed(0)}%)
                         </div>
                       </div>
 
                       <LiveEtaClock etaMinutes={inc.recommended_eta_minutes} />
                     </div>
+
+                    {/* HIGH-VISIBILITY PRE-OP SURGICAL RED FLAG, BLOOD GROUP & MULTI-VICTIM BANNER */}
+                    {(inc.blood_group !== "UNKNOWN" ||
+                      inc.pre_op_red_flags.length > 0 ||
+                      inc.victim_count >= 2 ||
+                      inc.abha_id ||
+                      inc.medical_summary) && (
+                      <div
+                        className={`rounded-2xl border-2 p-3.5 space-y-2 ${
+                          inc.pre_op_red_flags.length > 0 ||
+                          inc.blood_group.endsWith("-")
+                            ? "border-[#C96452] bg-[#C96452]/12"
+                            : "border-[#B8843E]/60 bg-[#B8843E]/10"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 font-mono text-xs font-extrabold text-[#A94938]">
+                            <ShieldWarning className="h-4 w-4" weight="fill" />
+                            <span>
+                              PRE-OP SURGICAL RED FLAG &amp; BLOOD GROUP ·{" "}
+                              <span className="text-sm">
+                                Blood: {inc.blood_group}
+                              </span>
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold">
+                            {inc.victim_count >= 2 && (
+                              <span className="rounded-full bg-[#B8843E] px-2.5 py-0.5 text-[#F2F0EA]">
+                                MULTI-VICTIM ({inc.victim_count} PATIENTS)
+                              </span>
+                            )}
+                            <span className="rounded-full bg-white px-2.5 py-0.5 text-[#1B2321] border border-[#1B2321]/15">
+                              {formatVehicleType(inc.vehicle_type)}
+                            </span>
+                          </div>
+                        </div>
+
+                        {inc.pre_op_red_flags.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {inc.pre_op_red_flags.map((flag) => (
+                              <span
+                                key={flag}
+                                className="rounded-full bg-[#C96452] px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-[#F2F0EA]"
+                              >
+                                {formatRedFlag(flag)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {inc.medical_summary && (
+                          <p className="text-xs font-semibold text-[#1B2321]">
+                            {inc.medical_summary}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* ICE Emergency Contacts Notified Strip */}
+                    {inc.contact_alerts_sent.length > 0 && (
+                      <div className="rounded-2xl border border-[#3B6E82]/35 bg-[#3B6E82]/10 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1.5 font-bold text-[#2B586B]">
+                          <PhoneCall className="h-4 w-4" weight="fill" />
+                          <span>
+                            ICE Contacts Notified ({inc.contact_alerts_sent.length}):
+                          </span>
+                        </span>
+                        <span className="font-mono text-[11px] font-semibold text-[#1B2321]">
+                          {inc.contact_alerts_sent
+                            .map(
+                              (c) =>
+                                `${c.contact_name} (${c.relation} · ${c.phone})`
+                            )
+                            .join(" | ")}
+                        </span>
+                      </div>
+                    )}
 
                     {/* ORIGIN & DISPATCH UNIT ("Where They Are Coming From") */}
                     <div className="grid sm:grid-cols-2 gap-3">
@@ -751,8 +839,8 @@ export default function HospitalPage() {
                           <span>ORIGIN · WHERE THEY ARE COMING FROM</span>
                         </div>
                         <div className="font-mono text-xs font-extrabold text-[#1B2321] tabular-nums">
-                          NH-16 GPS: {inc.lat.toFixed(4)}°N,{" "}
-                          {inc.lng.toFixed(4)}°E
+                          {formatNH16Stretch(inc.lat, inc.lng)} ({inc.lat.toFixed(4)}°N,{" "}
+                          {inc.lng.toFixed(4)}°E)
                         </div>
                         <p className="text-xs text-[#4A5854] leading-snug">
                           {inc.nearest_hospital_name ? (
@@ -798,7 +886,7 @@ export default function HospitalPage() {
                           M · REASON &amp; WHAT HAPPENED (MECHANISM)
                         </div>
                         <p className="mt-1 text-xs font-semibold text-[#1B2321] leading-snug">
-                          {edar?.mist_m || inc.mechanism}
+                          {edar?.mist_m || formatMechanism(inc.mechanism)}
                         </p>
                       </div>
 
@@ -814,11 +902,16 @@ export default function HospitalPage() {
 
                       <div className="rounded-2xl border border-[#1B2321]/10 bg-[#D5DDD9]/60 p-3.5">
                         <div className="font-mono text-[10px] font-bold text-[#8A5D20]">
-                          S · PATIENT CONDITION (AVPU &amp; VITALS)
+                          S · PATIENT CONDITION (AWARENESS &amp; VITALS)
                         </div>
                         <p className="mt-1 text-xs font-semibold text-[#1B2321] leading-snug">
                           {edar?.mist_s ||
-                            `AVPU: ${inc.avpu} · Airway: ${inc.airway_ok ? "Patent" : "Compromised"} · Heavy Bleeding: ${inc.heavy_bleeding ? "Active/Severe" : "Controlled"}`}
+                            formatTriageSummary({
+                              avpu: inc.avpu,
+                              airwayOk: inc.airway_ok,
+                              heavyBleeding: inc.heavy_bleeding,
+                              helmetOn: inc.helmet_on,
+                            })}
                         </p>
                       </div>
 
@@ -828,7 +921,13 @@ export default function HospitalPage() {
                         </div>
                         <p className="mt-1 text-xs font-semibold text-[#1B2321] leading-snug">
                           {edar?.mist_t ||
-                            `Triage state: ${inc.triage_state}. Scene secured, cervical alignment maintained.`}
+                            `${formatTriageSummary({
+                              triageState: inc.triage_state,
+                              avpu: inc.avpu,
+                              airwayOk: inc.airway_ok,
+                              heavyBleeding: inc.heavy_bleeding,
+                              helmetOn: inc.helmet_on,
+                            })}. Scene secured.`}
                         </p>
                       </div>
                     </div>
@@ -879,7 +978,12 @@ export default function HospitalPage() {
                         <div className="rounded-xl border border-[#447A68]/35 bg-[#447A68]/12 px-2.5 py-2">
                           <div className="flex items-center gap-1 text-[10px] font-bold text-[#2F6150]">
                             <ClipboardText className="h-3 w-3" weight="bold" />
-                            <span>PM-RAHAT CASHLESS</span>
+                            <span>
+                              {edar?.pre_auth_status === "PRE_FILLED_ABHA_PM_RAHAT" ||
+                              inc.abha_id
+                                ? "ABHA + PM-RAHAT PRE-FILLED"
+                                : "PM-RAHAT CASHLESS"}
+                            </span>
                           </div>
                           <div className="font-extrabold text-[#2F6150]">
                             ₹
@@ -887,7 +991,9 @@ export default function HospitalPage() {
                               guidance?.pm_rahat_eligible.cashless_cap_inr ??
                               150000
                             ).toLocaleString("en-IN")}{" "}
-                            ELIGIBLE
+                            {edar?.abha_id || inc.abha_id
+                              ? `· ABHA ${edar?.abha_id || inc.abha_id}`
+                              : "ELIGIBLE"}
                           </div>
                         </div>
 

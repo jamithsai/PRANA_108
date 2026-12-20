@@ -254,18 +254,18 @@ export default function EvalPage() {
           <div className="space-y-1">
             <div className="flex items-center gap-2 font-mono text-xs font-bold text-[#8A5D20]">
               <Flask className="h-4 w-4" weight="duotone" />
-              <span>HONEST ACCURACY &amp; FAILURE LAB</span>
+              <span>ACCURACY &amp; REAL-WORLD LIMITS LAB</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1B2321]">
-              Multi-Modal Crash vs. Pothole Evaluation
+              How Well PRANA-108 Tells Real Crashes from Potholes
             </h1>
             <p className="text-xs sm:text-sm text-[#4A5854]">
-              Live held-out benchmark from{" "}
+              Tested on real held-out road &amp; sound samples (
               <code className="font-mono font-semibold text-[#3B6E82]">
                 GET /api/eval
-              </code>{" "}
-              — reporting real confusion counts, pothole rejection rates, and
-              explicit rain/night/loose-mount/2G limitations.
+              </code>
+              ) — showing true catch rate, pothole false-alarm rate, and known
+              rain, night, loose-phone, and rural dead-zone limits.
             </p>
           </div>
 
@@ -280,17 +280,24 @@ export default function EvalPage() {
         </section>
 
         {errorMsg && (
-          <div className="rounded-2xl border border-[#B8843E]/50 bg-[#F2F0EA]/92 px-4 py-3 text-xs font-semibold text-[#8A5D20]">
-            {errorMsg}
+          <div className="rounded-2xl border border-[#B8843E]/50 bg-[#F2F0EA]/96 px-4 py-3 text-xs font-semibold text-[#8A5D20] flex flex-wrap items-center justify-between gap-3">
+            <span>{errorMsg}</span>
+            <button
+              type="button"
+              onClick={loadEval}
+              className="rounded-full bg-[#1B2321] px-3 py-1 font-mono text-[11px] font-bold text-[#F2F0EA] cursor-pointer"
+            >
+              Retry Eval
+            </button>
           </div>
         )}
 
         {loading && !data ? (
           <div
-            style={{ background: "rgba(242, 240, 234, 0.86)" }}
+            style={{ background: "rgba(242, 240, 234, 0.96)" }}
             className="rounded-3xl border border-[#1B2321]/12 p-8 text-center font-mono text-xs font-semibold text-[#4A5854]"
           >
-            Evaluating held-out telemetry windows...
+            Loading crash vs. pothole accuracy benchmark...
           </div>
         ) : data ? (
           <>
@@ -298,32 +305,38 @@ export default function EvalPage() {
             <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {[
                 {
-                  label: "Evaluated Windows",
+                  label: "Road Windows Tested",
+                  hint: "Total driving clips checked",
                   val: String(data.evaluated_windows),
                   color: "#1B2321",
                 },
                 {
                   label: "Overall Accuracy",
+                  hint: "Correct across all 4 types",
                   val: `${(data.confusion_matrix.accuracy * 100).toFixed(1)}%`,
                   color: "#3B6E82",
                 },
                 {
                   label: "Crash Precision",
+                  hint: "When it alerts, is it real?",
                   val: `${(data.confusion_matrix.crash_precision * 100).toFixed(1)}%`,
                   color: "#447A68",
                 },
                 {
-                  label: "Crash Recall",
+                  label: "Crash Catch Rate",
+                  hint: "Real crashes detected",
                   val: `${(data.confusion_matrix.crash_recall * 100).toFixed(1)}%`,
                   color: "#447A68",
                 },
                 {
-                  label: "Pothole FPR",
+                  label: "Pothole False Alarms",
+                  hint: "Potholes mistaken as crash",
                   val: `${(data.pothole_false_positive_rate * 100).toFixed(1)}%`,
                   color: "#C96452",
                 },
                 {
-                  label: "Harsh Brake FPR",
+                  label: "Hard Brake Alarms",
+                  hint: "Sudden stops mistaken as crash",
                   val: `${(data.harsh_brake_false_positive_rate * 100).toFixed(1)}%`,
                   color: "#B8843E",
                 },
@@ -345,6 +358,9 @@ export default function EvalPage() {
                     style={{ color: kpi.color }}
                   >
                     {kpi.val}
+                  </div>
+                  <div className="mt-1 text-[11px] text-[#4A5854]">
+                    {kpi.hint}
                   </div>
                 </div>
               ))}
@@ -370,8 +386,12 @@ export default function EvalPage() {
                       </span>
                     </div>
                     <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#1B2321]">
-                      Held-Out Classifier Performance
+                      Crash Detection Accuracy Scores
                     </h2>
+                    <p className="mt-0.5 text-xs text-[#4A5854]">
+                      Taller columns mean stronger crash detection and fewer
+                      pothole false alarms. Hover or click a bar to inspect.
+                    </p>
                   </div>
 
                   {activeCol && (
@@ -553,8 +573,13 @@ export default function EvalPage() {
                       WINDOWS
                     </div>
                     <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#1B2321]">
-                      Physical Z-Depth Confusion Grid
+                      Where the Detector Was Right vs. Wrong
                     </h2>
+                    <p className="mt-0.5 text-xs text-[#4A5854]">
+                      Rows = what really happened; columns = what PRANA-108
+                      predicted. Green/blue diagonal = right calls; red =
+                      potholes mistaken for crashes.
+                    </p>
                   </div>
 
                   <div className="rounded-2xl border border-[#1B2321]/12 bg-[#D5DDD9]/85 px-3.5 py-2 font-mono text-xs shadow-sm">

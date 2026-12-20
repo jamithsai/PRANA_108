@@ -11,14 +11,28 @@ from app.db.database import (
     reset_database_engine,
     session_scope,
 )
-from app.db.models import Ambulance, Hospital, Incident
+from app.db.models import (
+    Ambulance,
+    AmbulanceModel,
+    Hospital,
+    HospitalModel,
+    Incident,
+    IncidentModel,
+    MedicalProfile,
+    MedicalProfileModel,
+)
 from app.db.seed import seed_database
 
 __all__ = [
     "Ambulance",
+    "AmbulanceModel",
     "Base",
     "Hospital",
+    "HospitalModel",
     "Incident",
+    "IncidentModel",
+    "MedicalProfile",
+    "MedicalProfileModel",
     "SessionLocal",
     "get_async_db",
     "get_db",
