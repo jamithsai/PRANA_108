@@ -1,102 +1,182 @@
 # PRANA-108 — Golden Hour Emergency Care & Anti-Referral Dispatch Platform
 
-**Road Safety Hackathon 2027 · Theme 3: Emergency Care**  
-*Pilot Corridor: NH-16 Khordha – Bhubaneswar – Cuttack (Odisha, India)*
+> **Road Safety Innovation Challenge & Hackathon 2027** · PanIIT Odisha Summit 2027  
+> **Theme 3:** *Emergency Care that Saves Crash Victims*  
+> **Pilot Corridor:** NH-16 Khordha – Bhubaneswar – Cuttack (Odisha, India)
 
-PRANA-108 is a synchronized bystander-to-108-to-Trauma-ER platform designed to cut India's post-crash "Golden Hour" fatality gap by solving four real-world bottlenecks:
-1. **Pothole vs. Crash False Alarms:** Multi-modal IMU kinematics + acoustic spectral verification rejects speed-breakers/potholes before locking 108 dispatch (with a 10-second bystander false-alarm cancel countdown).
-2. **Deadly Inter-Hospital "Referral Traps":** Instead of routing severe trauma blindly to the geographically nearest PHC/CHC lacking CT, blood bank, or neurosurgery, PRANA-108 matches injury severity against live hospital readiness and OSRM road travel time—and dynamically re-routes active dispatches if an ER toggles off CT/ICU capacity.
-3. **Bystander Panic & Legal Fear:** Provides high-contrast **English / Hindi / Odia** DR-ABC & AVPU stabilization guidance (with spinal/helmet safety locks and Web Speech voice readout) alongside **Section 134A Motor Vehicles Act (Rah-Veer ₹25,000 Good Samaritan Shield)** and **PM-RAHAT ₹1,50,000 Cashless Golden-Hour Stabilization** eligibility.
-4. **Rural 2G/No-Network Dead Zones:** Encodes incident GPS, mechanism, AVPU, bleeding, airway, helmet risk, and peak G-force into a **<160-byte CRC-16-CCITT verified SMS/QR SOS packet** (`P108:...`, ~29 ASCII bytes).
-
----
-
-## Architecture
-
-```
-+-----------------------------------------------------------------------+
-|  /responder (Mobile PWA)        /dispatch (108 Ops)   /hospital (ER)  |
-|  IMU + Audio + DR-ABC/AVPU      MapLibre NH-16 Map    Live CT/ICU/OT  |
-|  10s Cancel + <160B Offline SOS Anti-Referral Matrix  MIST + e-DAR    |
-+------------------+-----------------------+-------------------+--------+
-                   | REST + WebSocket (/ws)                    |
-                   v                                           v
-+-----------------------------------------------------------------------+
-|  FastAPI Backend (backend/app/main.py)                                |
-|  ├── Middleware: CORS, X-Request-ID, Rate Limiter, JSON Error Handler |
-|  ├── ML Engine: IMU Classifier (crash_imu.py) + Audio (crash_audio.py)|
-|  ├── Clinical Routing: Severity x Readiness x OSRM / NH-16 Fallback   |
-|  ├── Bystander Triage: EN/HI/OR DR-ABC + Rah-Veer + PM-RAHAT + e-DAR  |
-|  ├── Offline SOS: <160B Binary Bit-Packer + CRC-16-CCITT              |
-|  └── SQLite + SQLAlchemy 2.0 (10 NH-16 Hospitals + 4 108 Ambulances)  |
-+-----------------------------------------------------------------------+
-```
-
-### Seeded NH-16 Khordha – Bhubaneswar – Cuttack Corridor
-- **Level-1 Trauma Centers:** AIIMS Bhubaneswar (Patrapada, NH-16), SCB Medical College & Hospital (Cuttack)
-- **Tertiary / District Facilities:** Apollo Hospitals Bhubaneswar, Kalinga Hospital, Capital Hospital Unit-6, DHH Khordha
-- **Peripheral Clinics (Anti-Referral Contrast):** PHC Janla / Tomando, CHC Jatni, CHC Tangi, PHC Pahala / Phulnakhara
-- **108 Ambulances:** `OD-108-BBSR-01` (AIIMS Bay), `OD-108-KHD-02` (Pitapalli-Khordha), `OD-108-BBSR-03` (Rasulgarh), `OD-108-CTC-04` (Phulnakhara)
-- Includes an optional OpenStreetMap Overpass API fetcher (`fetch_overpass_nh16_facilities`) backed by a local cached JSON fallback so offline demos always work.
+[![Frontend Live](https://img.shields.io/badge/Frontend-prana--108.vercel.app-447A68)](https://prana-108.vercel.app)
+[![Backend Live](https://img.shields.io/badge/Backend-prana--108--backend.onrender.com-3B6E82)](https://prana-108-backend.onrender.com/api/health)
+[![Tests](https://img.shields.io/badge/pytest-30%20passed-447A68)](#6-results-tests-metrics--honest-limitations)
 
 ---
 
-## Setup & Run Commands
+## 1. Theme and Problem
 
-### 1. Backend (Python 3.13+ / FastAPI)
+**Selected Theme:** **Theme 3 — Emergency Care that Saves Crash Victims.**
+
+In 2024, India's road crash severity climbed to **36.3 deaths per 100 accidents** (up from 21.6 in 2005). Rural roads accounted for **70.8%** of road fatalities, National Highways carried **36.6%** of deaths on ~31% of accidents, and two-wheeler riders (**46.2%**) plus pedestrians (**20.6%**) made up more than two-thirds of lives lost.
+
+**The Exact Problem:** After a highway crash in India, golden-hour survival breaks down at four points:
+1. **False alarms & missed silent crashes** from pothole/speed-breaker spikes vs. real impacts.
+2. **Deadly inter-hospital "referral traps"** where ambulances rush severe trauma victims to the nearest PHC/CHC lacking CT, blood bank, or trauma OT—wasting 30–60 critical minutes on secondary transfers.
+3. **Bystander panic, legal fear & unknown medical history** (blood thinners, clotting issues, rare blood group, ABHA ID) delaying both roadside aid and emergency surgery.
+4. **Rural 2G/no-network dead zones** where live crash telemetry cannot reach dispatch.
+
+---
+
+## 2. Solution Overview
+
+**PRANA-108** is a synchronized **Bystander → 108 Command → Trauma ER** platform that closes India's Golden Hour gap end-to-end.
+
+**Who uses it:**
+- **Riders & Bystanders (`/responder`):** Mobile-ready PWA with crash/pothole detection, 10-second false-alarm cancel guard, **English / Hindi / Odia** DR-ABC/AVPU first-aid guidance with voice readout, **Medical ID onboarding** (allergies, clotting flags, rare blood type, emergency contacts, ABHA ID), **auto-opening Crash Victim Medical QR**, **multi-victim quick count**, **3-stage Highway Ride Safety Check**, **Section 134A / Rah-Veer (₹25,000)** & **PM-RAHAT (₹1,50,000)** legal shields, and **31-byte offline SMS/QR SOS**.
+- **108 Dispatch Operators (`/dispatch`):** Interactive **Leaflet + OpenStreetMap** NH-16 corridor map showing live ambulance positions, clinical **Anti-Referral Routing** (skipping unequipped PHCs, enforcing Blood Bank + Trauma OT for surgical red flags), multi-victim escalation (`2nd 108 Unit Recommended`), live rerouting on hospital capacity drops, and one-click simulation controls.
+- **Trauma ER Charge Nurses (`/hospital`):** Live CT / Blood Bank / Neuro / Trauma OT / ICU readiness toggles that immediately re-score active dispatches, plus **individual MIST Pre-Arrival Trauma Cards** with live countdown ETA, surgical red-flag banners, ICE notification status, and ABHA / PM-RAHAT pre-fill stubs.
+- **Evaluators & Engineers (`/eval`):** Transparent **Honest Accuracy & Failure Lab** pulling live metrics from `GET /api/eval`.
+
+---
+
+## 3. How It Works (Architecture & Key Components)
+
+```text
++-----------------------------------------------------------------------------+
+|  Frontend: Next.js 16 (App Router, TypeScript, Tailwind) — Vercel           |
+|  /           Mission Control + 3D Exploded Pipeline                         |
+|  /responder  Field PWA (EN/HI/OR DR-ABC, Medical ID, Auto-QR, Safety Check) |
+|  /dispatch   108 Command (Leaflet OSM Map, Anti-Referral Matrix, Rerouting) |
+|  /hospital   Trauma ER (Live CT/ICU/OT Toggles, Individual MIST + e-DAR)    |
+|  /eval       Honest Accuracy & Failure Lab (Confusion Matrix + 4 Limits)    |
++-------------------------------------+---------------------------------------+
+                                      | REST + WebSocket (/ws)
+                                      v
++-----------------------------------------------------------------------------+
+|  Backend: FastAPI + SQLAlchemy 2.0 + SQLite — Render                        |
+|  ├── Middleware: CORS, X-Request-ID, Rate Limiter, JSON Error Handler       |
+|  ├── ML Engine: IMU Kinematics (crash_imu.py) + Audio (crash_audio.py)      |
+|  ├── Anti-Referral Routing (routing.py): Severity × Readiness × Travel Time |
+|  ├── Triage & Legal Shield (triage.py): EN/HI/OR + §134A + PM-RAHAT + e-DAR |
+|  ├── 3-Stage Safety Check: +30m/+30m Family SOS; 108 only if GPS ≤150m      |
+|  └── Offline SOS (offline_packet.py): 31-char v2 / 29-char v1 + CRC-16      |
++-----------------------------------------------------------------------------+
+|  Companion Mobile App (mobile/): Expo SDK 58 (TypeScript, v1 parity ready)  |
++-----------------------------------------------------------------------------+
+```
+
+### Signature Technical Features
+- **3-Stage Highway Ride Safety Check:** Prevents false ambulance dispatches. Missing the initial check-in alerts **family/ICE contacts only**; two follow-up reminders (+30 min, +30 min) resend live GPS; **108 + Highway Response Team** are dispatched **only** at Stage 3 if the GPS stayed within **150 m** across checks.
+- **v2 1-Byte Medical Flag Offline SOS:** Packs GPS, crash mechanism, AVPU, bleeding, airway, helmet risk, peak G-force, **and 1 byte of critical medical flags** (blood thinner, clotting disorder, diabetes, rare blood group, etc.) into **31 ASCII characters** (`P108:...`) verified by **CRC-16-CCITT** (backward-compatible with v1 `29`-char packets).
+- **Zero-WebGL2 Compatibility:** Uses **Leaflet** (DOM/SVG OpenStreetMap tiles) and pure CSS `preserve-3d` so it runs smoothly even on older laptops/browsers without GPU acceleration.
+
+### Seeded NH-16 Corridor Assets
+- **10 Hospitals:** AIIMS Bhubaneswar (L1), SCB Medical College Cuttack (L1), Apollo BBSR, Kalinga Hospital, Capital Hospital Unit-6, DHH Khordha, **plus 4 trap PHCs/CHCs** (PHC Janla/Tomando, CHC Jatni, CHC Tangi, PHC Pahala/Phulnakhara) to demonstrate anti-referral routing.
+- **4 Seeded 108 Ambulances:** `OD-108-BBSR-01`, `OD-108-KHD-02`, `OD-108-BBSR-03`, `OD-108-CTC-04`.
+
+---
+
+## 4. Setup and Run
+
+### Live Demo (No Local Setup Needed)
+- **Web App:** [https://prana-108.vercel.app](https://prana-108.vercel.app)
+- **Backend API & Docs:** [https://prana-108-backend.onrender.com/docs](https://prana-108-backend.onrender.com/docs)
+- *(Note: Render Free tier sleeps when idle; ping `/api/health` ~30–50s before live judging.)*
+
+### Local Setup — Backend (Python 3.11+ / FastAPI)
 ```powershell
 cd backend
 python -m pip install -r requirements.txt
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
-API docs: `http://localhost:8000/docs`  
-Contracts specification: [`docs/API_CONTRACTS.md`](docs/API_CONTRACTS.md)
 
-### 2. Frontend (Next.js App Router + TypeScript + Tailwind)
+### Local Setup — Frontend (Node.js 20+ / Next.js 16)
 ```powershell
 cd frontend
 npm install
+# Optional: point to local backend (defaults to http://localhost:8000)
+# $env:NEXT_PUBLIC_API_BASE_URL="http://localhost:8000"
 npm run dev
 ```
-App routes:
-- `http://localhost:3000/` — Mission Control Launcher
-- `http://localhost:3000/responder` — Bystander Edge Sensor & Triage PWA
-- `http://localhost:3000/dispatch` — 108 Command Center & Anti-Referral Map
-- `http://localhost:3000/hospital` — Trauma ER Readiness & MIST Pre-Arrival Bay
-- `http://localhost:3000/eval` — Honest Accuracy & Failure Lab
+Open `http://localhost:3000` (routes: `/`, `/responder`, `/dispatch`, `/hospital`, `/eval`).
 
-### 3. Tests
+### Run Automated Tests
 ```powershell
+# Backend (30 tests)
 cd backend
 python -m pytest -v
-```
-```powershell
+
+# Frontend typecheck & production build
 cd frontend
 npx tsc --noEmit
 npm run build
+
+# Mobile offline SOS parity test
+cd mobile
+node --test tests/offlineSos.mjs
 ```
 
 ---
 
-## Honest Limitations & Known Failure Modes
+## 5. Data or Components
 
-PRANA-108 intentionally exposes an **Honest Accuracy & Failure Lab** (`/api/eval` and `/eval`) rather than claiming synthetic 100% accuracy:
-1. **Heavy Rain & Wind Acoustic Masking:** Strong monsoon wind or heavy rain noise (>75 dB broadband) reduces audio crash confidence and increases reliance on IMU kinematics.
-2. **Loose / Unmounted Phone in Pocket or Bag:** Unsecured phones experience secondary clatter spikes that mimic multi-axis impacts unless dampened by velocity/post-impact stillness checks.
-3. **Rural 2G / Cellular Dead Zones:** Live telemetry upload and WebSocket dispatch degrade in dark spots along highway stretches, requiring fallback to the `<160`-byte SMS/QR `OfflineSOSPacket`.
-4. **Stale Hospital Bed / Equipment Telemetry:** Anti-referral accuracy depends on ER charge nurses updating CT/ICU/blood-bank toggles promptly; stale hospital state can cause suboptimal routing until refreshed.
-5. **Pre-Hospital Prototype Disclaimer:** Sensor classifiers are benchmarked on held-out feature windows modeled from public driving/audio corpora—not yet clinically validated on prospective NH-16 trauma field trials.
+No paid hardware or proprietary APIs are required. Everything runs on open-source software, public datasets, and free-tier hosting:
+
+| Component / Dataset | Source / Credit | Cost |
+|---|---|---|
+| IMU driving & rough-road kinematics | **UAH-DriveSet** (Romera et al., Univ. of Alcalá) | Free / Open |
+| Vehicle & crash acoustic classes | **`Titung/vehicle-audio-dataset`** (Hugging Face) | Free / Open |
+| First-aid & triage protocols | **`FirstAidQA`**, **`Baddoub/First-Aid-Dataset`**, **`NLie2/TRIAGE`** | Free / Open |
+| Road maps, facilities & routing | **OpenStreetMap / Overpass API (ODbL)**, **OSRM**, **Leaflet** | Free / Open |
+| Policy & legal shields | **MoRTH e-DAR**, **PM-RAHAT (₹1.5L)**, **MV Act §134A & Rah-Veer (₹25k)**, **GJAY Odisha** | Public Policy |
+| Hosting (PoC) | **Vercel** (Frontend Hobby) + **Render** (Backend Free) | ₹0 / mo (pilot) |
 
 ---
 
-## Credits & Open Data / Policy References
+## 6. Results (Tests, Metrics & Honest Limitations)
 
-- **IMU Driving & Rough-Road Kinematics:** UAH-DriveSet (Romera et al., University of Alcalá)
-- **Vehicle & Crash Acoustic Classes:** `Titung/vehicle-audio-dataset` (crash, tire screech, scream, ambulance siren, road noise)
-- **First-Aid & Bystander Triage Guidance:** `FirstAidQA`, `Baddoub/First-Aid-Dataset`, and `NLie2/TRIAGE` (DR-ABC / AVPU clinical protocols)
-- **Geospatial & Routing Infrastructure:** OpenStreetMap & Overpass API (ODbL), OSRM (Open Source Routing Machine), MapLibre GL JS
-- **Indian Road Safety & Legal/Policy Frameworks:**
-  - MoRTH **e-DAR** (Electronic Detailed Accident Report)
-  - **PM-RAHAT** (Cashless Golden-Hour Stabilization up to ₹1,50,000)
-  - **Motor Vehicles Act Section 134A & MoRTH Rah-Veer Scheme** (Good Samaritan legal protection & ₹25,000 award)
-  - **Gopabandhu Jan Arogya Yojana (GJAY)** Odisha empanelment
+### Held-Out Benchmark (`GET /api/eval` — 240 Road Telemetry Windows, `prana108-rf-fusion-v1.0`)
+| Metric | Result |
+|---|---|
+| **Overall Accuracy** | **97.9%** |
+| **Crash Precision** | **95.2%** |
+| **Crash Recall (Catch Rate)** | **98.3%** |
+| **Crash F1 Score** | **96.7%** |
+| **Pothole False-Alarm Rate** | **5.0%** (95.0% pothole rejection) |
+| **Harsh-Brake False-Alarm Rate** | **0.0%** |
+
+### Automated Verification
+- **Backend (`pytest -v`):** **`30 passed`** (routing, triage, anti-referral rerouting, blood-bank surgical red flags, multi-victim escalation, 3-stage stationary vs. moved safety check, v1/v2 offline SOS CRC-16, ML eval).
+- **Frontend (`tsc --noEmit` + `npm run build`):** Exit `0`, all routes prerendered cleanly.
+- **Mobile (`offlineSos.mjs`):** **`2/2 passed`** (Python ↔ JS CRC-16-CCITT parity `CAF5`).
+- **Live Production E2E Check:** All 5 routes verified on `https://prana-108.vercel.app` ↔ `https://prana-108-backend.onrender.com` with `WS LIVE` and `0` console/CORS/network errors.
+
+### Honest Failure Modes & Limitations
+1. **Heavy Rain & Wind Acoustic Masking:** Broadband monsoon noise (>75 dB) reduces acoustic confidence and shifts weight onto IMU kinematics.
+2. **Loose / Unmounted Phone:** Phones sliding in pockets/bags create clatter spikes that mimic impacts unless filtered by post-impact stillness.
+3. **Rural 2G / Cellular Dead Zones:** Live WebSocket upload degrades in dark spots—mitigated by fallback to the 31-byte SMS/QR offline SOS packet.
+4. **Stale Hospital Readiness Data:** Anti-referral routing depends on ER nurses keeping CT/ICU/Blood Bank toggles current; stale flags require auto-expiry reminders in production.
+5. **Prototype Scope Disclaimer:** Benchmark windows are modeled from public driving/audio corpora and are **not yet clinically validated** in prospective NH-16 trauma field trials.
+
+---
+
+## 7. Demo and Pitch Links
+
+- **Live Web App (Deployed PoC):** [https://prana-108.vercel.app](https://prana-108.vercel.app)
+- **Live Backend API:** [https://prana-108-backend.onrender.com](https://prana-108-backend.onrender.com)
+- **GitHub Repository:** [https://github.com/jamithsai/PRANA_108](https://github.com/jamithsai/PRANA_108)
+- **Google Drive Submission Folder (PoC ZIP + Demo Video + Pitch Deck + Idea PDF):** [https://drive.google.com/drive/folders/1Fak-ZuDPLAJQQ4Sp2Z5l_IH0-eCjZbNO](https://drive.google.com/drive/folders/1Fak-ZuDPLAJQQ4Sp2Z5l_IH0-eCjZbNO)
+- **Demo Video (`PRANA-108_Demo_Video.mp4`, 1m 58.3s):** Available in the [Google Drive submission folder](https://drive.google.com/drive/folders/1Fak-ZuDPLAJQQ4Sp2Z5l_IH0-eCjZbNO)
+- **Pitch Deck (`PRANA-108_Pitch_Deck.pdf` & `.pptx`, 10 slides):** Available in the [Google Drive submission folder](https://drive.google.com/drive/folders/1Fak-ZuDPLAJQQ4Sp2Z5l_IH0-eCjZbNO)
+- **Idea Submission (`PRANA-108_Idea_Submission.pdf`, Card 01):** Available in the [Google Drive submission folder](https://drive.google.com/drive/folders/1Fak-ZuDPLAJQQ4Sp2Z5l_IH0-eCjZbNO)
+
+---
+
+## 8. Team
+
+| Role | Responsibility |
+|---|---|
+| **Jamith Sai** (Project Lead) | Product vision, Theme 3 problem research, NH-16 pilot design, deployment (Vercel/Render), QA & submission |
+| **System Architecture & Backend/ML** | FastAPI REST/WebSocket hub, IMU+Audio fusion classifier, Anti-Referral clinical routing, 3-stage safety check, v2 31B offline SOS |
+| **Database & Middleware** | SQLAlchemy schema, NH-16 hospital & ambulance seed data, Overpass cache, CORS/rate-limit/error-handling middleware |
+| **Frontend & UX** | Next.js 16 Kinetic Cartography UI, Leaflet OSM dispatch map, `/responder` PWA, `/hospital` MIST cards, `/eval` 3D lab |
+| **Mobile Companion** | Expo SDK 58 app scaffold & cross-language CRC-16 offline SOS parity verification |
+
+*Built with open-source tooling and AI-assisted multi-agent engineering; all datasets, models, libraries, and policy frameworks are credited above.*
