@@ -170,12 +170,11 @@ No paid hardware or proprietary APIs are required. Everything runs on open-sourc
 
 ## 8. Team
 
-| Role | Responsibility |
-|---|---|
-| **Jamith Sai** (Project Lead) | Product vision, Theme 3 problem research, NH-16 pilot design, deployment (Vercel/Render), QA & submission |
-| **System Architecture & Backend/ML** | FastAPI REST/WebSocket hub, IMU+Audio fusion classifier, Anti-Referral clinical routing, 3-stage safety check, v2 31B offline SOS |
-| **Database & Middleware** | SQLAlchemy schema, NH-16 hospital & ambulance seed data, Overpass cache, CORS/rate-limit/error-handling middleware |
-| **Frontend & UX** | Next.js 16 Kinetic Cartography UI, Leaflet OSM dispatch map, `/responder` PWA, `/hospital` MIST cards, `/eval` 3D lab |
-| **Mobile Companion** | Expo SDK 58 app scaffold & cross-language CRC-16 offline SOS parity verification |
+| Member | Role | Responsibility |
+|---|---|---|
+| **Jamith Sai** | Project Lead, Backend & ML | Product vision, NH-16 pilot design, deployment (Vercel/Render), FastAPI REST/WebSocket hub, IMU+Audio fusion, anti-referral routing, 3-stage safety check & 31B offline SOS |
+| **K. Jacob** | Database & Middleware | SQLAlchemy schema, NH-16 hospital & ambulance seed data, Overpass cache, CORS/rate-limit/error-handling middleware |
+| **MV Akshaya** | Frontend & Mobile | Next.js 16 Kinetic Cartography UI, Leaflet OSM dispatch map, `/responder` PWA, `/hospital` MIST cards, Expo SDK 58 companion (CRC-16 parity) |
+| **P. Vedasri** | Research & Data | Theme 3 problem research, crash & trauma dataset sourcing, road safety evidence, policy frameworks (§134A, PM-RAHAT, e-DAR) & submission documentation |
 
 *Built with open-source tooling and AI-assisted multi-agent engineering; all datasets, models, libraries, and policy frameworks are credited above.*
