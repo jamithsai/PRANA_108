@@ -547,6 +547,7 @@ class IncidentOut(BaseModel):
 
     corridor: str = "odisha-nh16"
     id: str
+    tracking_token: Optional[str] = None
     lat: float
     lng: float
     severity: Severity
@@ -592,6 +593,14 @@ class IncidentDetailOut(IncidentOut):
     hospital_candidates: list[HospitalMatchCandidate] = Field(default_factory=list)
     assigned_ambulance: Optional[AmbulanceOut] = None
     triage_guidance: Optional[TriageGuidanceOut] = None
+
+
+class PublicIncidentTrackOut(BaseModel):
+    """Scoped public view: strictly the caller's single incident, single assigned 108, and destination hospital."""
+
+    incident: IncidentOut
+    assigned_ambulance: Optional[AmbulanceOut] = None
+    destination_hospital: Optional[HospitalOut] = None
 
 
 class DispatchAssignmentOut(BaseModel):

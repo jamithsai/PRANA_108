@@ -37,8 +37,14 @@ def test_corridor_filtering_and_hyderabad_anti_referral(client: TestClient):
     assert len(hyd_hosps) == 10
     assert all(h["corridor"] == "hyderabad-nh65" for h in hyd_hosps)
 
-    od_ambs = client.get("/api/ambulances?corridor=odisha-nh16").json()
-    hyd_ambs = client.get("/api/ambulances?corridor=hyderabad-nh65").json()
+    admin_res = client.post(
+        "/api/auth/login",
+        json={"email": "admin@prana108.in", "password": "Prana108!Admin"},
+    )
+    assert admin_res.status_code == 200
+    admin_hdrs = {"Authorization": f"Bearer {admin_res.json()['access_token']}"}
+    od_ambs = client.get("/api/ambulances?corridor=odisha-nh16", headers=admin_hdrs).json()
+    hyd_ambs = client.get("/api/ambulances?corridor=hyderabad-nh65", headers=admin_hdrs).json()
     assert len(od_ambs) == 4
     assert len(hyd_ambs) == 4
     assert all(a["callsign"].startswith("TS-108-") for a in hyd_ambs)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
@@ -49,6 +50,7 @@ from app.schemas.contracts import (
     NotifyContactsRequest,
     NotifyContactsResponse,
     OfflineSOSPacket,
+    PublicIncidentTrackOut,
     SafetyCheckMissedRequest,
     SafetyCheckStepRequest,
     SafetyCheckStepResponse,
@@ -189,6 +191,7 @@ def create_and_dispatch_incident(
     settings = get_settings()
     now = datetime.now(timezone.utc)
     inc_id = f"inc-{uuid.uuid4().hex[:10]}"
+    tracking_token = f"trk-{secrets.token_urlsafe(12)}"
 
     from app.schemas.contracts import IncidentMechanism
 
@@ -232,6 +235,7 @@ def create_and_dispatch_incident(
     incident = Incident(
         id=inc_id,
         corridor=detect_corridor(lat, lng),
+        tracking_token=tracking_token,
         lat=lat,
         lng=lng,
         severity=severity.value,
@@ -405,7 +409,7 @@ async def ingest_telemetry(
 
 
 def _redact_incident_pii(inc_out: IncidentOut) -> IncidentOut:
-    """Strip private medical & ICE contact fields for unauthenticated public tracking calls."""
+    """Strip private medical & ICE contact fields for unauthenticated tracking responses."""
     return inc_out.model_copy(
         update={
             "abha_id": None,
@@ -420,19 +424,45 @@ def _redact_incident_pii(inc_out: IncidentOut) -> IncidentOut:
 def list_incidents(
     include_cancelled: bool = Query(default=False),
     corridor: Optional[str] = Query(default=None),
-    user: Optional[AuthUser] = Depends(get_optional_user),
+    _user: AuthUser = Depends(require_roles("ambulance_108", "hospital_er", "admin")),
     db: Session = Depends(get_db),
 ) -> list[IncidentOut]:
+    """List incidents strictly for authorized 108 Crew, Trauma ER, or Admin staff."""
     query = db.query(Incident)
     if not include_cancelled:
         query = query.filter(Incident.status != IncidentStatus.CANCELLED.value)
     if corridor:
         query = query.filter(Incident.corridor == corridor)
     rows = query.order_by(Incident.created_at.desc()).all()
-    items = [row.to_schema() for row in rows]
+    return [row.to_schema() for row in rows]
+
+
+@router.get("/track/{tracking_token}", response_model=PublicIncidentTrackOut)
+def track_single_incident(
+    tracking_token: str,
+    user: Optional[AuthUser] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> PublicIncidentTrackOut:
+    """Public capability-token tracker: returns ONLY the caller's incident, assigned 108, and destination hospital."""
+    tok = tracking_token.strip()
+    if not tok:
+        raise HTTPException(status_code=404, detail="Tracking code not found.")
+    inc = db.query(Incident).filter(Incident.tracking_token == tok).first()
+    if inc is None:
+        raise HTTPException(status_code=404, detail="Tracking code not found.")
+
+    inc_out = inc.to_schema()
     if user is None:
-        return [_redact_incident_pii(item) for item in items]
-    return items
+        inc_out = _redact_incident_pii(inc_out)
+
+    amb = db.get(Ambulance, inc.assigned_ambulance_id) if inc.assigned_ambulance_id else None
+    hosp = db.get(Hospital, inc.matched_hospital_id) if inc.matched_hospital_id else None
+
+    return PublicIncidentTrackOut(
+        incident=inc_out,
+        assigned_ambulance=amb.to_schema() if amb is not None else None,
+        destination_hospital=hosp.to_schema() if hosp is not None else None,
+    )
 
 
 @router.post("", response_model=IncidentOut, status_code=status.HTTP_201_CREATED)
@@ -894,12 +924,26 @@ async def reset_demo_state(
 def get_incident_detail(
     incident_id: str,
     lang: LanguageCode = Query(default=LanguageCode.EN),
+    tracking_token: Optional[str] = Query(default=None),
     user: Optional[AuthUser] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> IncidentDetailOut:
     inc = db.get(Incident, incident_id)
     if inc is None:
         raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found")
+
+    # Enforce strict authorization: authorized staff OR owner presenting matching tracking_token
+    is_staff = user is not None and user.role in ("ambulance_108", "hospital_er", "admin")
+    is_owner = bool(
+        tracking_token
+        and inc.tracking_token
+        and secrets.compare_digest(tracking_token, inc.tracking_token)
+    )
+    if not is_staff and not is_owner:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sign in as 108/ER staff or provide the incident tracking_token.",
+        )
 
     base = inc.to_schema()
     candidates, _, _ = rank_hospitals_for_incident(
@@ -945,11 +989,25 @@ def get_incident_detail(
 async def cancel_incident(
     incident_id: str,
     request: Request,
+    tracking_token: Optional[str] = Query(default=None),
+    user: Optional[AuthUser] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> IncidentOut:
     inc = db.get(Incident, incident_id)
     if inc is None:
         raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found")
+
+    is_staff = user is not None and user.role in ("ambulance_108", "admin")
+    is_owner = bool(
+        tracking_token
+        and inc.tracking_token
+        and secrets.compare_digest(tracking_token, inc.tracking_token)
+    )
+    if not is_staff and not is_owner:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sign in as 108/Admin staff or provide the incident tracking_token to cancel.",
+        )
 
     now = datetime.now(timezone.utc)
     inc.status = IncidentStatus.CANCELLED.value

@@ -20,6 +20,7 @@ router = APIRouter(prefix="/api/ambulances", tags=["ambulances"])
 @router.get("", response_model=list[AmbulanceOut])
 def list_ambulances(
     corridor: Optional[str] = Query(default=None),
+    _user: AuthUser = Depends(require_roles("ambulance_108", "hospital_er", "admin")),
     db: Session = Depends(get_db),
 ) -> list[AmbulanceOut]:
     query = db.query(Ambulance)

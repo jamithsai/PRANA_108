@@ -136,6 +136,7 @@ class Incident(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     corridor: Mapped[str] = mapped_column(String(32), nullable=False, default="odisha-nh16", index=True)
+    tracking_token: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, unique=True, index=True)
     lat: Mapped[float] = mapped_column(Float, nullable=False)
     lng: Mapped[float] = mapped_column(Float, nullable=False)
     severity: Mapped[str] = mapped_column(String(20), nullable=False, default=Severity.CRITICAL.value)
@@ -204,6 +205,7 @@ class Incident(Base):
         return IncidentOut(
             corridor=self.corridor or "odisha-nh16",
             id=self.id,
+            tracking_token=self.tracking_token,
             lat=self.lat,
             lng=self.lng,
             severity=Severity(self.severity),

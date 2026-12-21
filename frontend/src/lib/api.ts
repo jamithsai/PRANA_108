@@ -21,6 +21,7 @@ import type {
   OfflineSOSDecodeResponse,
   OfflineSOSEncodeResponse,
   OfflineSOSPacket,
+  PublicIncidentTrackOut,
   SafetyCheckMissedRequest,
   SafetyCheckStepRequest,
   SafetyCheckStepResponse,
@@ -152,14 +153,29 @@ export const pranaApi = {
       body: JSON.stringify(payload),
     }),
 
-  getIncidentDetail: (incidentId: string) =>
-    request<IncidentDetailOut>(`/api/incidents/${encodeURIComponent(incidentId)}`),
+  getIncidentDetail: (incidentId: string, trackingToken?: string | null) => {
+    const qs = trackingToken
+      ? `?tracking_token=${encodeURIComponent(trackingToken)}`
+      : "";
+    return request<IncidentDetailOut>(
+      `/api/incidents/${encodeURIComponent(incidentId)}${qs}`
+    );
+  },
 
-  cancelIncident: (incidentId: string) =>
-    request<IncidentOut>(
-      `/api/incidents/${encodeURIComponent(incidentId)}/cancel`,
-      { method: "POST" }
+  trackIncident: (trackingToken: string) =>
+    request<PublicIncidentTrackOut>(
+      `/api/incidents/track/${encodeURIComponent(trackingToken)}`
     ),
+
+  cancelIncident: (incidentId: string, trackingToken?: string | null) => {
+    const qs = trackingToken
+      ? `?tracking_token=${encodeURIComponent(trackingToken)}`
+      : "";
+    return request<IncidentOut>(
+      `/api/incidents/${encodeURIComponent(incidentId)}/cancel${qs}`,
+      { method: "POST" }
+    );
+  },
 
   dispatchIncident: (incidentId: string) =>
     request<DispatchAssignmentOut>(

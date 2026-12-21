@@ -29,6 +29,7 @@ import {
   MedicalProfileModal,
 } from "@/components/ResponderMedicalModal";
 import { useCorridor } from "@/lib/corridor";
+import { saveMyTrackingToken } from "@/lib/tracking";
 import { pranaApi } from "@/lib/api";
 import { formatRedFlag, formatVehicleType } from "@/lib/format";
 import { buildLocalFallbackGuidance, RESPONDER_I18N } from "@/lib/i18n";
@@ -183,6 +184,7 @@ export default function ResponderPage() {
           setSafetyCheckSec(null);
           if (res.dispatch_triggered && res.incident) {
             setIncident(res.incident);
+            saveMyTrackingToken(res.incident.tracking_token);
             setDispatchLocked(true);
             setCountdownSec(null);
             setQrModalOpen(true);
@@ -235,7 +237,7 @@ export default function ResponderPage() {
           (env.data as { incident_id?: string }).incident_id === incident.id
         ) {
           pranaApi
-            .getIncidentDetail(incident.id)
+            .getIncidentDetail(incident.id, incident.tracking_token)
             .then((d) => setIncident(d))
             .catch(() => {});
         }
@@ -467,6 +469,7 @@ export default function ResponderPage() {
 
       if (res.incident) {
         setIncident(res.incident);
+        saveMyTrackingToken(res.incident.tracking_token);
         setDispatchLocked(false);
         setCountdownSec(10);
         pranaApi
@@ -499,7 +502,8 @@ export default function ResponderPage() {
     if (!incident) return;
     setBusyAction("cancel");
     try {
-      await pranaApi.cancelIncident(incident.id);
+      await pranaApi.cancelIncident(incident.id, incident.tracking_token);
+      saveMyTrackingToken(null);
       setCountdownSec(null);
       setDispatchLocked(false);
       setCancelledNotice(true);
@@ -547,6 +551,7 @@ export default function ResponderPage() {
       setDecodeResult(decoded);
       if (decoded.incident) {
         setIncident(decoded.incident);
+        saveMyTrackingToken(decoded.incident.tracking_token);
         setDispatchLocked(true);
         setCountdownSec(null);
       }

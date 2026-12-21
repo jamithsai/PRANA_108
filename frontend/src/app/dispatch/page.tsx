@@ -16,6 +16,7 @@ import {
   WarningOctagon,
 } from "@phosphor-icons/react";
 import { CorridorMap } from "@/components/CorridorMap";
+import { PublicDispatchTracker } from "@/components/dispatch/PublicDispatchTracker";
 import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
 import { CartographyNav } from "@/components/ui/CartographyNav";
 import { useAuth } from "@/lib/auth";
@@ -44,7 +45,7 @@ import type {
 
 export default function DispatchPage() {
   const prefersReduced = useReducedMotion();
-  const { hasRole } = useAuth();
+  const { hasRole, loading: authLoading } = useAuth();
   const { corridor, meta } = useCorridor();
   const isCrew = hasRole("ambulance_108", "admin");
   const [incidents, setIncidents] = useState<IncidentOut[]>([]);
@@ -60,6 +61,7 @@ export default function DispatchPage() {
   const [flipTrapCard, setFlipTrapCard] = useState(true);
 
   const loadAll = useCallback(async () => {
+    if (!isCrew) return;
     try {
       const [incList, hospList, ambList] = await Promise.all([
         pranaApi.listIncidents(false, corridor),
@@ -82,22 +84,33 @@ export default function DispatchPage() {
           : "Cannot reach FastAPI backend on :8000"
       );
     }
-  }, [corridor]);
+  }, [corridor, isCrew]);
 
-  const loadDetail = useCallback(async (id: string | null) => {
-    if (!id) {
-      setDetail(null);
-      return;
-    }
-    try {
-      const d = await pranaApi.getIncidentDetail(id);
-      setDetail(d);
-    } catch {
-      // ignore if cancelled
-    }
-  }, []);
+  const loadDetail = useCallback(
+    async (id: string | null) => {
+      if (!id || !isCrew) {
+        setDetail(null);
+        return;
+      }
+      try {
+        const d = await pranaApi.getIncidentDetail(id);
+        setDetail(d);
+      } catch {
+        // ignore if cancelled
+      }
+    },
+    [isCrew]
+  );
 
   useEffect(() => {
+    if (!isCrew) {
+      setIncidents([]);
+      setAmbulances([]);
+      setHospitals([]);
+      setDetail(null);
+      setSelectedId(null);
+      return;
+    }
     let cancelled = false;
     const init = async () => {
       try {
@@ -129,12 +142,12 @@ export default function DispatchPage() {
     return () => {
       cancelled = true;
     };
-  }, [corridor]);
+  }, [corridor, isCrew]);
 
   useEffect(() => {
+    if (!isCrew || !selectedId) return;
     let cancelled = false;
     const fetchDetail = async () => {
-      if (!selectedId) return;
       try {
         const d = await pranaApi.getIncidentDetail(selectedId);
         if (!cancelled) setDetail(d);
@@ -146,11 +159,12 @@ export default function DispatchPage() {
     return () => {
       cancelled = true;
     };
-  }, [selectedId]);
+  }, [selectedId, isCrew]);
 
   const { status: wsStatus } = usePranaWebSocket(
     useCallback(
       (env) => {
+        if (!isCrew) return;
         setWsLog((prev) =>
           [
             `${new Date().toLocaleTimeString()} · ${env.event}`,
@@ -162,7 +176,7 @@ export default function DispatchPage() {
           void loadDetail(selectedId);
         }
       },
-      [loadAll, loadDetail, selectedId]
+      [isCrew, loadAll, loadDetail, selectedId]
     )
   );
 
@@ -291,8 +305,12 @@ export default function DispatchPage() {
       className="relative min-h-[100dvh] flex flex-col overflow-x-hidden pb-10"
     >
       <CartographyBackdrop />
-      <CartographyNav wsStatus={wsStatus} compact />
+      <CartographyNav wsStatus={isCrew ? wsStatus : "disconnected"} compact />
 
+      {!authLoading && !isCrew ? (
+        <PublicDispatchTracker />
+      ) : (
+      <>
       {/* Compact Command Strip */}
       <header className="relative z-10 mx-auto w-full max-w-[1600px] px-4 pt-3">
         <div
@@ -1022,6 +1040,8 @@ export default function DispatchPage() {
           </div>
         </section>
       </main>
+      </>
+      )}
     </div>
   );
 }

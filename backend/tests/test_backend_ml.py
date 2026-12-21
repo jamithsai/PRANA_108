@@ -188,7 +188,7 @@ def test_health_and_seeded_resources(client: TestClient):
     assert any(h["id"] == "hosp-nims-hyd" and h["trauma_level"] == 1 for h in hosps)
     assert any(h["id"] == "hosp-phc-hayathnagar" and h["trauma_level"] == 0 for h in hosps)
 
-    ambs = client.get("/api/ambulances").json()
+    ambs = client.get("/api/ambulances", headers=_admin_headers(client)).json()
     assert len(ambs) == 8
 
 
@@ -223,7 +223,7 @@ def test_pothole_rejected_no_incident_created(client: TestClient):
     assert data["classification"] == "POTHOLE_BUMP"
     assert data["pothole_rejected"] is True
     assert data["incident"] is None
-    assert client.get("/api/incidents").json() == []
+    assert client.get("/api/incidents", headers=_admin_headers(client)).json() == []
 
 
 def test_crash_anti_referral_live_reroute_triage_and_ws(client: TestClient):
@@ -280,7 +280,8 @@ def test_crash_anti_referral_live_reroute_triage_and_ws(client: TestClient):
         assert amb_id is not None
 
         # 2. Check IncidentDetailOut candidate matrix
-        detail = client.get(f"/api/incidents/{inc_id}").json()
+        admin_hdrs = _admin_headers(client)
+        detail = client.get(f"/api/incidents/{inc_id}", headers=admin_hdrs).json()
         assert len(detail["hospital_candidates"]) == 10
         phc_cand = next(c for c in detail["hospital_candidates"] if c["hospital"]["id"] == "hosp-phc-janla")
         assert phc_cand["is_referral_trap"] is True
@@ -342,8 +343,10 @@ def test_crash_anti_referral_live_reroute_triage_and_ws(client: TestClient):
         ev_a = ws.receive_json()
         assert ev_a["event"] == "ambulance.location"
 
-        # 6. Cancel incident
-        cancel_res = client.post(f"/api/incidents/{inc_id}/cancel")
+        # 6. Cancel incident using owner tracking_token
+        cancel_res = client.post(
+            f"/api/incidents/{inc_id}/cancel?tracking_token={inc['tracking_token']}"
+        )
         assert cancel_res.status_code == 200
         assert cancel_res.json()["status"] == "CANCELLED"
         ev_c = ws.receive_json()
@@ -529,8 +532,8 @@ def test_reset_demo_clears_and_seeds_varied_incidents(client: TestClient):
     blank_res = client.post("/api/incidents/reset-demo?seed_samples=false", headers=headers)
     assert blank_res.status_code == 200
     assert blank_res.json()["seeded_incidents"] == []
-    assert client.get("/api/incidents").json() == []
-    ambs = client.get("/api/ambulances").json()
+    assert client.get("/api/incidents", headers=_admin_headers(client)).json() == []
+    ambs = client.get("/api/ambulances", headers=headers).json()
     assert all(a["status"] == "AVAILABLE" for a in ambs)
 
 
@@ -616,7 +619,7 @@ def test_blood_bank_and_multi_victim_routing_escalation(client: TestClient):
     assert inc["matched_hospital_id"] != "hosp-aiims-bbsr"
     assert "MULTI-VICTIM (2nd 108 Unit Recommended)" in (inc["referral_trap_reason"] or "")
 
-    detail = client.get(f"/api/incidents/{inc['id']}").json()
+    detail = client.get(f"/api/incidents/{inc['id']}", headers=_admin_headers(client)).json()
     aiims_cand = next(c for c in detail["hospital_candidates"] if c["hospital"]["id"] == "hosp-aiims-bbsr")
     assert aiims_cand["is_referral_trap"] is True
     assert "Blood Bank" in aiims_cand["missing_capabilities"]

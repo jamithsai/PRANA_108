@@ -391,6 +391,7 @@ export interface IncidentCreate {
 export interface IncidentOut {
   corridor?: string;
   id: string;
+  tracking_token?: string | null;
   lat: number;
   lng: number;
   severity: Severity;
@@ -434,6 +435,12 @@ export interface IncidentDetailOut extends IncidentOut {
   hospital_candidates: HospitalMatchCandidate[];
   assigned_ambulance: AmbulanceOut | null;
   triage_guidance: TriageGuidanceOut | null;
+}
+
+export interface PublicIncidentTrackOut {
+  incident: IncidentOut;
+  assigned_ambulance: AmbulanceOut | null;
+  destination_hospital: HospitalOut | null;
 }
 
 export interface CrashAssessmentResponse {

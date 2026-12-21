@@ -90,6 +90,7 @@ _V3_INCIDENT_MIGRATIONS = [
     ("medical_summary", "TEXT"),
     ("contact_alerts_json", "TEXT NOT NULL DEFAULT '[]'"),
     ("corridor", "VARCHAR(32) NOT NULL DEFAULT 'odisha-nh16'"),
+    ("tracking_token", "VARCHAR(64)"),
 ]
 
 

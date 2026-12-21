@@ -143,7 +143,7 @@ def test_self_registration_rejects_admin_and_supports_scoping(client: TestClient
     assert client.get("/api/auth/me", headers=headers).json()["hospital_id"] == "hosp-apollo-bbsr"
 
 
-def test_public_incident_tracking_redacts_pii(client: TestClient):
+def test_public_incident_tracking_privacy_and_redaction(client: TestClient):
     create_res = client.post(
         "/api/incidents",
         json={
@@ -157,14 +157,37 @@ def test_public_incident_tracking_redacts_pii(client: TestClient):
         },
     )
     assert create_res.status_code == 201, create_res.text
-    inc_id = create_res.json()["id"]
+    inc = create_res.json()
+    inc_id = inc["id"]
+    tracking_token = inc["tracking_token"]
+    assert tracking_token and tracking_token.startswith("trk-")
 
-    # Unauthenticated list & detail stay readable for public tracking, with PII stripped
-    pub_list = client.get("/api/incidents").json()
-    item = next(x for x in pub_list if x["id"] == inc_id)
-    assert item["abha_id"] is None
-    assert item["medical_summary"] is None
-    assert item["pre_op_red_flags"] == []
+    # Unauthenticated callers CANNOT list fleet, list all incidents, read incident without token, or cancel without token
+    assert client.get("/api/incidents").status_code == 401
+    assert client.get("/api/ambulances").status_code == 401
+    assert client.get(f"/api/incidents/{inc_id}").status_code == 401
+    assert client.get(f"/api/incidents/{inc_id}?tracking_token=trk-wrong").status_code == 401
+    assert client.post(f"/api/incidents/{inc_id}/cancel").status_code == 401
+    assert client.get("/api/incidents/track/trk-does-not-exist").status_code == 404
+
+    # Public capability token returns ONLY this 1 incident (PII redacted), its 1 ambulance, and its 1 hospital
+    track_res = client.get(f"/api/incidents/track/{tracking_token}")
+    assert track_res.status_code == 200, track_res.text
+    track_body = track_res.json()
+    assert track_body["incident"]["id"] == inc_id
+    assert track_body["incident"]["abha_id"] is None
+    assert track_body["incident"]["medical_summary"] is None
+    assert track_body["incident"]["pre_op_red_flags"] == []
+    assert track_body["incident"]["contact_alerts_sent"] == []
+    assert track_body["assigned_ambulance"] is not None
+    assert track_body["assigned_ambulance"]["id"] == inc["assigned_ambulance_id"]
+    assert track_body["destination_hospital"] is not None
+    assert track_body["destination_hospital"]["id"] == inc["matched_hospital_id"]
+
+    # Owner detail with valid tracking_token also works and stays PII-redacted
+    detail_pub = client.get(f"/api/incidents/{inc_id}?tracking_token={tracking_token}")
+    assert detail_pub.status_code == 200
+    assert detail_pub.json()["abha_id"] is None
 
     # Authenticated Hospital ER receives full clinical MIST fields
     er_headers = _login(client, "er.aiims@prana108.in", "Prana108!Aiims")
@@ -173,3 +196,10 @@ def test_public_incident_tracking_redacts_pii(client: TestClient):
     assert er_item["abha_id"] == "91-1111-2222-3333"
     assert er_item["medical_summary"] == "Confidential patient history"
     assert er_item["pre_op_red_flags"] == ["ON_BLOOD_THINNERS"]
+
+    # Owner can cancel ONLY with their matching tracking_token
+    cancel_bad = client.post(f"/api/incidents/{inc_id}/cancel?tracking_token=trk-wrong")
+    assert cancel_bad.status_code == 401
+    cancel_ok = client.post(f"/api/incidents/{inc_id}/cancel?tracking_token={tracking_token}")
+    assert cancel_ok.status_code == 200
+    assert cancel_ok.json()["status"] == "CANCELLED"
