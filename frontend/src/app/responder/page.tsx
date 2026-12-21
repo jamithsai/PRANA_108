@@ -99,6 +99,8 @@ export default function ResponderPage() {
   const [vehicleType, setVehicleType] = useState<VehicleType>("TWO_WHEELER");
   const [triageGuidance, setTriageGuidance] =
     useState<TriageGuidanceOut | null>(null);
+  const [triageSentPopup, setTriageSentPopup] =
+    useState<TriageGuidanceOut | null>(null);
   const [speaking, setSpeaking] = useState(false);
 
   // Medical ID & Contacts + Auto QR Pop-up + Ride Safety Check Timer (v3)
@@ -517,6 +519,15 @@ export default function ResponderPage() {
     }
   };
 
+  useEffect(() => {
+    if (!triageSentPopup) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setTriageSentPopup(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [triageSentPopup]);
+
   const handleSubmitTriage = async () => {
     if (!incident) return;
     setBusyAction("triage");
@@ -530,6 +541,7 @@ export default function ResponderPage() {
         lang,
       });
       setTriageGuidance(guidance);
+      setTriageSentPopup(guidance);
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : "Failed to sync triage with 108 ER."
@@ -832,16 +844,24 @@ export default function ResponderPage() {
           </div>
         </section>
 
-        {/* Highway Ride Safety Check Timer — 3-Stage Family-First Escalation */}
-        <section className="rounded-3xl border border-[#1B2321]/14 bg-[#F2F0EA]/96 p-5 shadow-[0_18px_36px_-22px_rgba(27,35,33,0.25)] space-y-4">
+        {/* PRANA-108 Auto Check-In — 3-Stage Family-First Escalation */}
+        <section
+          id="auto-check-in"
+          className="scroll-mt-24 rounded-3xl border border-[#1B2321]/14 bg-[#F2F0EA]/96 p-5 shadow-[0_18px_36px_-22px_rgba(27,35,33,0.25)] space-y-4"
+        >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="max-w-2xl space-y-1">
-              <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#3B6E82]">
-                <Timer className="h-4 w-4" weight="bold" />
-                <span>HIGHWAY RIDE SAFETY CHECK · 3-STAGE ESCALATION</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[#1B2321] px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#F2F0EA]">
+                  By PRANA-108
+                </span>
+                <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#3B6E82]">
+                  <Timer className="h-4 w-4" weight="bold" />
+                  <span>AUTO CHECK-IN · HIGHWAY RIDE SAFETY · 3-STAGE ESCALATION</span>
+                </div>
               </div>
               <h2 className="text-base font-extrabold text-[#1B2321]">
-                Auto-SOS if You Don&apos;t Check In Safely
+                PRANA-108 Auto Check-In &amp; Auto-SOS
               </h2>
               <p className="text-xs leading-relaxed text-[#4A5854]">
                 Initial check-in, if not done, sends an{" "}
@@ -1757,6 +1777,110 @@ export default function ResponderPage() {
         onClose={() => setQrModalOpen(false)}
         onBystanderUpdate={handleBystanderQrUpdate}
       />
+
+      {/* Triage Sent Confirmation Pop-up */}
+      {triageSentPopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="triage-sent-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B2321]/55 backdrop-blur-[3px] p-4"
+          onClick={() => setTriageSentPopup(null)}
+        >
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, scale: 0.94, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl border border-[#447A68]/40 bg-[#F2F0EA] p-6 shadow-[0_28px_60px_-20px_rgba(27,35,33,0.45)] space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#447A68] text-[#F2F0EA]">
+                  <CheckCircle className="h-7 w-7" weight="fill" />
+                </div>
+                <div>
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#447A68]">
+                    Synced Live · PRANA-108
+                  </div>
+                  <h3
+                    id="triage-sent-title"
+                    className="text-lg font-extrabold text-[#1B2321]"
+                  >
+                    Triage Update Sent!
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close popup"
+                onClick={() => setTriageSentPopup(null)}
+                className="rounded-full p-1.5 text-[#4A5854] hover:bg-[#1B2321]/10 cursor-pointer"
+              >
+                <XCircle className="h-5 w-5" weight="bold" />
+              </button>
+            </div>
+
+            <p className="text-sm text-[#4A5854] leading-relaxed">
+              Your updated victim triage has been sent to the{" "}
+              <strong className="text-[#1B2321]">108 ambulance crew</strong> and{" "}
+              <strong className="text-[#1B2321]">
+                {incident?.matched_hospital_name || "assigned Trauma ER"}
+              </strong>
+              .
+            </p>
+
+            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[#1B2321]/10 bg-[#D5DDD9]/65 p-3.5 text-xs">
+              <div>
+                <div className="font-mono text-[10px] uppercase text-[#4A5854]">
+                  Severity
+                </div>
+                <div className="mt-0.5 font-mono font-extrabold text-[#C96452]">
+                  {triageSentPopup.computed_severity}
+                </div>
+              </div>
+              <div>
+                <div className="font-mono text-[10px] uppercase text-[#4A5854]">
+                  Response (AVPU)
+                </div>
+                <div className="mt-0.5 font-bold text-[#1B2321]">
+                  {avpu} · {t.avpuLabels[avpu].short}
+                </div>
+              </div>
+              <div>
+                <div className="font-mono text-[10px] uppercase text-[#4A5854]">
+                  Breathing / Airway
+                </div>
+                <div className="mt-0.5 font-bold text-[#1B2321]">
+                  {airwayOk ? "Clear / Breathing" : "Blocked / Urgent"}
+                </div>
+              </div>
+              <div>
+                <div className="font-mono text-[10px] uppercase text-[#4A5854]">
+                  Heavy Bleeding
+                </div>
+                <div className="mt-0.5 font-bold text-[#1B2321]">
+                  {heavyBleeding ? "Yes — Control Active" : "No"}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="font-mono text-[10px] text-[#4A5854]">
+                Ref: {triageSentPopup.incident_id} · Helmet:{" "}
+                {helmetOn ? "ON (Do Not Remove)" : "OFF"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setTriageSentPopup(null)}
+                className="rounded-full bg-[#1B2321] hover:bg-[#2F3B38] px-5 py-2 text-xs font-bold text-[#F2F0EA] cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 }

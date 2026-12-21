@@ -14,17 +14,21 @@ import {
   ShieldCheck,
   ShieldWarning,
   Stack,
+  Timer,
   WifiSlash,
 } from "@phosphor-icons/react";
 import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
 import { CartographyNav } from "@/components/ui/CartographyNav";
 import { Tilt3DCard } from "@/components/ui/Tilt3DCard";
+import { useAuth } from "@/lib/auth";
 import { pranaApi } from "@/lib/api";
 import { usePranaWebSocket } from "@/lib/ws";
 import type { HealthOut, HospitalOut, IncidentOut } from "@/lib/types";
 
 export default function HomePage() {
   const prefersReduced = useReducedMotion();
+  const { hasRole } = useAuth();
+  const isStaff = hasRole("ambulance_108", "hospital_er", "admin");
   const stackRef = useRef<HTMLDivElement | null>(null);
   const rxRef = useRef<gsap.QuickToFunc | null>(null);
   const ryRef = useRef<gsap.QuickToFunc | null>(null);
@@ -38,14 +42,14 @@ export default function HomePage() {
 
   const loadOverview = useCallback(async () => {
     try {
-      const [h, inc, hosp] = await Promise.all([
+      const [h, hosp, inc] = await Promise.all([
         pranaApi.getHealth(),
-        pranaApi.listIncidents(false),
         pranaApi.listHospitals(),
+        isStaff ? pranaApi.listIncidents(false) : Promise.resolve([]),
       ]);
       setHealth(h);
-      setIncidents(inc);
       setHospitals(hosp);
+      setIncidents(inc);
       setApiError(null);
     } catch (err) {
       setApiError(
@@ -54,21 +58,21 @@ export default function HomePage() {
           : "Backend standby — start FastAPI on :8000 for live telemetry"
       );
     }
-  }, []);
+  }, [isStaff]);
 
   useEffect(() => {
     let cancelled = false;
     const init = async () => {
       try {
-        const [h, inc, hosp] = await Promise.all([
+        const [h, hosp, inc] = await Promise.all([
           pranaApi.getHealth(),
-          pranaApi.listIncidents(false),
           pranaApi.listHospitals(),
+          isStaff ? pranaApi.listIncidents(false) : Promise.resolve([]),
         ]);
         if (cancelled) return;
         setHealth(h);
-        setIncidents(inc);
         setHospitals(hosp);
+        setIncidents(inc);
         setApiError(null);
       } catch (err) {
         if (cancelled) return;
@@ -83,7 +87,7 @@ export default function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isStaff]);
 
   useEffect(() => {
     if (prefersReduced || !stackRef.current) return;
@@ -235,7 +239,9 @@ export default function HomePage() {
                   Traps Avoided
                 </div>
                 <div className="mt-1 font-mono text-base font-bold tabular-nums text-[#C96452]">
-                  {referralTrapsAvoided} / {activeIncidents.length}
+                  {isStaff
+                    ? `${referralTrapsAvoided} / ${activeIncidents.length}`
+                    : "PRIVATE"}
                 </div>
               </div>
             </div>
@@ -492,6 +498,84 @@ export default function HomePage() {
               </Link>
             );
           })}
+        </section>
+
+        {/* Featured Innovation: PRANA-108 Auto Check-In */}
+        <section
+          aria-label="PRANA-108 Auto Check-In"
+          className="rounded-3xl border border-[#3B6E82]/28 bg-[#F2F0EA]/96 p-6 sm:p-7 shadow-[0_20px_44px_-24px_rgba(27,35,33,0.28)] space-y-5"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1.5 max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[#1B2321] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F2F0EA]">
+                  By PRANA-108
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#3B6E82]">
+                  <Timer className="h-3.5 w-3.5" weight="bold" />
+                  <span>Auto Check-In · 3-Stage Highway Safety Escalation</span>
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1B2321]">
+                Auto Check-In: Family-First Safety Net Before Dispatching 108
+              </h2>
+              <p className="text-sm leading-relaxed text-[#4A5854]">
+                Set a highway ride check-in timer. A missed initial check-in alerts{" "}
+                <strong className="text-[#1B2321]">
+                  only your family / emergency contacts
+                </strong>{" "}
+                with your GPS. Two follow-up reminders (+30 min, then +30 min)
+                re-share your location — and a{" "}
+                <strong className="text-[#C96452]">
+                  108 ambulance or highway response team
+                </strong>{" "}
+                is dispatched only if both go unanswered and your GPS stays in the
+                same spot.
+              </p>
+            </div>
+
+            <Link
+              href="/responder#auto-check-in"
+              className="group inline-flex items-center gap-2.5 rounded-full bg-[#3B6E82] hover:bg-[#315D6E] pl-4 pr-2 py-2 text-xs font-bold text-[#F2F0EA] shadow-sm transition-colors shrink-0"
+            >
+              <span>Try Auto Check-In</span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F2F0EA]/18 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                <ArrowUpRight className="h-3.5 w-3.5" weight="bold" />
+              </span>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {[
+              {
+                stage: "1. Initial Miss",
+                detail: "Family SOS + last GPS only (no 108 dispatched yet)",
+                tone: "border-[#1B2321]/12 bg-[#D5DDD9]/60",
+              },
+              {
+                stage: "2. Reminder #1 (+30 min)",
+                detail: "Re-sends live GPS to family & checks if you moved",
+                tone: "border-[#B8843E]/30 bg-[#B8843E]/10",
+              },
+              {
+                stage: "3. Reminder #2 (+30 min)",
+                detail: "Same stationary GPS? Dispatch 108 + Highway Team",
+                tone: "border-[#C96452]/35 bg-[#C96452]/10",
+              },
+            ].map((item) => (
+              <div
+                key={item.stage}
+                className={`rounded-2xl border px-4 py-3 ${item.tone}`}
+              >
+                <div className="font-mono text-[11px] font-extrabold text-[#1B2321]">
+                  {item.stage}
+                </div>
+                <p className="mt-1 text-xs leading-snug text-[#4A5854]">
+                  {item.detail}
+                </p>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* Corridor Pillar Strip */}
