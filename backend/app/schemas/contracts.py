@@ -59,6 +59,7 @@ class LanguageCode(str, Enum):
     EN = "en"
     HI = "hi"
     OR = "or"
+    TE = "te"
 
 
 class BloodGroup(str, Enum):
@@ -344,9 +345,11 @@ class CrashAssessmentResponse(BaseModel):
 
 
 class HospitalOut(BaseModel):
-    """Trauma center or peripheral PHC/CHC on the NH-16 corridor."""
+    """Trauma center or peripheral PHC/CHC on a supported highway corridor."""
 
     model_config = ConfigDict(from_attributes=True)
+
+    corridor: str = "odisha-nh16"
 
     id: str
     name: str
@@ -407,6 +410,8 @@ class AmbulanceOut(BaseModel):
     """108 Emergency Ambulance state and route."""
 
     model_config = ConfigDict(from_attributes=True)
+
+    corridor: str = "odisha-nh16"
 
     id: str
     callsign: str
@@ -540,6 +545,7 @@ class IncidentCreate(BaseModel):
 class IncidentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    corridor: str = "odisha-nh16"
     id: str
     lat: float
     lng: float

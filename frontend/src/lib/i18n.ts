@@ -203,6 +203,58 @@ export const RESPONDER_I18N: Record<LanguageCode, ResponderStrings> = {
     checksumLabel: "CRC-16 ଚେକସମ୍",
     speechLang: "or-IN",
   },
+  te: {
+    badge: "ప్రాణ-108 ఫీల్డ్ PWA",
+    title: "బాటసారుల అత్యవసర సహాయ మార్గదర్శి",
+    subtitle: "ప్రశాంతంగా ఉండండి. మీకు చట్టపరమైన రక్షణ ఉంది. కింది దశలను పాటించండి.",
+    corridorTag: "NH-65 / NH-44 / ORR హైదరాబాద్",
+    sensorTitle: "1. ప్రమాద సెన్సార్ & డెమో ట్రిగ్గర్",
+    liveSensorsBtn: "లైవ్ ఫోన్ IMU + మైక్ ఆన్ చేయండి",
+    liveSensorsActive: "లైవ్ సెన్సార్లు సిద్ధంగా ఉన్నాయి",
+    simCrashBtn: "హైవే ప్రమాదాన్ని సిమ్యులేట్ చేయండి (8.4G)",
+    simPotholeBtn: "లోతైన గుంత టెస్ట్ (ఫిల్టర్ పరీక్ష)",
+    simDeadZoneBtn: "గ్రామీణ నో-నెట్‌వర్క్ డెమో",
+    deadZoneToggle: "గ్రామీణ 2G / ఆఫ్‌లైన్ మోడ్",
+    deadZoneSub: "ఇంటర్నెట్ లేదా? <160-బైట్ SMS/QR SOS ప్యాకెట్ తయారు చేస్తుంది",
+    cancelWindowTitle: "ప్రమాదం గుర్తించబడింది — 108 లాక్ అవ్వడానికి",
+    cancelBtn: "తప్పుడు అలారం — SOS రద్దు చేయండి",
+    dispatchLockedTitle: "108 అంబులెన్స్ డిస్పాచ్ చురుకుగా ఉంది",
+    potholeRejectedTitle: "గుంత తిరస్కరించబడింది — ఇది ప్రమాదం కాదు",
+    potholeRejectedSub:
+      "నిలువు ఝట్కా ఫిల్టర్ చేయబడింది. తప్పుడు అలారం పంపబడలేదు.",
+    legalHeadline: "మీకు రక్షణ ఉంది: సెక్షన్ 134A గుడ్ సమారిటన్ & రాహ్-వీర్",
+    legalLawRef: "మోటార్ వాహనాల చట్టం సెక్షన్ 134A • రాహ్-వీర్ ₹25,000",
+    legalBody:
+      "పోలీసు వేధింపులు లేదా ఆసుపత్రి బిల్లు బాధ్యత లేదు. మీరు పేరు చెప్పాల్సిన అవసరం లేదు.",
+    pmRahatTitle: "PM-RAHAT నగదు రహిత గోల్డెన్-అవర్ కవర్",
+    pmRahatBody:
+      "ఎంప్యానెల్ ట్రామా ఆసుపత్రులలో ₹1,50,000 వరకు నగదు రహిత చికిత్స.",
+    triageTitle: "2. 15-సెకన్ల DR-ABC / AVPU పరీక్ష",
+    triageSubtitle: "వాయిస్ సూచనల కోసం కింది 4 సులభమైన ప్రశ్నలకు సమాధానం ఇవ్వండి.",
+    qAvpu: "బాధితుడు స్పృహలో ఉన్నారా?",
+    avpuLabels: {
+      A: { short: "A — స్పృహలో ఉన్నారు", desc: "కళ్ళు తెరిచి మాట్లాడుతున్నారు" },
+      V: { short: "V — పిలిస్తే స్పందన", desc: "పిలిచినప్పుడు కదులుతారు" },
+      P: { short: "P — నొప్పికి స్పందన", desc: "తాకితే మాత్రమే కదులుతారు" },
+      U: { short: "U — అపస్మారక స్థితి", desc: "ఎలాంటి స్పందన లేదు" },
+    },
+    qAirway: "బాధితుడు సాధారణంగా శ్వాస తీసుకుంటున్నారా?",
+    qBleeding: "అధిక రక్తస్రావం ఉందా?",
+    qHelmet: "హెల్మెట్ ఉందా లేదా మెడ/వెన్నెముక గాయం అనుమానమా?",
+    yes: "అవును",
+    no: "కాదు",
+    submitTriageBtn: "లైవ్ ట్రయాజ్ అప్‌డేట్ చేయండి (108 ER)",
+    voiceReadBtn: "సూచనలు బిగ్గరగా చదవండి",
+    voiceStopBtn: "వాయిస్ ఆపండి",
+    offlineCardTitle: "ఆఫ్‌లైన్ <160-బైట్ SMS / QR SOS ప్యాకెట్",
+    offlineCardSub: "నెట్‌వర్క్ లేని ప్రాంతాలకు CRC-16 చెక్‌సమ్‌తో SOS డేటా.",
+    copySmsBtn: "SMS కోడ్ కాపీ చేయండి",
+    copiedLabel: "కాపీ అయింది!",
+    decodeTestBtn: "108 గేట్‌వే డీకోడ్ పరీక్ష",
+    bytesLabel: "ప్యాకెట్ పరిమాణం",
+    checksumLabel: "CRC-16 చెక్‌సమ్",
+    speechLang: "te-IN",
+  },
 };
 
 export function buildLocalFallbackGuidance(params: {
@@ -315,6 +367,59 @@ export function buildLocalFallbackGuidance(params: {
         "ଆହତଙ୍କ ସହ କଥା ହୁଅନ୍ତୁ ଏବଂ ଶରୀର ଉଷୁମ ରଖନ୍ତୁ । 108 ଆମ୍ବୁଲାନ୍ସ ଆସୁଛି ।",
       critical_warning: null,
       voice_text: "108 ଆମ୍ବୁଲାନ୍ସ ଆସୁଛି, ଆହତଙ୍କ ପାଖରେ ରୁହନ୍ତୁ ।",
+    });
+    return {
+      steps,
+      summaryVoice: steps.map((s) => s.voice_text).join(" "),
+    };
+  }
+
+  if (lang === "te") {
+    steps.push({
+      order: order++,
+      title: "1. ప్రమాద స్థలాన్ని సురక్షితం చేయండి (Danger)",
+      instruction:
+        "హాజర్డ్ లైట్లు ఆన్ చేయండి. మంటలు లేదా ట్రాఫిక్ ప్రమాదం లేకపోతే బాధితుడిని కదపకండి.",
+      critical_warning: null,
+      voice_text: "ముందుగా హాజర్డ్ లైట్లు ఆన్ చేసి స్థలాన్ని సురక్షితం చేయండి.",
+    });
+    if (helmetOn) {
+      steps.push({
+        order: order++,
+        title: "2. హెల్మెట్ తీయవద్దు (Spinal Lock)",
+        instruction:
+          "తల, మెడను రెండు చేతులతో స్థిరంగా పట్టుకోండి. శ్వాస ఆగిపోకపోతే హెల్మెట్ తీయకండి.",
+        critical_warning: "హెల్మెట్ లాగితే మెడ వెన్నెముకకు తీవ్ర గాయం కావచ్చు.",
+        voice_text: "హెల్మెట్ తీయకండి. తల, మెడను స్థిరంగా పట్టుకోండి.",
+      });
+    }
+    if (!airwayOk || avpu === "U") {
+      steps.push({
+        order: order++,
+        title: `${order - 1}. శ్వాస మార్గాన్ని తెరవండి (Airway)`,
+        instruction:
+          "మెడ తిప్పకుండా దవడను మెల్లగా పైకి ఎత్తండి. నోటిలో అడ్డంకి ఉంటే శుభ్రం చేయండి.",
+        critical_warning: "బాధితుడికి నీరు లేదా ఏ ద్రవం ఇవ్వకండి.",
+        voice_text: "నీరు అస్సలు ఇవ్వకండి. శ్వాసను గమనించండి.",
+      });
+    }
+    if (heavyBleeding) {
+      steps.push({
+        order: order++,
+        title: `${order - 1}. రక్తస్రావాన్ని ఆపండి (Direct Pressure)`,
+        instruction:
+          "శుభ్రమైన గుడ్డతో గాయంపై గట్టిగా నొక్కి పట్టుకోండి. మొదటి గుడ్డను తీయకండి.",
+        critical_warning: "గాయంలో ఉన్న వస్తువును బయటకు లాగకండి.",
+        voice_text: "శుభ్రమైన గుడ్డతో గాయంపై గట్టిగా నొక్కి పట్టుకోండి.",
+      });
+    }
+    steps.push({
+      order: order++,
+      title: `${order - 1}. 108 అంబులెన్స్ వచ్చే వరకు ఉండండి`,
+      instruction:
+        "బాధితుడిని వెచ్చగా ఉంచి నెమ్మదిగా మాట్లాడండి. 108 అంబులెన్స్ ట్రామా ఆసుపత్రికి వెళ్తోంది.",
+      critical_warning: null,
+      voice_text: "108 అంబులెన్స్ దారిలో ఉంది. బాధితుడి వద్దే ఉండండి.",
     });
     return {
       steps,

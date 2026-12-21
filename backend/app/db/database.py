@@ -89,21 +89,26 @@ _V3_INCIDENT_MIGRATIONS = [
     ("abha_id", "VARCHAR(32)"),
     ("medical_summary", "TEXT"),
     ("contact_alerts_json", "TEXT NOT NULL DEFAULT '[]'"),
+    ("corridor", "VARCHAR(32) NOT NULL DEFAULT 'odisha-nh16'"),
 ]
 
 
+def _ensure_column(sync_conn, table: str, col_name: str, col_ddl: str) -> None:
+    rows = sync_conn.execute(text(f"PRAGMA table_info({table})")).fetchall()
+    existing_cols = {row[1] for row in rows}
+    if existing_cols and col_name not in existing_cols:
+        logger.info("Migrating SQLite %s table: adding column %s", table, col_name)
+        sync_conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_ddl}"))
+
+
 def _sync_sqlite_columns(sync_conn) -> None:
-    """Safely add any missing v3 columns on pre-existing SQLite tables."""
+    """Safely add any missing v3/v4 columns on pre-existing SQLite tables."""
     if sync_conn.dialect.name != "sqlite":
         return
-    rows = sync_conn.execute(text("PRAGMA table_info(incidents)")).fetchall()
-    existing_cols = {row[1] for row in rows}
-    if not existing_cols:
-        return
     for col_name, col_ddl in _V3_INCIDENT_MIGRATIONS:
-        if col_name not in existing_cols:
-            logger.info("Migrating SQLite incidents table: adding column %s", col_name)
-            sync_conn.execute(text(f"ALTER TABLE incidents ADD COLUMN {col_name} {col_ddl}"))
+        _ensure_column(sync_conn, "incidents", col_name, col_ddl)
+    _ensure_column(sync_conn, "hospitals", "corridor", "VARCHAR(32) NOT NULL DEFAULT 'odisha-nh16'")
+    _ensure_column(sync_conn, "ambulances", "corridor", "VARCHAR(32) NOT NULL DEFAULT 'odisha-nh16'")
 
 
 def init_db(target_engine: Optional[Engine] = None) -> None:

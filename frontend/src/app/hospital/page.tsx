@@ -23,6 +23,7 @@ import { RoleGate } from "@/components/auth/RoleGate";
 import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
 import { CartographyNav } from "@/components/ui/CartographyNav";
 import { useAuth } from "@/lib/auth";
+import { useCorridor } from "@/lib/corridor";
 import { pranaApi } from "@/lib/api";
 import {
   formatIncidentStatus,
@@ -110,14 +111,20 @@ function LiveEtaClock({ etaMinutes }: { etaMinutes: number | null }) {
 
 export default function HospitalPage() {
   const { user } = useAuth();
+  const { corridor, setCorridor } = useCorridor();
   const [hospitals, setHospitals] = useState<HospitalOut[]>([]);
   const [selectedHospitalId, setSelectedHospitalId] = useState<string>("");
 
   useEffect(() => {
     if (user?.role === "hospital_er" && user.hospital_id) {
       setSelectedHospitalId(user.hospital_id);
+      if (user.hospital_id.endsWith("-hyd")) {
+        setCorridor("hyderabad-nh65");
+      } else {
+        setCorridor("odisha-nh16");
+      }
     }
-  }, [user]);
+  }, [user, setCorridor]);
   const [incidents, setIncidents] = useState<IncidentOut[]>([]);
   const [inboundDetails, setInboundDetails] = useState<
     Record<string, IncidentDetailOut>
@@ -135,8 +142,8 @@ export default function HospitalPage() {
   const loadData = useCallback(async () => {
     try {
       const [hospList, incList] = await Promise.all([
-        pranaApi.listHospitals(),
-        pranaApi.listIncidents(false),
+        pranaApi.listHospitals(corridor),
+        pranaApi.listIncidents(false, corridor),
       ]);
       const activeList = incList.filter((i) => i.status !== "CANCELLED");
       setHospitals(hospList);
@@ -174,15 +181,15 @@ export default function HospitalPage() {
           : "Cannot reach FastAPI backend on :8000"
       );
     }
-  }, []);
+  }, [corridor]);
 
   useEffect(() => {
     let cancelled = false;
     const init = async () => {
       try {
         const [hospList, incList] = await Promise.all([
-          pranaApi.listHospitals(),
-          pranaApi.listIncidents(false),
+          pranaApi.listHospitals(corridor),
+          pranaApi.listIncidents(false, corridor),
         ]);
         if (cancelled) return;
         const activeList = incList.filter((i) => i.status !== "CANCELLED");
@@ -228,7 +235,7 @@ export default function HospitalPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [corridor]);
 
   const { status: wsStatus } = usePranaWebSocket(
     useCallback(() => {

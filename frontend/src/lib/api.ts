@@ -138,10 +138,13 @@ export const pranaApi = {
       body: JSON.stringify(payload),
     }),
 
-  listIncidents: (includeCancelled = false) =>
-    request<IncidentOut[]>(
-      `/api/incidents?include_cancelled=${includeCancelled ? "true" : "false"}`
-    ),
+  listIncidents: (includeCancelled = false, corridor?: string) => {
+    const qs = new URLSearchParams({
+      include_cancelled: includeCancelled ? "true" : "false",
+    });
+    if (corridor) qs.set("corridor", corridor);
+    return request<IncidentOut[]>(`/api/incidents?${qs.toString()}`);
+  },
 
   createIncident: (payload: IncidentCreate) =>
     request<IncidentOut>("/api/incidents", {
@@ -178,7 +181,12 @@ export const pranaApi = {
       `/api/incidents/${encodeURIComponent(incidentId)}/triage?lang=${lang}`
     ),
 
-  listHospitals: () => request<HospitalOut[]>("/api/hospitals"),
+  listHospitals: (corridor?: string) =>
+    request<HospitalOut[]>(
+      corridor
+        ? `/api/hospitals?corridor=${encodeURIComponent(corridor)}`
+        : "/api/hospitals"
+    ),
 
   getHospital: (hospitalId: string) =>
     request<HospitalOut>(`/api/hospitals/${encodeURIComponent(hospitalId)}`),
@@ -195,7 +203,12 @@ export const pranaApi = {
       }
     ),
 
-  listAmbulances: () => request<AmbulanceOut[]>("/api/ambulances"),
+  listAmbulances: (corridor?: string) =>
+    request<AmbulanceOut[]>(
+      corridor
+        ? `/api/ambulances?corridor=${encodeURIComponent(corridor)}`
+        : "/api/ambulances"
+    ),
 
   stepAmbulance: (
     ambulanceId: string,
@@ -224,14 +237,19 @@ export const pranaApi = {
   getEvalBenchmark: (timeoutMs = 10000) =>
     request<EvalBenchmarkOut>("/api/eval", { timeoutMs }),
 
-  resetDemo: () =>
+  resetDemo: (corridor?: string) =>
     request<{
       status: string;
       incidents_cleared: number;
       hospitals_reset: number;
       ambulances_reset: number;
       seeded_incidents: IncidentOut[];
-    }>("/api/incidents/reset-demo", { method: "POST" }),
+    }>(
+      corridor
+        ? `/api/incidents/reset-demo?corridor=${encodeURIComponent(corridor)}`
+        : "/api/incidents/reset-demo",
+      { method: "POST" }
+    ),
 
   saveProfile: (payload: MedicalProfileIn) =>
     request<MedicalProfileOut>("/api/profiles", {

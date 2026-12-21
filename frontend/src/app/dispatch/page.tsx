@@ -19,6 +19,7 @@ import { CorridorMap } from "@/components/CorridorMap";
 import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
 import { CartographyNav } from "@/components/ui/CartographyNav";
 import { useAuth } from "@/lib/auth";
+import { useCorridor } from "@/lib/corridor";
 import { pranaApi } from "@/lib/api";
 import {
   formatIncidentStatus,
@@ -44,6 +45,7 @@ import type {
 export default function DispatchPage() {
   const prefersReduced = useReducedMotion();
   const { hasRole } = useAuth();
+  const { corridor, meta } = useCorridor();
   const isCrew = hasRole("ambulance_108", "admin");
   const [incidents, setIncidents] = useState<IncidentOut[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -60,9 +62,9 @@ export default function DispatchPage() {
   const loadAll = useCallback(async () => {
     try {
       const [incList, hospList, ambList] = await Promise.all([
-        pranaApi.listIncidents(false),
-        pranaApi.listHospitals(),
-        pranaApi.listAmbulances(),
+        pranaApi.listIncidents(false, corridor),
+        pranaApi.listHospitals(corridor),
+        pranaApi.listAmbulances(corridor),
       ]);
       setIncidents(incList);
       setHospitals(hospList);
@@ -80,7 +82,7 @@ export default function DispatchPage() {
           : "Cannot reach FastAPI backend on :8000"
       );
     }
-  }, []);
+  }, [corridor]);
 
   const loadDetail = useCallback(async (id: string | null) => {
     if (!id) {
@@ -100,14 +102,15 @@ export default function DispatchPage() {
     const init = async () => {
       try {
         const [incList, hospList, ambList] = await Promise.all([
-          pranaApi.listIncidents(false),
-          pranaApi.listHospitals(),
-          pranaApi.listAmbulances(),
+          pranaApi.listIncidents(false, corridor),
+          pranaApi.listHospitals(corridor),
+          pranaApi.listAmbulances(corridor),
         ]);
         if (cancelled) return;
         setIncidents(incList);
         setHospitals(hospList);
         setAmbulances(ambList);
+        setDetail(null);
         setErrorMsg(null);
         setSelectedId((prev) => {
           if (prev && incList.some((i) => i.id === prev)) return prev;
@@ -126,7 +129,7 @@ export default function DispatchPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [corridor]);
 
   useEffect(() => {
     let cancelled = false;
@@ -167,9 +170,10 @@ export default function DispatchPage() {
     setBusy("sim-crash");
     setErrorMsg(null);
     try {
-      const res = await pranaApi.ingestTelemetry(
-        buildHighwayCrashTelemetry("en")
-      );
+      const payload = buildHighwayCrashTelemetry(meta.defaultLang);
+      payload.lat = meta.crashPresets.primary.lat;
+      payload.lng = meta.crashPresets.primary.lng;
+      const res = await pranaApi.ingestTelemetry(payload);
       setLastTelemetry(res);
       if (res.incident) {
         setSelectedId(res.incident.id);
@@ -206,7 +210,7 @@ export default function DispatchPage() {
     setBusy("reset");
     setErrorMsg(null);
     try {
-      const res = await pranaApi.resetDemo();
+      const res = await pranaApi.resetDemo(corridor);
       setLastTelemetry(null);
       const firstId = res.seeded_incidents?.[0]?.id ?? null;
       await loadAll();

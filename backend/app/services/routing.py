@@ -68,6 +68,31 @@ NH16_SPINE_WAYPOINTS: list[tuple[float, float]] = [
 ]
 
 
+# Ordered NH-65 / ORR Hyderabad Spine Waypoints (west -> central -> east)
+HYD_NH65_SPINE_WAYPOINTS: list[tuple[float, float]] = [
+    (17.5287, 78.2666),  # Patancheru NH-65
+    (17.4930, 78.3160),  # Chandanagar / Miyapur
+    (17.4436, 78.3662),  # Gachibowli / ORR
+    (17.4156, 78.4126),  # Jubilee Hills
+    (17.4221, 78.4521),  # Punjagutta / NIMS
+    (17.4244, 78.5042),  # Secunderabad / Gandhi
+    (17.3457, 78.5522),  # LB Nagar NH-65
+    (17.3282, 78.6041),  # Hayathnagar NH-65
+    (17.4496, 78.6815),  # Ghatkesar ORR East
+]
+
+
+def detect_corridor(lat: float, lng: float) -> str:
+    """Auto-detect highway corridor from coordinates."""
+    if 16.8 <= lat <= 18.2 and 77.7 <= lng <= 79.2:
+        return "hyderabad-nh65"
+    return "odisha-nh16"
+
+
+def _spine_for(lat: float, lng: float) -> list[tuple[float, float]]:
+    return HYD_NH65_SPINE_WAYPOINTS if detect_corridor(lat, lng) == "hyderabad-nh65" else NH16_SPINE_WAYPOINTS
+
+
 def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     r = 6371.0
     p1, p2 = math.radians(lat1), math.radians(lat2)
@@ -77,10 +102,10 @@ def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     return 2 * r * math.asin(math.sqrt(a))
 
 
-def _nearest_spine_index(lat: float, lng: float) -> int:
+def _nearest_spine_index(lat: float, lng: float, spine: list[tuple[float, float]]) -> int:
     best_i = 0
     best_d = float("inf")
-    for i, (w_lat, w_lng) in enumerate(NH16_SPINE_WAYPOINTS):
+    for i, (w_lat, w_lng) in enumerate(spine):
         d = haversine_km(lat, lng, w_lat, w_lng)
         if d < best_d:
             best_d = d
@@ -96,17 +121,18 @@ def build_offline_corridor_route(
     avg_speed_kmh: float = 48.0,
 ) -> tuple[GeoJSONLineString, float, float]:
     """
-    Build a realistic NH-16 corridor GeoJSON LineString between origin and destination,
-    returning (GeoJSONLineString, road_distance_km, eta_minutes).
+    Build a realistic corridor GeoJSON LineString (NH-16 Odisha or NH-65/ORR Hyderabad)
+    between origin and destination, returning (GeoJSONLineString, road_distance_km, eta_minutes).
     """
-    i_start = _nearest_spine_index(orig_lat, orig_lng)
-    i_end = _nearest_spine_index(dest_lat, dest_lng)
+    spine = _spine_for(orig_lat, orig_lng)
+    i_start = _nearest_spine_index(orig_lat, orig_lng, spine)
+    i_end = _nearest_spine_index(dest_lat, dest_lng, spine)
 
     coords: list[list[float]] = [[round(orig_lng, 6), round(orig_lat, 6)]]
     if i_start != i_end:
         step = 1 if i_end > i_start else -1
         for idx in range(i_start, i_end + step, step):
-            w_lat, w_lng = NH16_SPINE_WAYPOINTS[idx]
+            w_lat, w_lng = spine[idx]
             pt = [round(w_lng, 6), round(w_lat, 6)]
             if pt != coords[-1]:
                 coords.append(pt)
@@ -327,7 +353,10 @@ def rank_hospitals_for_incident(
     Evaluate all hospitals in DB and return:
       (sorted_candidates_by_suitability, recommended_candidate, nearest_candidate)
     """
-    hospitals: Sequence[Hospital] = db.query(Hospital).all()
+    corridor = detect_corridor(lat, lng)
+    hospitals: Sequence[Hospital] = db.query(Hospital).filter(Hospital.corridor == corridor).all()
+    if not hospitals:
+        hospitals = db.query(Hospital).all()
     if not hospitals:
         raise ValueError("No hospitals seeded in database")
 
@@ -461,7 +490,15 @@ def assign_ambulance_and_route(
             amb = candidate_amb
 
     if amb is None:
-        avail = db.query(Ambulance).filter(Ambulance.status == AmbulanceStatus.AVAILABLE.value).all()
+        inc_corridor = getattr(incident, "corridor", None) or detect_corridor(incident.lat, incident.lng)
+        avail = (
+            db.query(Ambulance)
+            .filter(
+                Ambulance.status == AmbulanceStatus.AVAILABLE.value,
+                Ambulance.corridor == inc_corridor,
+            )
+            .all()
+        )
         if avail:
             avail.sort(
                 key=lambda a: (
@@ -471,7 +508,9 @@ def assign_ambulance_and_route(
             )
             amb = avail[0]
         else:
-            all_ambs = db.query(Ambulance).all()
+            all_ambs = db.query(Ambulance).filter(Ambulance.corridor == inc_corridor).all()
+            if not all_ambs:
+                all_ambs = db.query(Ambulance).all()
             if all_ambs:
                 all_ambs.sort(
                     key=lambda a: (

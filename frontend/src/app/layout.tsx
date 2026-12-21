@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, JetBrains_Mono, Outfit, Syne } from "next/font/google";
 import { AuthProvider } from "@/lib/auth";
+import { CorridorProvider } from "@/lib/corridor";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -56,7 +57,9 @@ export default function RootLayout({
       className={`${outfit.variable} ${syne.variable} ${figtree.variable} ${jetbrains.variable} h-full antialiased`}
     >
       <body className="min-h-[100dvh] bg-[#C9D1CE] text-[#1B2321] flex flex-col">
-        <AuthProvider>{children}</AuthProvider>
+        <CorridorProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </CorridorProvider>
       </body>
     </html>
   );

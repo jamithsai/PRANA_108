@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from app.core.auth import AuthUser, require_roles
@@ -18,8 +18,14 @@ router = APIRouter(prefix="/api/ambulances", tags=["ambulances"])
 
 
 @router.get("", response_model=list[AmbulanceOut])
-def list_ambulances(db: Session = Depends(get_db)) -> list[AmbulanceOut]:
-    rows = db.query(Ambulance).order_by(Ambulance.callsign.asc()).all()
+def list_ambulances(
+    corridor: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+) -> list[AmbulanceOut]:
+    query = db.query(Ambulance)
+    if corridor:
+        query = query.filter(Ambulance.corridor == corridor)
+    rows = query.order_by(Ambulance.callsign.asc()).all()
     return [a.to_schema() for a in rows]
 
 

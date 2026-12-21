@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.auth import AuthUser, require_roles
@@ -28,8 +28,14 @@ def _req_id(request: Request) -> Optional[str]:
 
 
 @router.get("", response_model=list[HospitalOut])
-def list_hospitals(db: Session = Depends(get_db)) -> list[HospitalOut]:
-    rows = db.query(Hospital).order_by(Hospital.trauma_level.desc(), Hospital.name.asc()).all()
+def list_hospitals(
+    corridor: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+) -> list[HospitalOut]:
+    query = db.query(Hospital)
+    if corridor:
+        query = query.filter(Hospital.corridor == corridor)
+    rows = query.order_by(Hospital.trauma_level.desc(), Hospital.name.asc()).all()
     # Order Level 1 -> Level 2 -> Level 3 -> PHC/CHC (0)
     rows_sorted = sorted(rows, key=lambda h: (h.trauma_level if h.trauma_level > 0 else 99, h.name))
     return [h.to_schema() for h in rows_sorted]

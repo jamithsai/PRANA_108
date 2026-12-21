@@ -23,7 +23,9 @@ export type IncidentStatus =
 
 export type AVPUState = "A" | "V" | "P" | "U";
 
-export type LanguageCode = "en" | "hi" | "or";
+export type LanguageCode = "en" | "hi" | "or" | "te";
+
+export type CorridorId = "odisha-nh16" | "hyderabad-nh65";
 
 export type BloodGroup =
   | "O+"
@@ -231,6 +233,7 @@ export interface GeoJSONLineString {
 }
 
 export interface HospitalOut {
+  corridor?: string;
   id: string;
   name: string;
   facility_type: FacilityType;
@@ -271,6 +274,7 @@ export interface HospitalMatchCandidate {
 }
 
 export interface AmbulanceOut {
+  corridor?: string;
   id: string;
   callsign: string;
   vehicle_type: "ALS" | "BLS";
@@ -385,6 +389,7 @@ export interface IncidentCreate {
 }
 
 export interface IncidentOut {
+  corridor?: string;
   id: string;
   lat: number;
   lng: number;

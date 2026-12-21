@@ -253,6 +253,16 @@ function LeafletStage({
   useEffect(() => {
     const map = mapRef.current;
     const L = leafletRef.current;
+    if (!mapReady || !isMapAlive(map) || !L || hospitals.length === 0) return;
+    const bounds = computeFitBounds(L);
+    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13, animate: false });
+    // Re-fit smoothly whenever the active corridor's hospital set changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapReady, hospitals[0]?.corridor, hospitals[0]?.id]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
     const group = overlayLayerRef.current;
     if (!mapReady || !isMapAlive(map) || !L || !group) return;
 

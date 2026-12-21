@@ -82,6 +82,19 @@ def _rah_veer_shield(lang: LanguageCode) -> RahVeerShieldOut:
                 "ଆପଣ ନିଜ ପରିଚୟ ଗୋପନ ରଖି ମଧ୍ୟ ସହାୟତା କରିପାରିବେ।",
             ],
         )
+    if lang == LanguageCode.TE:
+        return RahVeerShieldOut(
+            law_reference="మోటార్ వాహనాల చట్టం సెక్షన్ 134A (Good Samaritan) + MoRTH రాహ్-వీర్ పథకం",
+            scheme_name="PM రాహ్-వీర్ గుడ్ సమారిటన్ రక్షణ",
+            reward_inr=25000,
+            headline="మీకు చట్టపరమైన పూర్తి రక్షణ ఉంది — పోలీసు విచారణ లేదు, ఆసుపత్రి బిల్లు లేదు.",
+            protections=[
+                "సెక్షన్ 134A: ప్రమాద బాధితులకు సాయం చేసే వారికి ఎలాంటి చట్టపరమైన బాధ్యత లేదు.",
+                "ఆసుపత్రి మీ నుండి రిజిస్ట్రేషన్ లేదా ముందస్తు డబ్బులు అడగకూడదు.",
+                "రాహ్-వీర్ పథకం: గోల్డెన్ అవర్‌లో తీవ్ర గాయపడిన వారిని ఆసుపత్రికి చేరిస్తే ₹25,000 బహుమతి.",
+                "మీ పేరు లేదా వివరాలు చెప్పకుండానే సాయం చేయవచ్చు.",
+            ],
+        )
     return RahVeerShieldOut(
         law_reference="Motor Vehicles Act Section 134A (Good Samaritan) + MoRTH Rah-Veer",
         scheme_name="Rah-Veer Good Samaritan Legal Shield",
@@ -123,6 +136,20 @@ def _pm_rahat_eligibility(
         return PMRahatEligibilityOut(
             eligible=True,
             scheme_name="PM-RAHAT ନଗଦ-ବିହୀନ ଟ୍ରମା ସହାୟତା",
+            cashless_cap_inr=150000,
+            golden_hour_window_hours=24,
+            hospital_empanelled=hospital_empanelled,
+            note=note,
+        )
+    if lang == LanguageCode.TE:
+        note = (
+            "PM-RAHAT కింద 108 ద్వారా ఎంప్యానెల్ ఆసుపత్రిలో ₹1,50,000 వరకు నగదు రహిత గోల్డెన్-అవర్ చికిత్స అందుబాటులో ఉంది."
+            if hospital_empanelled
+            else "PM-RAHAT ₹1,50,000 నగదు రహిత అత్యవసర చికిత్సకు అర్హులు; ఎంప్యానెల్ కేంద్రాలతో సమన్వయం చురుకుగా ఉంది."
+        )
+        return PMRahatEligibilityOut(
+            eligible=True,
+            scheme_name="PM-RAHAT నగదు రహిత ట్రామా కవర్",
             cashless_cap_inr=150000,
             golden_hour_window_hours=24,
             hospital_empanelled=hospital_empanelled,
@@ -174,6 +201,16 @@ def _build_localized_steps(
                 voice_text="ପ୍ରଥମେ ହାଜାର୍ଡ ଲାଇଟ୍ ଜଳାନ୍ତୁ ଏବଂ ଟ୍ରାଫିକ୍ ସତର୍କ କରନ୍ତୁ। ଆହତଙ୍କୁ ଅନାବଶ୍ୟକ ଘୁଞ୍ଚାନ୍ତୁ ନାହିଁ।",
             )
         )
+    elif lang == LanguageCode.TE:
+        steps.append(
+            TriageStepOut(
+                order=order,
+                title="1. ప్రమాద స్థలాన్ని సురక్షితం చేయండి (Danger Check)",
+                instruction="మీ వాహనం హాజర్డ్ లైట్లు ఆన్ చేసి 20 మీటర్ల ముందు నుండి ట్రాఫిక్‌ను అప్రమత్తం చేయండి. మంటలు లేనట్లయితే బాధితుడిని అనవసరంగా కదపకండి.",
+                critical_warning="హైవేపై వేగంగా వచ్చే వాహనాల పట్ల జాగ్రత్త వహించండి.",
+                voice_text="ముందుగా హాజర్డ్ లైట్లు ఆన్ చేసి ట్రాఫిక్‌ను అప్రమత్తం చేయండి. బాధితుడిని అనవసరంగా కదపకండి.",
+            )
+        )
     else:
         steps.append(
             TriageStepOut(
@@ -206,6 +243,16 @@ def _build_localized_steps(
                     instruction="ଆହତ ଶ୍ୱାସ ନେଉଥିଲେ ହେଲମେଟ୍ ଆଦୌ କାଢ଼ନ୍ତୁ ନାହିଁ। କେବଳ ଭାଇଜର୍ ଖୋଲନ୍ତୁ ଏବଂ ଦୁଇ ହାତରେ ମୁଣ୍ଡ ଓ ବେକକୁ ସ୍ଥିର ରଖନ୍ତୁ।",
                     critical_warning="ସତର୍କତା: ହେଲମେଟ୍ କାଢ଼ିଲେ ବେକ ଓ ମେରୁଦଣ୍ଡରେ ଗୁରୁତର ଆଘାତ ହୋଇପାରେ।",
                     voice_text="ସତର୍କ! ଆହତ ଶ୍ୱାସ ନେଉଥିଲେ ହେଲମେଟ୍ କାଢ଼ନ୍ତୁ ନାହିଁ, କେବଳ ଭାଇଜର୍ ଖୋଲନ୍ତୁ।",
+                )
+            )
+        elif lang == LanguageCode.TE:
+            steps.append(
+                TriageStepOut(
+                    order=order,
+                    title="2. హెల్మెట్ తీయవద్దు (వెన్నెముక రక్షణ)",
+                    instruction="బాధితుడు శ్వాస తీసుకుంటుంటే హెల్మెట్ అస్సలు తీయకండి. గాలి కోసం వైజర్ మాత్రమే తెరిచి, రెండు చేతులతో తల-మెడను స్థిరంగా పట్టుకోండి.",
+                    critical_warning="హెచ్చరిక: హెల్మెట్ లాగితే మెడ లేదా వెన్నెముకకు తీవ్ర గాయం కావచ్చు.",
+                    voice_text="జాగ్రత్త! శ్వాస తీసుకుంటుంటే హెల్మెట్ తీయకండి, వైజర్ మాత్రమే తెరవండి.",
                 )
             )
         else:
@@ -242,6 +289,16 @@ def _build_localized_steps(
                     voice_text="ମୁହଁ ସଫା କରନ୍ତୁ ଏବଂ ଶ୍ୱାସ ପରୀକ୍ଷା କରନ୍ତୁ। ପାଣି ଆଦୌ ଦିଅନ୍ତୁ ନାହିଁ।",
                 )
             )
+        elif lang == LanguageCode.TE:
+            steps.append(
+                TriageStepOut(
+                    order=order,
+                    title="3. శ్వాస మార్గాన్ని తెరవండి (Airway & Breathing)",
+                    instruction="నోటిలో రక్తం లేదా అడ్డంకి ఉంటే మెడ తిప్పకుండా శుభ్రం చేయండి. దవడను నెమ్మదిగా పైకి ఎత్తి (Jaw-Thrust) 10 సెకన్లు శ్వాస చూడండి.",
+                    critical_warning="బాధితుడికి నీరు లేదా ఏ ఇతర ద్రవం అస్సలు తాగించకండి.",
+                    voice_text="నోరు శుభ్రం చేసి శ్వాస చూడండి. బాధితుడికి నీరు అస్సలు ఇవ్వకండి.",
+                )
+            )
         else:
             steps.append(
                 TriageStepOut(
@@ -271,6 +328,16 @@ def _build_localized_steps(
                     instruction="ଆହତଙ୍କ ସହ ଧୀରେ କଥା ହୁଅନ୍ତୁ ଏବଂ ଶ୍ୱାସକ୍ରିୟା ଲକ୍ଷ୍ୟ କରନ୍ତୁ। ଶ୍ୱାସକଷ୍ଟ ହେଲେ ତୁରନ୍ତ ୧୦୮କୁ ଜଣାନ୍ତୁ।",
                     critical_warning="ଆହତଙ୍କୁ ପାଣି ପିଇବାକୁ ଦିଅନ୍ତୁ ନାହିଁ।",
                     voice_text="ଆହତଙ୍କ ସହ କଥା ହୁଅନ୍ତୁ ଏବଂ ଶ୍ୱାସକ୍ରିୟା ଲକ୍ଷ୍ୟ କରନ୍ତୁ। ପାଣି ଦିଅନ୍ତୁ ନାହିଁ।",
+                )
+            )
+        elif lang == LanguageCode.TE:
+            steps.append(
+                TriageStepOut(
+                    order=order,
+                    title="3. శ్వాస & స్పృహ గమనించండి (AVPU)",
+                    instruction="బాధితుడితో నెమ్మదిగా మాట్లాడుతుండండి మరియు 108 అంబులెన్స్ వచ్చే వరకు శ్వాసను గమనిస్తూ ఉండండి.",
+                    critical_warning="ట్రామా ER పరీక్షకు ముందు నీరు లేదా ఆహారం ఇవ్వకండి.",
+                    voice_text="బాధితుడితో నెమ్మదిగా మాట్లాడుతూ శ్వాసను గమనించండి. నీరు ఇవ్వకండి.",
                 )
             )
         else:
@@ -307,6 +374,16 @@ def _build_localized_steps(
                     voice_text="ସଫା କପଡ଼ା ଦ୍ୱାରା କ୍ଷତ ସ୍ଥାନରେ ସିଧା ଚାପ ଦିଅନ୍ତୁ।",
                 )
             )
+        elif lang == LanguageCode.TE:
+            steps.append(
+                TriageStepOut(
+                    order=order,
+                    title="4. అధిక రక్తస్రావాన్ని ఆపండి (Direct Pressure)",
+                    instruction="శుభ్రమైన గుడ్డతో గాయంపై 5–10 నిమిషాలు గట్టిగా నొక్కి పట్టుకోండి. గుడ్డ తడిసిపోతే తీయకుండా పైన మరో గుడ్డ వేయండి.",
+                    critical_warning="గాయంలో చిక్కుకున్న గాజు లేదా లోహాన్ని బయటకు లాగకండి.",
+                    voice_text="శుభ్రమైన గుడ్డతో గాయంపై గట్టిగా నొక్కి పట్టుకోండి.",
+                )
+            )
         else:
             steps.append(
                 TriageStepOut(
@@ -336,6 +413,16 @@ def _build_localized_steps(
                     instruction="ଆହତଙ୍କୁ ଥଣ୍ଡାରୁ ରକ୍ଷା କରିବା ପାଇଁ ହାଲୁକା କପଡ଼ାରେ ଘୋଡ଼ାନ୍ତୁ ଏବଂ ୧୦୮ ଆମ୍ବୁଲାନ୍ସ ଆସିବା ପର୍ଯ୍ୟନ୍ତ ପାଖରେ ରୁହନ୍ତୁ।",
                     critical_warning=None,
                     voice_text="ଆହତଙ୍କୁ ଘୋଡ଼ାଇ ରଖନ୍ତୁ ଏବଂ ଆମ୍ବୁଲାନ୍ସ ଆସିବା ପର୍ଯ୍ୟନ୍ତ ପାଖରେ ରୁହନ୍ତୁ।",
+                )
+            )
+        elif lang == LanguageCode.TE:
+            steps.append(
+                TriageStepOut(
+                    order=order,
+                    title="4. శరీర వెచ్చదనం కాపాడి 108 వచ్చే వరకు ఉండండి",
+                    instruction="బాధితుడిని చల్లదనం నుండి కాపాడటానికి జాకెట్ లేదా గుడ్డ కప్పి, 108 సిబ్బంది వచ్చే వరకు అక్కడే ఉండండి.",
+                    critical_warning=None,
+                    voice_text="బాధితుడిని వెచ్చగా ఉంచి 108 అంబులెన్స్ వచ్చే వరకు అక్కడే ఉండండి.",
                 )
             )
         else:
@@ -438,14 +525,18 @@ def build_triage_guidance(
 
     victim_note = f" | {victim_count} victims" if victim_count >= 2 else ""
 
+    inc_corridor = getattr(incident, "corridor", "odisha-nh16") or "odisha-nh16"
+    state_code = "TS" if inc_corridor == "hyderabad-nh65" else "OD"
+    hwy_label = "Hyderabad NH-65/ORR" if inc_corridor == "hyderabad-nh65" else "NH-16"
+
     edar_stub = EDARStubOut(
-        edar_ref_id=f"EDAR-OD-{incident.id[-8:].upper()}",
+        edar_ref_id=f"EDAR-{state_code}-{incident.id[-8:].upper()}",
         incident_id=incident.id,
         timestamp_utc=datetime.now(timezone.utc),
         coordinates={"lat": round(incident.lat, 6), "lng": round(incident.lng, 6)},
         mechanism=incident.mechanism,
         severity=computed_sev,
-        mist_m=f"{incident.mechanism.replace('_', ' ').title()} on NH-16 corridor (crash_p={incident.crash_probability:.2f}{victim_note})",
+        mist_m=f"{incident.mechanism.replace('_', ' ').title()} on {hwy_label} corridor (crash_p={incident.crash_probability:.2f}{victim_note})",
         mist_i="; ".join(injuries_parts),
         mist_s=", ".join(mist_s_parts),
         mist_t="; ".join(treatment_parts),

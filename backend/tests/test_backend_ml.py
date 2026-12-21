@@ -178,16 +178,18 @@ def test_health_and_seeded_resources(client: TestClient):
     body = res.json()
     assert body["status"] == "ok"
     assert body["database_ok"] is True
-    assert body["hospitals_seeded"] == 10
-    assert body["ambulances_seeded"] == 4
+    assert body["hospitals_seeded"] == 20
+    assert body["ambulances_seeded"] == 8
 
     hosps = client.get("/api/hospitals").json()
-    assert len(hosps) == 10
+    assert len(hosps) == 20
     assert any(h["id"] == "hosp-aiims-bbsr" and h["trauma_level"] == 1 for h in hosps)
     assert any(h["id"] == "hosp-phc-janla" and h["trauma_level"] == 0 for h in hosps)
+    assert any(h["id"] == "hosp-nims-hyd" and h["trauma_level"] == 1 for h in hosps)
+    assert any(h["id"] == "hosp-phc-hayathnagar" and h["trauma_level"] == 0 for h in hosps)
 
     ambs = client.get("/api/ambulances").json()
-    assert len(ambs) == 4
+    assert len(ambs) == 8
 
 
 def test_pothole_rejected_no_incident_created(client: TestClient):
@@ -504,8 +506,8 @@ def test_reset_demo_clears_and_seeds_varied_incidents(client: TestClient):
         body = reset_res.json()
         assert body["status"] == "reset"
         assert body["incidents_cleared"] >= 1
-        assert body["hospitals_reset"] == 10
-        assert body["ambulances_reset"] == 4
+        assert body["hospitals_reset"] == 20
+        assert body["ambulances_reset"] == 8
         assert len(body["seeded_incidents"]) == 2
 
         inc1, inc2 = body["seeded_incidents"]

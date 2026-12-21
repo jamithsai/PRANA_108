@@ -62,7 +62,31 @@ export const DEMO_ACCOUNTS: Array<{
     email: "admin@prana108.in",
     password: "Prana108!Admin",
     role: "admin",
-    scope: "Full NH-16 access",
+    scope: "Full OD + HYD access",
+  },
+  {
+    label: "TS-108 Hyderabad Crew",
+    badge: "TS-108-HYD-01",
+    email: "dispatch.hyd@prana108.in",
+    password: "Prana108!HydAmb",
+    role: "ambulance_108",
+    scope: "Hyderabad NH-65 / ORR ops",
+  },
+  {
+    label: "NIMS Punjagutta ER",
+    badge: "HYD L1 ER",
+    email: "er.nims@prana108.in",
+    password: "Prana108!Nims",
+    role: "hospital_er",
+    scope: "NIMS readiness & MIST",
+  },
+  {
+    label: "Yashoda Somajiguda ER",
+    badge: "HYD L2 ER",
+    email: "er.yashoda@prana108.in",
+    password: "Prana108!Yashoda",
+    role: "hospital_er",
+    scope: "Yashoda readiness & MIST",
   },
 ];
 

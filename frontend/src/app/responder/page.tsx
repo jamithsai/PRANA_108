@@ -28,6 +28,7 @@ import {
   CrashMedicalQrModal,
   MedicalProfileModal,
 } from "@/components/ResponderMedicalModal";
+import { useCorridor } from "@/lib/corridor";
 import { pranaApi } from "@/lib/api";
 import { formatRedFlag, formatVehicleType } from "@/lib/format";
 import { buildLocalFallbackGuidance, RESPONDER_I18N } from "@/lib/i18n";
@@ -59,6 +60,7 @@ const PROFILE_SKIP_KEY = "prana108_medical_setup_dismissed_v3";
 
 export default function ResponderPage() {
   const prefersReduced = useReducedMotion();
+  const { meta: corridorMeta } = useCorridor();
   const [lang, setLang] = useState<LanguageCode>("en");
   const t = RESPONDER_I18N[lang];
 
@@ -454,6 +456,8 @@ export default function ResponderPage() {
           : buildDeepPotholeTelemetry(lang);
       const req = {
         ...baseReq,
+        lat: corridorMeta.crashPresets.primary.lat,
+        lng: corridorMeta.crashPresets.primary.lng,
         victim_count: victimCount,
         vehicle_type: vehicleType,
         medical_profile: mode === "crash" ? medicalProfile : null,
@@ -767,17 +771,18 @@ export default function ResponderPage() {
               <p className="mt-1 text-sm text-[#1B2321]/78">{t.subtitle}</p>
             </div>
 
-            {/* Oversized EN / HI / OR Switcher */}
+            {/* Oversized EN / HI / OR / TE Switcher */}
             <div
               role="group"
               aria-label="Language switcher"
-              className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#1B2321]/14 bg-[#C9D1CE]/60 p-1 w-full sm:w-auto"
+              className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-2xl border border-[#1B2321]/14 bg-[#C9D1CE]/60 p-1 w-full sm:w-auto"
             >
               {(
                 [
                   { code: "en", label: "EN" },
                   { code: "hi", label: "हिन्दी" },
                   { code: "or", label: "ଓଡ଼ିଆ" },
+                  { code: "te", label: "తెలుగు" },
                 ] as const
               ).map((item) => (
                 <button

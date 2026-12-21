@@ -50,6 +50,7 @@ class Hospital(Base):
     __tablename__ = "hospitals"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    corridor: Mapped[str] = mapped_column(String(32), nullable=False, default="odisha-nh16", index=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     facility_type: Mapped[str] = mapped_column(String(40), nullable=False)
     corridor_zone: Mapped[str] = mapped_column(String(80), nullable=False)
@@ -69,6 +70,7 @@ class Hospital(Base):
 
     def to_schema(self) -> HospitalOut:
         return HospitalOut(
+            corridor=self.corridor or "odisha-nh16",
             id=self.id,
             name=self.name,
             facility_type=FacilityType(self.facility_type),
@@ -133,6 +135,7 @@ class Incident(Base):
     __tablename__ = "incidents"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    corridor: Mapped[str] = mapped_column(String(32), nullable=False, default="odisha-nh16", index=True)
     lat: Mapped[float] = mapped_column(Float, nullable=False)
     lng: Mapped[float] = mapped_column(Float, nullable=False)
     severity: Mapped[str] = mapped_column(String(20), nullable=False, default=Severity.CRITICAL.value)
@@ -199,6 +202,7 @@ class Incident(Base):
             else None
         )
         return IncidentOut(
+            corridor=self.corridor or "odisha-nh16",
             id=self.id,
             lat=self.lat,
             lng=self.lng,
@@ -244,6 +248,7 @@ class Ambulance(Base):
     __tablename__ = "ambulances"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    corridor: Mapped[str] = mapped_column(String(32), nullable=False, default="odisha-nh16", index=True)
     callsign: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     vehicle_type: Mapped[str] = mapped_column(String(16), nullable=False, default="ALS")
     base_station: Mapped[str] = mapped_column(String(120), nullable=False)
@@ -264,6 +269,7 @@ class Ambulance(Base):
             else None
         )
         return AmbulanceOut(
+            corridor=self.corridor or "odisha-nh16",
             id=self.id,
             callsign=self.callsign,
             vehicle_type=self.vehicle_type,  # type: ignore[arg-type]

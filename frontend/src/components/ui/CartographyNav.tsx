@@ -13,6 +13,7 @@ import {
   SignOut,
 } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth";
+import { CORRIDORS, useCorridor, type CorridorId } from "@/lib/corridor";
 import type { WSStatus } from "@/lib/ws";
 
 interface CartographyNavProps {
@@ -32,6 +33,7 @@ export function CartographyNav({
 }: CartographyNavProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const { corridor, meta, setCorridor } = useCorridor();
 
   const canSeeHospital =
     user?.role === "hospital_er" || user?.role === "admin";
@@ -78,7 +80,7 @@ export function CartographyNav({
               PRANA-108
             </div>
             <div className="mt-1 font-mono text-[10px] font-bold tracking-[0.14em] text-[#4A5854]">
-              GOLDEN-HOUR TRAUMA NETWORK · NH-16
+              {meta.subtitle}
             </div>
           </div>
         </Link>
@@ -137,6 +139,28 @@ export function CartographyNav({
               <span className="hidden sm:inline">SIGN IN</span>
             </Link>
           )}
+
+          {/* Dual-Corridor Switcher */}
+          <div
+            role="group"
+            aria-label="Highway corridor"
+            className="hidden md:flex items-center rounded-full border border-[#1B2321]/14 bg-[#E1E6E3] p-0.5 shrink-0"
+          >
+            {(["odisha-nh16", "hyderabad-nh65"] as CorridorId[]).map((cid) => (
+              <button
+                key={cid}
+                type="button"
+                onClick={() => setCorridor(cid)}
+                className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  corridor === cid
+                    ? "bg-[#3B6E82] text-white"
+                    : "text-[#1B2321]/70 hover:text-[#1B2321]"
+                }`}
+              >
+                {CORRIDORS[cid].shortLabel}
+              </button>
+            ))}
+          </div>
 
           <div
             className="flex items-center gap-1.5 rounded-full border border-[#1B2321]/14 bg-[#D5DDD9] px-2.5 py-1 font-mono text-[10px] font-bold shrink-0"

@@ -50,10 +50,10 @@ def temp_db(tmp_path: Path):
 
 def test_seed_database_idempotent_and_realistic(temp_db):
     summary1 = seed_database(temp_db)
-    assert summary1["hospitals_added"] == 10
-    assert summary1["ambulances_added"] == 4
-    assert summary1["total_hospitals"] == 10
-    assert summary1["total_ambulances"] == 4
+    assert summary1["hospitals_added"] == 20
+    assert summary1["ambulances_added"] == 8
+    assert summary1["total_hospitals"] == 20
+    assert summary1["total_ambulances"] == 8
 
     # Idempotent re-run
     summary2 = seed_database(temp_db)
@@ -77,8 +77,10 @@ def test_seed_database_idempotent_and_realistic(temp_db):
     assert not phc_janla.has_neuro
 
     ambulances = temp_db.query(Ambulance).all()
-    assert len(ambulances) == 4
-    assert all(a.to_schema().callsign.startswith("OD-108-") for a in ambulances)
+    assert len(ambulances) == 8
+    assert all(
+        a.to_schema().callsign.startswith(("OD-108-", "TS-108-")) for a in ambulances
+    )
 
 
 def test_incident_orm_to_schema_roundtrip(temp_db):

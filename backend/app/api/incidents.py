@@ -57,7 +57,7 @@ from app.schemas.contracts import (
     WSEventType,
 )
 from app.services.offline_packet import encode_offline_packet
-from app.services.routing import assign_ambulance_and_route, rank_hospitals_for_incident
+from app.services.routing import assign_ambulance_and_route, detect_corridor, rank_hospitals_for_incident
 from app.services.triage import build_triage_guidance
 from app.ws.manager import ws_manager
 
@@ -231,6 +231,7 @@ def create_and_dispatch_incident(
 
     incident = Incident(
         id=inc_id,
+        corridor=detect_corridor(lat, lng),
         lat=lat,
         lng=lng,
         severity=severity.value,
@@ -418,12 +419,15 @@ def _redact_incident_pii(inc_out: IncidentOut) -> IncidentOut:
 @router.get("", response_model=list[IncidentOut])
 def list_incidents(
     include_cancelled: bool = Query(default=False),
+    corridor: Optional[str] = Query(default=None),
     user: Optional[AuthUser] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> list[IncidentOut]:
     query = db.query(Incident)
     if not include_cancelled:
         query = query.filter(Incident.status != IncidentStatus.CANCELLED.value)
+    if corridor:
+        query = query.filter(Incident.corridor == corridor)
     rows = query.order_by(Incident.created_at.desc()).all()
     items = [row.to_schema() for row in rows]
     if user is None:
@@ -769,10 +773,11 @@ async def safety_check_missed(
 async def reset_demo_state(
     request: Request,
     seed_samples: bool = Query(default=True),
+    corridor: str = Query(default="odisha-nh16"),
     _user: AuthUser = Depends(require_roles("ambulance_108", "admin")),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Clear accumulated test incidents, reset hospitals & 108 units, and optionally seed 2 varied NH-16 incidents."""
+    """Clear accumulated test incidents, reset hospitals & 108 units, and optionally seed 2 varied corridor incidents."""
     cleared = db.query(Incident).delete()
     db.commit()
     seed_stats = seed_database(db, force=True)
@@ -786,36 +791,68 @@ async def reset_demo_state(
         )
 
     if seed_samples:
-        sample_specs = [
-            {
-                "lat": 20.2038,
-                "lng": 85.7292,
-                "severity": Severity.CRITICAL,
-                "mechanism": "TWO_WHEELER_COLLISION",
-                "crash_probability": 0.94,
-                "imu_score": 0.92,
-                "audio_score": 0.89,
-                "avpu": AVPUState.P,
-                "airway_ok": True,
-                "heavy_bleeding": True,
-                "helmet_on": True,
-                "peak_g": 8.6,
-            },
-            {
-                "lat": 20.3630,
-                "lng": 85.8750,
-                "severity": Severity.URGENT,
-                "mechanism": "HIGHWAY_HIGH_SPEED",
-                "crash_probability": 0.87,
-                "imu_score": 0.86,
-                "audio_score": 0.81,
-                "avpu": AVPUState.V,
-                "airway_ok": True,
-                "heavy_bleeding": False,
-                "helmet_on": True,
-                "peak_g": 6.4,
-            },
-        ]
+        if corridor == "hyderabad-nh65":
+            sample_specs = [
+                {
+                    "lat": 17.3290,
+                    "lng": 78.6025,
+                    "severity": Severity.CRITICAL,
+                    "mechanism": "TWO_WHEELER_COLLISION",
+                    "crash_probability": 0.94,
+                    "imu_score": 0.92,
+                    "audio_score": 0.89,
+                    "avpu": AVPUState.P,
+                    "airway_ok": True,
+                    "heavy_bleeding": True,
+                    "helmet_on": True,
+                    "peak_g": 8.6,
+                },
+                {
+                    "lat": 17.5260,
+                    "lng": 78.2685,
+                    "severity": Severity.URGENT,
+                    "mechanism": "HIGHWAY_HIGH_SPEED",
+                    "crash_probability": 0.87,
+                    "imu_score": 0.86,
+                    "audio_score": 0.81,
+                    "avpu": AVPUState.V,
+                    "airway_ok": True,
+                    "heavy_bleeding": False,
+                    "helmet_on": True,
+                    "peak_g": 6.4,
+                },
+            ]
+        else:
+            sample_specs = [
+                {
+                    "lat": 20.2038,
+                    "lng": 85.7292,
+                    "severity": Severity.CRITICAL,
+                    "mechanism": "TWO_WHEELER_COLLISION",
+                    "crash_probability": 0.94,
+                    "imu_score": 0.92,
+                    "audio_score": 0.89,
+                    "avpu": AVPUState.P,
+                    "airway_ok": True,
+                    "heavy_bleeding": True,
+                    "helmet_on": True,
+                    "peak_g": 8.6,
+                },
+                {
+                    "lat": 20.3630,
+                    "lng": 85.8750,
+                    "severity": Severity.URGENT,
+                    "mechanism": "HIGHWAY_HIGH_SPEED",
+                    "crash_probability": 0.87,
+                    "imu_score": 0.86,
+                    "audio_score": 0.81,
+                    "avpu": AVPUState.V,
+                    "airway_ok": True,
+                    "heavy_bleeding": False,
+                    "helmet_on": True,
+                    "peak_g": 6.4,
+                },
+            ]
         for spec in sample_specs:
             inc, dispatch_out = create_and_dispatch_incident(
                 db,

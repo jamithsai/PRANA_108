@@ -85,6 +85,18 @@ export function formatTriageSummary(opts: {
 }
 
 export function formatNH16Stretch(lat: number, lng: number): string {
+  // Hyderabad NH-65 / NH-44 / ORR
+  if (lat >= 16.8 && lat <= 18.2 && lng >= 77.7 && lng <= 79.2) {
+    if (lng >= 78.64) return "Ghatkesar ORR East";
+    if (lng >= 78.57) return "Hayathnagar · NH-65 East";
+    if (lng >= 78.52) return "LB Nagar · NH-65";
+    if (lat <= 17.3) return "Shamshabad · NH-44 Airport";
+    if (lng <= 78.31) return "Patancheru · NH-65 West";
+    if (lng <= 78.39) return "Gachibowli · ORR West";
+    if (lng >= 78.47) return "Secunderabad / NH-44";
+    return "Punjagutta / Jubilee Hills";
+  }
+  // Odisha NH-16
   if (lat >= 20.31 || lng >= 85.85) return "Pahala / Phulnakhara Stretch";
   if (lat >= 20.248 && lng >= 85.755) return "Tamando / Khandagiri Stretch";
   if (lat <= 20.165 || lng <= 85.615) return "Tangi Highway Corridor";
