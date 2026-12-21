@@ -26,6 +26,15 @@ from app.ml.crash_imu import IMUCrashClassifier, IMUFeatures, extract_imu_featur
 from app.ml.eval_benchmark import run_honest_benchmark
 
 
+def _admin_headers(client: TestClient) -> dict[str, str]:
+    res = client.post(
+        "/api/auth/login",
+        json={"email": "admin@prana108.in", "password": "Prana108!Admin"},
+    )
+    assert res.status_code == 200, res.text
+    return {"Authorization": f"Bearer {res.json()['access_token']}"}
+
+
 def _make_pcm_wav_bytes(samples: np.ndarray, sample_rate: int = 16000) -> bytes:
     pcm = np.clip(samples * 32767.0, -32767, 32767).astype(np.int16)
     buf = io.BytesIO()
@@ -301,9 +310,11 @@ def test_crash_anti_referral_live_reroute_triage_and_ws(client: TestClient):
             assert ev_t["event"] == "triage.updated"
 
         # 4. Live Hospital Readiness Toggle -> triggers live rerouting!
+        headers = _admin_headers(client)
         patch_res = client.patch(
             f"/api/hospitals/{matched_hosp_id}/readiness",
             json={"has_ct": False, "icu_beds_free": 0},
+            headers=headers,
         )
         assert patch_res.status_code == 200
         p_data = patch_res.json()
@@ -319,7 +330,11 @@ def test_crash_anti_referral_live_reroute_triage_and_ws(client: TestClient):
         assert ev_r["data"]["rerouted"] is True
 
         # 5. Step ambulance along route
-        step_res = client.post(f"/api/ambulances/{amb_id}/step", json={"advance_step_pct": 25.0})
+        step_res = client.post(
+            f"/api/ambulances/{amb_id}/step",
+            json={"advance_step_pct": 25.0},
+            headers=headers,
+        )
         assert step_res.status_code == 200
         assert step_res.json()["progress_pct"] == 25.0
         ev_a = ws.receive_json()
@@ -458,7 +473,10 @@ def test_ambulance_fallback_reassignment_when_all_busy(client: TestClient):
         created_ids.append(inc["id"])
 
     # Re-dispatching the earliest incident (whose ambulance was reassigned) reassigns a unit cleanly
-    disp = client.post(f"/api/incidents/{created_ids[0]}/dispatch")
+    disp = client.post(
+        f"/api/incidents/{created_ids[0]}/dispatch",
+        headers=_admin_headers(client),
+    )
     assert disp.status_code == 200
     d_body = disp.json()
     assert d_body["ambulance"] is not None
@@ -473,10 +491,15 @@ def test_reset_demo_clears_and_seeds_varied_incidents(client: TestClient):
         "/api/incidents",
         json={"lat": 20.2038, "lng": 85.7292, "severity": "CRITICAL", "mechanism": "ROLLOVER"},
     )
-    client.patch("/api/hospitals/hosp-aiims-bbsr/readiness", json={"has_ct": False, "icu_beds_free": 0})
+    headers = _admin_headers(client)
+    client.patch(
+        "/api/hospitals/hosp-aiims-bbsr/readiness",
+        json={"has_ct": False, "icu_beds_free": 0},
+        headers=headers,
+    )
 
     with client.websocket_connect("/ws") as ws:
-        reset_res = client.post("/api/incidents/reset-demo")
+        reset_res = client.post("/api/incidents/reset-demo", headers=headers)
         assert reset_res.status_code == 200
         body = reset_res.json()
         assert body["status"] == "reset"
@@ -501,7 +524,7 @@ def test_reset_demo_clears_and_seeds_varied_incidents(client: TestClient):
         assert first_ev["event"] in ("hospital.capacity_changed", "incident.created", "dispatch.assigned")
 
     # Also verify ?seed_samples=false clears cleanly to zero incidents and 4 AVAILABLE ambulances
-    blank_res = client.post("/api/incidents/reset-demo?seed_samples=false")
+    blank_res = client.post("/api/incidents/reset-demo?seed_samples=false", headers=headers)
     assert blank_res.status_code == 200
     assert blank_res.json()["seeded_incidents"] == []
     assert client.get("/api/incidents").json() == []
@@ -564,7 +587,11 @@ def test_profiles_upsert_and_fetch(client: TestClient):
 
 def test_blood_bank_and_multi_victim_routing_escalation(client: TestClient):
     # Toggle off blood bank on AIIMS to verify blood-bank escalation skips AIIMS even if closest
-    client.patch("/api/hospitals/hosp-aiims-bbsr/readiness", json={"has_blood_bank": False})
+    client.patch(
+        "/api/hospitals/hosp-aiims-bbsr/readiness",
+        json={"has_blood_bank": False},
+        headers=_admin_headers(client),
+    )
 
     res = client.post(
         "/api/incidents",

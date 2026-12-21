@@ -70,6 +70,18 @@ async function request<T>(
     else externalSignal.addEventListener("abort", onExternalAbort, { once: true });
   }
 
+  let authHeader: Record<string, string> = {};
+  if (typeof window !== "undefined") {
+    try {
+      const savedToken = window.localStorage.getItem("prana108_auth_token");
+      if (savedToken) {
+        authHeader = { Authorization: `Bearer ${savedToken}` };
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   let res: Response;
   try {
     res = await fetch(url, {
@@ -77,6 +89,7 @@ async function request<T>(
       signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
+        ...authHeader,
         ...(fetchInit.headers || {}),
       },
       cache: "no-store",

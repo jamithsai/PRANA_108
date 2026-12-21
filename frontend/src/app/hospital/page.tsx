@@ -19,8 +19,10 @@ import {
   Siren,
   WarningOctagon,
 } from "@phosphor-icons/react";
+import { RoleGate } from "@/components/auth/RoleGate";
 import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
 import { CartographyNav } from "@/components/ui/CartographyNav";
+import { useAuth } from "@/lib/auth";
 import { pranaApi } from "@/lib/api";
 import {
   formatIncidentStatus,
@@ -107,8 +109,15 @@ function LiveEtaClock({ etaMinutes }: { etaMinutes: number | null }) {
 }
 
 export default function HospitalPage() {
+  const { user } = useAuth();
   const [hospitals, setHospitals] = useState<HospitalOut[]>([]);
   const [selectedHospitalId, setSelectedHospitalId] = useState<string>("");
+
+  useEffect(() => {
+    if (user?.role === "hospital_er" && user.hospital_id) {
+      setSelectedHospitalId(user.hospital_id);
+    }
+  }, [user]);
   const [incidents, setIncidents] = useState<IncidentOut[]>([]);
   const [inboundDetails, setInboundDetails] = useState<
     Record<string, IncidentDetailOut>
@@ -294,6 +303,11 @@ export default function HospitalPage() {
       <CartographyNav wsStatus={wsStatus} />
 
       <main className="relative z-10 mx-auto w-full max-w-[1520px] flex-1 px-4 py-4 sm:px-6 space-y-6">
+        <RoleGate
+          allowedRoles={["hospital_er", "admin"]}
+          title="Hospital Trauma ER Login Required"
+          description="Live hospital readiness toggles (CT, Blood Bank, OT, ICU) and incoming patient MIST trauma pre-alerts are restricted to authorized hospital management staff."
+        >
         {/* Header + Facility Selector */}
         <section
           style={{
@@ -332,8 +346,9 @@ export default function HospitalPage() {
               </span>
               <select
                 value={selectedHospitalId}
+                disabled={user?.role === "hospital_er" && Boolean(user.hospital_id)}
                 onChange={(e) => setSelectedHospitalId(e.target.value)}
-                className="rounded-2xl border border-[#1B2321]/15 bg-[#D5DDD9] px-3.5 py-2.5 text-sm font-bold text-[#1B2321] focus:border-[#3B6E82] focus:outline-none"
+                className="rounded-2xl border border-[#1B2321]/15 bg-[#D5DDD9] px-3.5 py-2.5 text-sm font-bold text-[#1B2321] focus:border-[#3B6E82] focus:outline-none disabled:opacity-80"
               >
                 {hospitals.map((h) => (
                   <option key={h.id} value={h.id}>
@@ -1014,6 +1029,7 @@ export default function HospitalPage() {
             )}
           </section>
         </div>
+        </RoleGate>
       </main>
     </div>
   );

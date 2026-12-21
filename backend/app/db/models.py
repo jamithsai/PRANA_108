@@ -285,3 +285,24 @@ IncidentModel = Incident
 MedicalProfileModel = MedicalProfile
 HospitalModel = Hospital
 AmbulanceModel = Ambulance
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    email: Mapped[str] = mapped_column(String(160), nullable=False, unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
+    full_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    role: Mapped[str] = mapped_column(String(32), nullable=False)  # ambulance_108 | hospital_er | admin
+    hospital_id: Mapped[Optional[str]] = mapped_column(
+        String(64), ForeignKey("hospitals.id", ondelete="SET NULL"), nullable=True
+    )
+    unit_id: Mapped[Optional[str]] = mapped_column(
+        String(64), ForeignKey("ambulances.id", ondelete="SET NULL"), nullable=True
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
+
+
+UserModel = User

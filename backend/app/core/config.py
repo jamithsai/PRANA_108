@@ -59,6 +59,14 @@ class Settings(BaseModel):
     cancel_countdown_seconds: int = Field(
         default_factory=lambda: int(os.getenv("PRANA_CANCEL_SECONDS", "10"))
     )
+    auth_secret: str = Field(
+        default_factory=lambda: os.getenv(
+            "PRANA_AUTH_SECRET", "prana108-dev-only-change-in-production-secret"
+        )
+    )
+    auth_token_ttl_minutes: int = Field(
+        default_factory=lambda: int(os.getenv("PRANA_AUTH_TTL_MIN", "720"))
+    )
 
 
 @lru_cache(maxsize=1)

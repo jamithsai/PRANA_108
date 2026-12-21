@@ -11,8 +11,9 @@ from typing import Any, Dict, List
 import httpx
 from sqlalchemy.orm import Session
 
+from app.core.auth import hash_password
 from app.core.config import get_settings
-from app.db.models import Ambulance, Hospital, MedicalProfile
+from app.db.models import Ambulance, Hospital, MedicalProfile, User
 from app.schemas.contracts import AmbulanceStatus, BloodGroup, FacilityType
 
 logger = logging.getLogger(__name__)
@@ -264,12 +265,53 @@ SEED_PROFILES: List[Dict[str, Any]] = [
 ]
 
 
+SEED_USERS: List[Dict[str, Any]] = [
+    {
+        "id": "usr-amb-bbsr-01",
+        "email": "dispatch@prana108.in",
+        "password": "Prana108!Amb",
+        "full_name": "OD-108-BBSR-01 Crew",
+        "role": "ambulance_108",
+        "hospital_id": None,
+        "unit_id": "amb-108-bbsr-01",
+    },
+    {
+        "id": "usr-er-aiims",
+        "email": "er.aiims@prana108.in",
+        "password": "Prana108!Aiims",
+        "full_name": "AIIMS BBSR Trauma ER",
+        "role": "hospital_er",
+        "hospital_id": "hosp-aiims-bbsr",
+        "unit_id": None,
+    },
+    {
+        "id": "usr-er-scb",
+        "email": "er.scb@prana108.in",
+        "password": "Prana108!Scb",
+        "full_name": "SCB Cuttack Trauma ER",
+        "role": "hospital_er",
+        "hospital_id": "hosp-scb-cuttack",
+        "unit_id": None,
+    },
+    {
+        "id": "usr-admin-net",
+        "email": "admin@prana108.in",
+        "password": "Prana108!Admin",
+        "full_name": "NH-16 Network Coordinator",
+        "role": "admin",
+        "hospital_id": None,
+        "unit_id": None,
+    },
+]
+
+
 def seed_database(db: Session, force: bool = False) -> Dict[str, int]:
-    """Idempotently seed NH-16 Odisha hospitals, 108 ambulances, and sample Medical ID."""
+    """Idempotently seed NH-16 Odisha hospitals, 108 ambulances, Medical ID, and RBAC accounts."""
     now = datetime.now(timezone.utc)
     hospitals_added = 0
     ambulances_added = 0
     profiles_added = 0
+    users_added = 0
 
     for item in SEED_HOSPITALS:
         existing = db.get(Hospital, item["id"])
@@ -306,14 +348,34 @@ def seed_database(db: Session, force: bool = False) -> Dict[str, int]:
                 setattr(existing_prof, k, v)
             existing_prof.updated_at = now
 
+    for item in SEED_USERS:
+        existing_user = db.query(User).filter(User.email == item["email"]).first()
+        if existing_user is None:
+            db.add(
+                User(
+                    id=item["id"],
+                    email=item["email"],
+                    password_hash=hash_password(item["password"]),
+                    full_name=item["full_name"],
+                    role=item["role"],
+                    hospital_id=item["hospital_id"],
+                    unit_id=item["unit_id"],
+                    is_active=True,
+                    created_at=now,
+                )
+            )
+            users_added += 1
+
     db.commit()
     return {
         "hospitals_added": hospitals_added,
         "ambulances_added": ambulances_added,
         "profiles_added": profiles_added,
+        "users_added": users_added,
         "total_hospitals": db.query(Hospital).count(),
         "total_ambulances": db.query(Ambulance).count(),
         "total_profiles": db.query(MedicalProfile).count(),
+        "total_users": db.query(User).count(),
     }
 
 

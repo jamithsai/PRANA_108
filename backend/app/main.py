@@ -8,6 +8,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
 from app.api import (
     ambulances,
+    auth,
     eval as eval_router,
     health,
     hospitals,
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
     register_middlewares(app)
 
     app.include_router(health.router)
+    app.include_router(auth.router)
     app.include_router(incidents.router)
     app.include_router(hospitals.router)
     app.include_router(ambulances.router)

@@ -8,8 +8,11 @@ import {
   FirstAidKit,
   Flask,
   Hospital,
+  LockKey,
   ShieldWarning,
+  SignOut,
 } from "@phosphor-icons/react";
+import { useAuth } from "@/lib/auth";
 import type { WSStatus } from "@/lib/ws";
 
 interface CartographyNavProps {
@@ -17,11 +20,10 @@ interface CartographyNavProps {
   compact?: boolean;
 }
 
-const LINKS = [
+const PUBLIC_LINKS = [
   { href: "/", label: "Overview", Icon: Compass },
   { href: "/responder", label: "Field Aid", Icon: ShieldWarning },
   { href: "/dispatch", label: "108 Dispatch", Icon: Ambulance },
-  { href: "/hospital", label: "Trauma ER", Icon: Hospital },
   { href: "/eval", label: "Eval Lab", Icon: Flask },
 ];
 
@@ -29,6 +31,28 @@ export function CartographyNav({
   wsStatus = "disconnected",
 }: CartographyNavProps) {
   const pathname = usePathname();
+  const { user, logout } = useAuth();
+
+  const canSeeHospital =
+    user?.role === "hospital_er" || user?.role === "admin";
+  const links = canSeeHospital
+    ? [
+        PUBLIC_LINKS[0],
+        PUBLIC_LINKS[1],
+        PUBLIC_LINKS[2],
+        { href: "/hospital", label: "Trauma ER", Icon: Hospital },
+        PUBLIC_LINKS[3],
+      ]
+    : PUBLIC_LINKS;
+
+  const roleBadgeLabel =
+    user?.role === "admin"
+      ? "ADMIN"
+      : user?.role === "ambulance_108"
+        ? "108 CREW"
+        : user?.role === "hospital_er"
+          ? "TRAUMA ER"
+          : null;
 
   const wsBadge =
     wsStatus === "connected"
@@ -65,7 +89,7 @@ export function CartographyNav({
             aria-label="Primary navigation"
             className="flex items-center gap-0.5 sm:gap-1"
           >
-            {LINKS.map(({ href, label, Icon }) => {
+            {links.map(({ href, label, Icon }) => {
               const active =
                 href === "/" ? pathname === "/" : pathname.startsWith(href);
               return (
@@ -85,6 +109,34 @@ export function CartographyNav({
               );
             })}
           </nav>
+
+          {user && roleBadgeLabel ? (
+            <div className="flex items-center gap-1 shrink-0">
+              <span
+                title={user.full_name}
+                className="rounded-full border border-[#447A68]/35 bg-[#447A68]/14 px-2 py-1 font-mono text-[10px] font-bold text-[#2F5B4C]"
+              >
+                {roleBadgeLabel}
+              </span>
+              <button
+                type="button"
+                onClick={logout}
+                title="Sign out"
+                className="flex h-6 w-6 items-center justify-center rounded-full border border-[#1B2321]/14 bg-white/70 text-[#1B2321] hover:bg-[#C96452] hover:text-white transition-colors"
+              >
+                <SignOut className="h-3 w-3" weight="bold" />
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              title="108 Crew & Hospital ER Sign In"
+              className="flex items-center gap-1 rounded-full border border-[#1B2321]/16 bg-white/80 px-2.5 py-1 font-mono text-[10px] font-bold text-[#1B2321] hover:bg-[#1B2321] hover:text-[#F2F0EA] transition-colors shrink-0"
+            >
+              <LockKey className="h-3 w-3" weight="bold" />
+              <span className="hidden sm:inline">SIGN IN</span>
+            </Link>
+          )}
 
           <div
             className="flex items-center gap-1.5 rounded-full border border-[#1B2321]/14 bg-[#D5DDD9] px-2.5 py-1 font-mono text-[10px] font-bold shrink-0"

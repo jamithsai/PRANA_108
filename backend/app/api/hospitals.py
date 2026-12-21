@@ -5,9 +5,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.core.auth import AuthUser, require_roles
 from app.db.database import get_db
 from app.db.models import Hospital
 from app.schemas.contracts import (
@@ -47,8 +48,17 @@ async def update_hospital_readiness(
     hospital_id: str,
     payload: HospitalReadinessUpdate,
     request: Request,
+    user: AuthUser = Depends(require_roles("hospital_er", "admin")),
     db: Session = Depends(get_db),
 ) -> HospitalReadinessResponse:
+    if user.role == "hospital_er" and user.hospital_id != hospital_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                f"Hospital ER account is scoped to '{user.hospital_id}' and cannot "
+                f"modify '{hospital_id}'."
+            ),
+        )
     hosp = db.get(Hospital, hospital_id)
     if hosp is None:
         raise HTTPException(status_code=404, detail=f"Hospital '{hospital_id}' not found")

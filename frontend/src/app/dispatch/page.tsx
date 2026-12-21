@@ -18,6 +18,7 @@ import {
 import { CorridorMap } from "@/components/CorridorMap";
 import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
 import { CartographyNav } from "@/components/ui/CartographyNav";
+import { useAuth } from "@/lib/auth";
 import { pranaApi } from "@/lib/api";
 import {
   formatIncidentStatus,
@@ -42,6 +43,8 @@ import type {
 
 export default function DispatchPage() {
   const prefersReduced = useReducedMotion();
+  const { hasRole } = useAuth();
+  const isCrew = hasRole("ambulance_108", "admin");
   const [incidents, setIncidents] = useState<IncidentOut[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<IncidentDetailOut | null>(null);
@@ -306,37 +309,48 @@ export default function DispatchPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={triggerCommandCrash}
-              disabled={busy !== null}
-              className="rounded-full bg-[#C96452] hover:bg-[#b55544] active:scale-[0.98] px-3.5 py-1.5 text-xs font-bold text-[#F2F0EA] flex items-center gap-1.5 cursor-pointer disabled:opacity-60 shadow-sm transition-colors"
-            >
-              <Lightning className="h-3.5 w-3.5" weight="fill" />
-              <span>
-                {busy === "sim-crash" ? "Triggering..." : "Simulate New Crash"}
-              </span>
-            </button>
+            {isCrew ? (
+              <>
+                <button
+                  type="button"
+                  onClick={triggerCommandCrash}
+                  disabled={busy !== null}
+                  className="rounded-full bg-[#C96452] hover:bg-[#b55544] active:scale-[0.98] px-3.5 py-1.5 text-xs font-bold text-[#F2F0EA] flex items-center gap-1.5 cursor-pointer disabled:opacity-60 shadow-sm transition-colors"
+                >
+                  <Lightning className="h-3.5 w-3.5" weight="fill" />
+                  <span>
+                    {busy === "sim-crash" ? "Triggering..." : "Simulate New Crash"}
+                  </span>
+                </button>
 
-            <button
-              type="button"
-              onClick={triggerPotholeTest}
-              disabled={busy !== null}
-              className="rounded-full border border-[#B8843E]/45 bg-[#B8843E]/12 hover:bg-[#B8843E]/20 px-3.5 py-1.5 text-xs font-bold text-[#8A5D20] flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
-            >
-              <WarningOctagon className="h-3.5 w-3.5" weight="bold" />
-              <span>Test Pothole Filter</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={triggerPotholeTest}
+                  disabled={busy !== null}
+                  className="rounded-full border border-[#B8843E]/45 bg-[#B8843E]/12 hover:bg-[#B8843E]/20 px-3.5 py-1.5 text-xs font-bold text-[#8A5D20] flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
+                >
+                  <WarningOctagon className="h-3.5 w-3.5" weight="bold" />
+                  <span>Test Pothole Filter</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={handleResetDemo}
-              disabled={busy !== null}
-              className="rounded-full border border-[#3B6E82]/40 bg-[#3B6E82]/12 hover:bg-[#3B6E82]/22 px-3 py-1.5 text-xs font-bold text-[#2B586B] flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
-            >
-              <ArrowsClockwise className="h-3.5 w-3.5" weight="bold" />
-              <span>{busy === "reset" ? "Resetting..." : "Reset Demo"}</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={handleResetDemo}
+                  disabled={busy !== null}
+                  className="rounded-full border border-[#3B6E82]/40 bg-[#3B6E82]/12 hover:bg-[#3B6E82]/22 px-3 py-1.5 text-xs font-bold text-[#2B586B] flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
+                >
+                  <ArrowsClockwise className="h-3.5 w-3.5" weight="bold" />
+                  <span>{busy === "reset" ? "Resetting..." : "Reset Demo"}</span>
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                className="rounded-full bg-[#1B2321] hover:bg-[#2F3B38] px-3.5 py-1.5 text-xs font-bold text-[#F2F0EA] flex items-center gap-1.5 transition-colors"
+              >
+                <span>Public Tracking · 108 Crew Sign In</span>
+              </Link>
+            )}
 
             <button
               type="button"
@@ -821,33 +835,45 @@ export default function DispatchPage() {
               </p>
             )}
 
-            <div className="grid sm:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={handleDispatchReeval}
-                disabled={!selectedSummary || busy !== null}
-                className="rounded-full bg-[#1B2321] hover:bg-[#2c3835] px-3.5 py-2 text-xs font-bold text-[#F2F0EA] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
-              >
-                <Sparkle className="h-3.5 w-3.5" weight="fill" />
-                <span>
-                  {busy === "dispatch" ? "Matching..." : "Assign / Re-route 108"}
-                </span>
-              </button>
+            {isCrew ? (
+              <div className="grid sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleDispatchReeval}
+                  disabled={!selectedSummary || busy !== null}
+                  className="rounded-full bg-[#1B2321] hover:bg-[#2c3835] px-3.5 py-2 text-xs font-bold text-[#F2F0EA] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+                >
+                  <Sparkle className="h-3.5 w-3.5" weight="fill" />
+                  <span>
+                    {busy === "dispatch" ? "Matching..." : "Assign / Re-route 108"}
+                  </span>
+                </button>
 
-              <button
-                type="button"
-                onClick={handleAdvanceAmbulance}
-                disabled={!selectedSummary || busy !== null}
-                className="rounded-full border border-[#3B6E82]/45 bg-[#3B6E82]/14 hover:bg-[#3B6E82]/22 px-3.5 py-2 text-xs font-bold text-[#2B586B] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
-              >
-                <NavigationArrow className="h-3.5 w-3.5" weight="bold" />
-                <span>
-                  {busy === "step"
-                    ? "Moving..."
-                    : "Move Ambulance Closer (+20%)"}
-                </span>
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={handleAdvanceAmbulance}
+                  disabled={!selectedSummary || busy !== null}
+                  className="rounded-full border border-[#3B6E82]/45 bg-[#3B6E82]/14 hover:bg-[#3B6E82]/22 px-3.5 py-2 text-xs font-bold text-[#2B586B] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+                >
+                  <NavigationArrow className="h-3.5 w-3.5" weight="bold" />
+                  <span>
+                    {busy === "step"
+                      ? "Moving..."
+                      : "Move Ambulance Closer (+20%)"}
+                  </span>
+                </button>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-[#3B6E82]/28 bg-[#D5DDD9]/70 px-3.5 py-2.5 flex items-center justify-between gap-2 text-[11px] text-[#3C4B47]">
+                <span>Read-only public tracking mode. Dispatch controls require 108 Crew sign-in.</span>
+                <Link
+                  href="/login"
+                  className="shrink-0 rounded-full bg-[#1B2321] px-3 py-1 font-bold text-[#F2F0EA] hover:bg-[#2c3835]"
+                >
+                  Sign In
+                </Link>
+              </div>
+            )}
           </div>
 
           {/* Nearby Hospitals — Ready or Not */}
@@ -971,13 +997,23 @@ export default function DispatchPage() {
                   route
                 </span>
               </span>
-              <Link
-                href="/hospital"
-                className="inline-flex items-center gap-1 font-bold text-[#2F6150] hover:underline"
-              >
-                <span>Hospital Equipment Bay</span>
-                <ArrowUpRight className="h-3.5 w-3.5" weight="bold" />
-              </Link>
+              {hasRole("hospital_er", "admin") ? (
+                <Link
+                  href="/hospital"
+                  className="inline-flex items-center gap-1 font-bold text-[#2F6150] hover:underline"
+                >
+                  <span>Hospital Equipment Bay</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" weight="bold" />
+                </Link>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-1 font-bold text-[#3B6E82] hover:underline"
+                >
+                  <span>ER Staff Portal</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" weight="bold" />
+                </Link>
+              )}
             </div>
           </div>
         </section>

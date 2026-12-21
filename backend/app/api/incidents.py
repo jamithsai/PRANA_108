@@ -11,6 +11,7 @@ from typing import Optional, Sequence
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
+from app.core.auth import AuthUser, get_optional_user, require_roles
 from app.core.config import get_settings
 from app.db.database import get_db
 from app.db.models import Ambulance, Hospital, Incident, MedicalProfile
@@ -402,16 +403,32 @@ async def ingest_telemetry(
     )
 
 
+def _redact_incident_pii(inc_out: IncidentOut) -> IncidentOut:
+    """Strip private medical & ICE contact fields for unauthenticated public tracking calls."""
+    return inc_out.model_copy(
+        update={
+            "abha_id": None,
+            "medical_summary": None,
+            "contact_alerts_sent": [],
+            "pre_op_red_flags": [],
+        }
+    )
+
+
 @router.get("", response_model=list[IncidentOut])
 def list_incidents(
     include_cancelled: bool = Query(default=False),
+    user: Optional[AuthUser] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> list[IncidentOut]:
     query = db.query(Incident)
     if not include_cancelled:
         query = query.filter(Incident.status != IncidentStatus.CANCELLED.value)
     rows = query.order_by(Incident.created_at.desc()).all()
-    return [row.to_schema() for row in rows]
+    items = [row.to_schema() for row in rows]
+    if user is None:
+        return [_redact_incident_pii(item) for item in items]
+    return items
 
 
 @router.post("", response_model=IncidentOut, status_code=status.HTTP_201_CREATED)
@@ -752,6 +769,7 @@ async def safety_check_missed(
 async def reset_demo_state(
     request: Request,
     seed_samples: bool = Query(default=True),
+    _user: AuthUser = Depends(require_roles("ambulance_108", "admin")),
     db: Session = Depends(get_db),
 ) -> dict:
     """Clear accumulated test incidents, reset hospitals & 108 units, and optionally seed 2 varied NH-16 incidents."""
@@ -839,6 +857,7 @@ async def reset_demo_state(
 def get_incident_detail(
     incident_id: str,
     lang: LanguageCode = Query(default=LanguageCode.EN),
+    user: Optional[AuthUser] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> IncidentDetailOut:
     inc = db.get(Incident, incident_id)
@@ -872,8 +891,13 @@ def get_incident_detail(
         hospital=matched_hosp,
     )
 
+    public_base = _redact_incident_pii(base) if user is None else base
+    if user is None and triage_out.edar_stub is not None:
+        triage_out.edar_stub.abha_id = None
+        triage_out.edar_stub.pre_op_red_flags = []
+
     return IncidentDetailOut(
-        **base.model_dump(),
+        **public_base.model_dump(),
         hospital_candidates=candidates,
         assigned_ambulance=amb.to_schema() if amb is not None else None,
         triage_guidance=triage_out,
@@ -918,6 +942,7 @@ async def cancel_incident(
 async def dispatch_incident(
     incident_id: str,
     request: Request,
+    _user: AuthUser = Depends(require_roles("ambulance_108", "admin")),
     db: Session = Depends(get_db),
 ) -> DispatchAssignmentOut:
     inc = db.get(Incident, incident_id)

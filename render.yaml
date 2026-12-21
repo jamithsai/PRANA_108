@@ -12,3 +12,5 @@ services:
         value: production
       - key: PRANA_CORS_ORIGINS
         value: "*"
+      - key: PRANA_AUTH_SECRET
+        generateValue: true

@@ -7,6 +7,7 @@ from typing import Optional
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from app.core.auth import AuthUser, require_roles
 from app.db.database import get_db
 from app.db.models import Ambulance
 from app.schemas.contracts import AmbulanceLocationStepRequest, AmbulanceOut, WSEventType
@@ -27,6 +28,7 @@ async def step_ambulance(
     ambulance_id: str,
     request: Request,
     payload: Optional[AmbulanceLocationStepRequest] = Body(default=None),
+    _user: AuthUser = Depends(require_roles("ambulance_108", "admin")),
     db: Session = Depends(get_db),
 ) -> AmbulanceOut:
     amb = db.get(Ambulance, ambulance_id)
