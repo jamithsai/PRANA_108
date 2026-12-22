@@ -11,6 +11,7 @@ import {
   LockKey,
   ShieldWarning,
   SignOut,
+  Timer,
 } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth";
 import { CORRIDORS, useCorridor, type CorridorId } from "@/lib/corridor";
@@ -21,12 +22,12 @@ interface CartographyNavProps {
   compact?: boolean;
 }
 
-const PUBLIC_LINKS = [
-  { href: "/", label: "Overview", Icon: Compass },
-  { href: "/responder", label: "Field Aid", Icon: ShieldWarning },
-  { href: "/dispatch", label: "108 Dispatch", Icon: Ambulance },
-  { href: "/eval", label: "Eval Lab", Icon: Flask },
-];
+const OVERVIEW_LINK = { href: "/", label: "Overview", Icon: Compass };
+const RESPONDER_LINK = { href: "/responder", label: "Field Aid", Icon: ShieldWarning };
+const AUTO_CHECK_IN_LINK = { href: "/auto-check-in", label: "Auto Check-In", Icon: Timer };
+const DISPATCH_LINK = { href: "/dispatch", label: "108 Dispatch", Icon: Ambulance };
+const HOSPITAL_LINK = { href: "/hospital", label: "Trauma ER", Icon: Hospital };
+const EVAL_LINK = { href: "/eval", label: "Eval Lab", Icon: Flask };
 
 export function CartographyNav({
   wsStatus = "disconnected",
@@ -35,17 +36,15 @@ export function CartographyNav({
   const { user, logout } = useAuth();
   const { corridor, meta, setCorridor } = useCorridor();
 
+  const isPublic = !user;
   const canSeeHospital =
     user?.role === "hospital_er" || user?.role === "admin";
-  const links = canSeeHospital
-    ? [
-        PUBLIC_LINKS[0],
-        PUBLIC_LINKS[1],
-        PUBLIC_LINKS[2],
-        { href: "/hospital", label: "Trauma ER", Icon: Hospital },
-        PUBLIC_LINKS[3],
-      ]
-    : PUBLIC_LINKS;
+  // Auto Check-In sits right before 108 Dispatch and is strictly for public users only
+  const links = isPublic
+    ? [OVERVIEW_LINK, RESPONDER_LINK, AUTO_CHECK_IN_LINK, DISPATCH_LINK, EVAL_LINK]
+    : canSeeHospital
+      ? [OVERVIEW_LINK, RESPONDER_LINK, DISPATCH_LINK, HOSPITAL_LINK, EVAL_LINK]
+      : [OVERVIEW_LINK, RESPONDER_LINK, DISPATCH_LINK, EVAL_LINK];
 
   const roleBadgeLabel =
     user?.role === "admin"

@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   SpeakerHigh,
   SpeakerSlash,
-  Timer,
   Users,
   WarningOctagon,
   WifiSlash,
@@ -50,8 +49,6 @@ import type {
   MedicalProfileIn,
   OfflineSOSDecodeResponse,
   OfflineSOSEncodeResponse,
-  SafetyCheckGpsPoint,
-  SafetyCheckStepResponse,
   TriageGuidanceOut,
   VehicleType,
 } from "@/lib/types";
@@ -103,7 +100,7 @@ export default function ResponderPage() {
     useState<TriageGuidanceOut | null>(null);
   const [speaking, setSpeaking] = useState(false);
 
-  // Medical ID & Contacts + Auto QR Pop-up + Ride Safety Check Timer (v3)
+  // Medical ID & Contacts + Auto QR Pop-up (v3)
   const [medicalProfile, setMedicalProfile] =
     useState<MedicalProfileIn | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -111,18 +108,6 @@ export default function ResponderPage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [busyNotify, setBusyNotify] = useState(false);
-  const [safetyCheckSec, setSafetyCheckSec] = useState<number | null>(null);
-  const [safetyDurationSec, setSafetyDurationSec] = useState<number>(0);
-  const [safetyStage, setSafetyStage] = useState<0 | 1 | 2 | 3>(0);
-  const [safetyDemoMode, setSafetyDemoMode] = useState<boolean>(false);
-  const [safetySimulateMoved, setSafetySimulateMoved] =
-    useState<boolean>(false);
-  const [safetyGpsHistory, setSafetyGpsHistory] = useState<
-    SafetyCheckGpsPoint[]
-  >([]);
-  const [safetyEvents, setSafetyEvents] = useState<SafetyCheckStepResponse[]>(
-    []
-  );
 
   // Load saved Medical ID from localStorage cleanly after mount
   useEffect(() => {
@@ -146,89 +131,6 @@ export default function ResponderPage() {
     }, 0);
     return () => clearTimeout(timer);
   }, []);
-
-  const triggerSafetyCheckMissed = useCallback(
-    async (stageToRun: 1 | 2 | 3) => {
-      setBusyAction("safety");
-      setErrorMsg(null);
-      const baseLat = 20.2038;
-      const baseLng = 85.7292;
-      const offsetLat =
-        safetySimulateMoved && stageToRun >= 2 ? 0.008 * (stageToRun - 1) : 0;
-      const currentLat = Number((baseLat + offsetLat).toFixed(5));
-      const currentLng = baseLng;
-      try {
-        const res = await pranaApi.safetyCheckStep({
-          stage: stageToRun,
-          lat: currentLat,
-          lng: currentLng,
-          previous_gps: safetyGpsHistory,
-          on_highway: true,
-          gps_moved_threshold_m: 150,
-          profile_id: medicalProfile?.id ?? undefined,
-          medical_profile: medicalProfile,
-          victim_count: victimCount,
-          vehicle_type: vehicleType,
-          lang,
-        });
-        setSafetyStage(stageToRun);
-        setSafetyGpsHistory((prev) => [
-          ...prev,
-          { lat: currentLat, lng: currentLng },
-        ]);
-        setSafetyEvents((prev) => [...prev, res]);
-
-        if (stageToRun < 3) {
-          const nextWaitSec = safetyDemoMode ? 10 : 1800;
-          setSafetyDurationSec(nextWaitSec);
-          setSafetyCheckSec(nextWaitSec);
-        } else {
-          setSafetyCheckSec(null);
-          if (res.dispatch_triggered && res.incident) {
-            setIncident(res.incident);
-            saveMyTrackingToken(res.incident.tracking_token);
-            setDispatchLocked(true);
-            setCountdownSec(null);
-            setQrModalOpen(true);
-          }
-        }
-      } catch (err) {
-        setErrorMsg(
-          err instanceof Error
-            ? err.message
-            : "Safety Check step failed — could not reach backend on :8000"
-        );
-      } finally {
-        setBusyAction(null);
-      }
-    },
-    [
-      lang,
-      medicalProfile,
-      safetyDemoMode,
-      safetyGpsHistory,
-      safetySimulateMoved,
-      vehicleType,
-      victimCount,
-    ]
-  );
-
-  // Highway Safety Check countdown ticker (Stage 1 -> +30m Reminder #1 -> +30m Reminder #2)
-  useEffect(() => {
-    if (safetyCheckSec === null || safetyCheckSec <= 0) return;
-    const timer = setTimeout(() => {
-      if (safetyCheckSec === 1) {
-        setSafetyCheckSec(null);
-        const nextStage = (Math.min(3, safetyStage + 1) as 1 | 2 | 3);
-        void triggerSafetyCheckMissed(nextStage);
-      } else {
-        setSafetyCheckSec((prev) =>
-          prev !== null ? Math.max(0, prev - 1) : null
-        );
-      }
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [safetyCheckSec, safetyStage, triggerSafetyCheckMissed]);
 
   const { status: wsStatus } = usePranaWebSocket(
     useCallback(
@@ -724,25 +626,6 @@ export default function ResponderPage() {
     setBusyNotify(false);
   };
 
-  const startSafetyCheck = (seconds: number) => {
-    setCancelledNotice(false);
-    setErrorMsg(null);
-    setSafetyDemoMode(seconds < 60);
-    setSafetyStage(0);
-    setSafetyGpsHistory([]);
-    setSafetyEvents([]);
-    setSafetyDurationSec(seconds);
-    setSafetyCheckSec(seconds);
-  };
-
-  const endSafetyCheckSafe = () => {
-    setSafetyCheckSec(null);
-    setSafetyDurationSec(0);
-    setSafetyStage(0);
-    setSafetyGpsHistory([]);
-    setSafetyEvents([]);
-  };
-
   const qrCardPayload = useMemo(() => {
     if (incident?.offline_packet_b64) {
       const bg =
@@ -842,231 +725,6 @@ export default function ResponderPage() {
               </span>
             </button>
           </div>
-        </section>
-
-        {/* PRANA-108 Auto Check-In — 3-Stage Family-First Escalation */}
-        <section
-          id="auto-check-in"
-          className="scroll-mt-24 rounded-3xl border border-[#1B2321]/14 bg-[#F2F0EA]/96 p-5 shadow-[0_18px_36px_-22px_rgba(27,35,33,0.25)] space-y-4"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="max-w-2xl space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[#1B2321] px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#F2F0EA]">
-                  By PRANA-108
-                </span>
-                <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#3B6E82]">
-                  <Timer className="h-4 w-4" weight="bold" />
-                  <span>AUTO CHECK-IN · HIGHWAY RIDE SAFETY · 3-STAGE ESCALATION</span>
-                </div>
-              </div>
-              <h2 className="text-base font-extrabold text-[#1B2321]">
-                PRANA-108 Auto Check-In &amp; Auto-SOS
-              </h2>
-              <p className="text-xs leading-relaxed text-[#4A5854]">
-                Initial check-in, if not done, sends an{" "}
-                <strong className="text-[#1B2321]">
-                  SOS to your family / emergency contacts only
-                </strong>{" "}
-                (no ambulance yet).{" "}
-                <strong className="text-[#1B2321]">
-                  Two follow-up reminders (+30 min, then +30 min)
-                </strong>{" "}
-                re-share your GPS each time. Only if both reminders go
-                unanswered{" "}
-                <strong className="text-[#1B2321]">
-                  and your last GPS stays in the same spot
-                </strong>{" "}
-                will a{" "}
-                <strong className="text-[#C96452]">
-                  108 ambulance or highway response team
-                </strong>{" "}
-                be dispatched.
-              </p>
-            </div>
-            {safetyCheckSec !== null && (
-              <div className="rounded-2xl border-2 border-[#B8843E] bg-[#B8843E]/14 px-3.5 py-2 text-right font-mono shrink-0">
-                <div className="text-[9px] font-bold uppercase text-[#8A5D20]">
-                  {safetyStage === 0
-                    ? "INITIAL CHECK-IN"
-                    : safetyStage === 1
-                      ? "REMINDER #1 (+30M)"
-                      : "FINAL REMINDER #2 (+30M)"}
-                </div>
-                <div className="text-xl font-extrabold tabular-nums text-[#1B2321]">
-                  {String(Math.floor(safetyCheckSec / 60)).padStart(2, "0")}:
-                  {String(safetyCheckSec % 60).padStart(2, "0")}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 3-Stage Visual Ladder */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {[
-              {
-                num: 1,
-                title: "1. Initial Miss",
-                desc: "Family SOS + GPS only (no 108 yet)",
-              },
-              {
-                num: 2,
-                title: "2. Reminder #1 (+30 min)",
-                desc: "Re-sends GPS to family & checks movement",
-              },
-              {
-                num: 3,
-                title: "3. Reminder #2 (+30 min)",
-                desc: "Same GPS? Dispatch 108 + Highway Team",
-              },
-            ].map((s) => {
-              const reached = safetyStage >= s.num;
-              const isFinalDispatch =
-                s.num === 3 &&
-                safetyEvents.some((e) => e.stage === 3 && e.dispatch_triggered);
-              return (
-                <div
-                  key={s.num}
-                  className={`rounded-2xl border px-3 py-2.5 text-[11px] transition-colors ${
-                    isFinalDispatch
-                      ? "border-[#C96452] bg-[#C96452]/14"
-                      : reached
-                        ? "border-[#B8843E] bg-[#B8843E]/14"
-                        : "border-[#1B2321]/10 bg-[#D5DDD9]/55"
-                  }`}
-                >
-                  <div className="font-mono text-[10px] font-extrabold text-[#1B2321]">
-                    {s.title}
-                  </div>
-                  <div className="mt-0.5 text-[#4A5854]">{s.desc}</div>
-                </div>
-              );
-            })}
-          </div>
-
-          {safetyCheckSec === null && safetyStage === 0 ? (
-            <div className="space-y-2.5">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {[
-                  { label: "10s Demo Test", sec: 10 },
-                  { label: "15 min Ride", sec: 900 },
-                  { label: "30 min Ride", sec: 1800 },
-                  { label: "60 min Ride", sec: 3600 },
-                ].map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => startSafetyCheck(preset.sec)}
-                    className="min-h-[46px] rounded-2xl border border-[#3B6E82]/35 bg-[#D5DDD9]/75 hover:bg-[#D5DDD9] px-3 font-mono text-xs font-bold text-[#1B2321] cursor-pointer transition-colors"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#4A5854]">
-                <span className="font-mono text-[10px] font-bold uppercase text-[#3B6E82]">
-                  Demo GPS Check:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSafetySimulateMoved(false)}
-                  className={`rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold cursor-pointer ${
-                    !safetySimulateMoved
-                      ? "border-[#C96452] bg-[#C96452]/14 text-[#9E3F2E]"
-                      : "border-[#1B2321]/14 bg-[#F2F0EA] text-[#4A5854]"
-                  }`}
-                >
-                  Same GPS (Stationary → Dispatch 108)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSafetySimulateMoved(true)}
-                  className={`rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold cursor-pointer ${
-                    safetySimulateMoved
-                      ? "border-[#447A68] bg-[#447A68]/14 text-[#2F6150]"
-                      : "border-[#1B2321]/14 bg-[#F2F0EA] text-[#4A5854]"
-                  }`}
-                >
-                  GPS Moved (+850m → Hold 108)
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={endSafetyCheckSafe}
-                  className="flex-1 min-h-[50px] rounded-2xl bg-[#447A68] hover:bg-[#356354] px-4 text-sm font-extrabold text-[#F2F0EA] inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <CheckCircle className="h-5 w-5" weight="fill" />
-                  <span>I&apos;m Safe — End Check</span>
-                </button>
-                {safetyCheckSec !== null && safetyStage < 3 && (
-                  <button
-                    type="button"
-                    disabled={busyAction === "safety"}
-                    onClick={() => {
-                      setSafetyCheckSec(null);
-                      const nextStage = Math.min(3, safetyStage + 1) as
-                        | 1
-                        | 2
-                        | 3;
-                      void triggerSafetyCheckMissed(nextStage);
-                    }}
-                    className="min-h-[50px] rounded-2xl border border-[#B8843E]/55 bg-[#B8843E]/15 hover:bg-[#B8843E]/25 px-4 font-mono text-xs font-bold text-[#8A5D20] cursor-pointer disabled:opacity-50"
-                  >
-                    Simulate Next Missed Check-In
-                  </button>
-                )}
-              </div>
-
-              {safetyEvents.length > 0 && (
-                <div className="space-y-1.5">
-                  {safetyEvents.map((ev) => (
-                    <div
-                      key={`${ev.stage}-${ev.status}`}
-                      className={`rounded-2xl border px-3.5 py-2.5 text-xs ${
-                        ev.dispatch_triggered
-                          ? "border-[#C96452] bg-[#C96452]/12 text-[#9E3F2E]"
-                          : ev.status === "HELD_GPS_MOVED"
-                            ? "border-[#447A68] bg-[#447A68]/12 text-[#2F6150]"
-                            : "border-[#B8843E]/45 bg-[#D5DDD9]/65 text-[#1B2321]"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold">
-                        <span>
-                          STAGE {ev.stage}/3 ·{" "}
-                          {ev.dispatch_triggered
-                            ? ev.highway_team_alerted
-                              ? "108 + HIGHWAY TEAM DISPATCHED"
-                              : "108 DISPATCHED"
-                            : ev.status === "HELD_GPS_MOVED"
-                              ? "108 HELD — GPS MOVED"
-                              : "FAMILY SOS ONLY (NO 108 YET)"}
-                        </span>
-                        <span>
-                          {ev.family_alerts_sent.length} contact(s) · moved{" "}
-                          {Math.round(ev.max_distance_moved_m)}m
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[11px] font-medium">
-                        {ev.message}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {safetyCheckSec !== null && (
-                <div className="font-mono text-[10px] font-semibold text-[#4A5854]">
-                  {safetyDemoMode
-                    ? `Demo timer: ${safetyDurationSec}s per stage (real rides use +30m, then +30m)`
-                    : `Timer armed for ${Math.round(safetyDurationSec / 60)}m`}
-                </div>
-              )}
-            </div>
-          )}
         </section>
 
         {/* 10-Second Tactile False-Alarm Cancel Countdown */}

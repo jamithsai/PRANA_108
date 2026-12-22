@@ -500,7 +500,8 @@ export default function HomePage() {
           })}
         </section>
 
-        {/* Featured Innovation: PRANA-108 Auto Check-In */}
+        {/* Featured Innovation: PRANA-108 Auto Check-In (Public Only) */}
+        {!isStaff && (
         <section
           aria-label="PRANA-108 Auto Check-In"
           className="rounded-3xl border border-[#3B6E82]/28 bg-[#F2F0EA]/96 p-6 sm:p-7 shadow-[0_20px_44px_-24px_rgba(27,35,33,0.28)] space-y-5"
@@ -535,7 +536,7 @@ export default function HomePage() {
             </div>
 
             <Link
-              href="/responder#auto-check-in"
+              href="/auto-check-in"
               className="group inline-flex items-center gap-2.5 rounded-full bg-[#3B6E82] hover:bg-[#315D6E] pl-4 pr-2 py-2 text-xs font-bold text-[#F2F0EA] shadow-sm transition-colors shrink-0"
             >
               <span>Try Auto Check-In</span>
@@ -577,6 +578,7 @@ export default function HomePage() {
             ))}
           </div>
         </section>
+        )}
 
         {/* Corridor Pillar Strip */}
         <section className="grid gap-4 sm:grid-cols-3">
