@@ -8,6 +8,7 @@ import {
   FirstAidKit,
   Flask,
   Hospital,
+  Lightning,
   LockKey,
   ShieldWarning,
   SignOut,
@@ -24,6 +25,7 @@ interface CartographyNavProps {
 
 const OVERVIEW_LINK = { href: "/", label: "Overview", Icon: Compass };
 const RESPONDER_LINK = { href: "/responder", label: "Field Aid", Icon: ShieldWarning };
+const DEMO_LINK = { href: "/demo", label: "Demo", Icon: Lightning };
 const AUTO_CHECK_IN_LINK = { href: "/auto-check-in", label: "Auto Check-In", Icon: Timer };
 const DISPATCH_LINK = { href: "/dispatch", label: "108 Dispatch", Icon: Ambulance };
 const HOSPITAL_LINK = { href: "/hospital", label: "Trauma ER", Icon: Hospital };
@@ -39,9 +41,16 @@ export function CartographyNav({
   const isPublic = !user;
   const canSeeHospital =
     user?.role === "hospital_er" || user?.role === "admin";
-  // Auto Check-In sits right before 108 Dispatch and is strictly for public users only
+  // Demo & Auto Check-In are strictly for public users only (hidden for staff roles)
   const links = isPublic
-    ? [OVERVIEW_LINK, RESPONDER_LINK, AUTO_CHECK_IN_LINK, DISPATCH_LINK, EVAL_LINK]
+    ? [
+        OVERVIEW_LINK,
+        RESPONDER_LINK,
+        DEMO_LINK,
+        AUTO_CHECK_IN_LINK,
+        DISPATCH_LINK,
+        EVAL_LINK,
+      ]
     : canSeeHospital
       ? [OVERVIEW_LINK, RESPONDER_LINK, DISPATCH_LINK, HOSPITAL_LINK, EVAL_LINK]
       : [OVERVIEW_LINK, RESPONDER_LINK, DISPATCH_LINK, EVAL_LINK];
@@ -98,7 +107,7 @@ export function CartographyNav({
                   key={href}
                   href={href}
                   title={label}
-                  className={`flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`flex items-center gap-1 rounded-full px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap ${
                     active
                       ? "bg-[#1B2321] text-[#F2F0EA] shadow-sm"
                       : "text-[#1B2321]/78 hover:bg-[#1B2321]/10 hover:text-[#1B2321]"

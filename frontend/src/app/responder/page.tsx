@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import {
+  Ambulance,
+  ArrowRight,
   Check,
   CheckCircle,
   Copy,
@@ -16,7 +19,6 @@ import {
   SpeakerSlash,
   Users,
   WarningOctagon,
-  WifiSlash,
   XCircle,
 } from "@phosphor-icons/react";
 import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
@@ -28,21 +30,15 @@ import {
   MedicalProfileModal,
 } from "@/components/ResponderMedicalModal";
 import { useCorridor } from "@/lib/corridor";
-import { saveMyTrackingToken } from "@/lib/tracking";
+import { getMyTrackingToken, saveMyTrackingToken } from "@/lib/tracking";
 import { pranaApi } from "@/lib/api";
 import { formatRedFlag, formatVehicleType } from "@/lib/format";
 import { buildLocalFallbackGuidance, RESPONDER_I18N } from "@/lib/i18n";
 import { encodeOfflineSOSLocal } from "@/lib/offline-sos";
-import {
-  buildDeepPotholeTelemetry,
-  buildHighwayCrashTelemetry,
-  buildRuralDeadZoneTelemetry,
-} from "@/lib/scenarios";
 import { usePranaWebSocket } from "@/lib/ws";
 import type {
   AVPUState,
   BloodGroup,
-  CrashAssessmentResponse,
   EmergencyContactIn,
   IncidentOut,
   LanguageCode,
@@ -72,13 +68,12 @@ export default function ResponderPage() {
   // Crash / Incident / Countdown state
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [assessment, setAssessment] = useState<CrashAssessmentResponse | null>(
-    null
-  );
   const [incident, setIncident] = useState<IncidentOut | null>(null);
   const [countdownSec, setCountdownSec] = useState<number | null>(null);
   const [dispatchLocked, setDispatchLocked] = useState(false);
   const [cancelledNotice, setCancelledNotice] = useState(false);
+  const [demoNotice, setDemoNotice] = useState(false);
+  const autoOpenedQrRef = useRef(false);
 
   // Rural Dead-Zone & Offline SOS state
   const [deadZoneMode, setDeadZoneMode] = useState(false);
@@ -109,24 +104,64 @@ export default function ResponderPage() {
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [busyNotify, setBusyNotify] = useState(false);
 
-  // Load saved Medical ID from localStorage cleanly after mount
+  // Hydrate saved Medical ID (localStorage) + active incident via tracking_token
   useEffect(() => {
     const timer = setTimeout(() => {
       if (typeof window === "undefined") return;
+      const params = new URLSearchParams(window.location.search);
+      const fromDemo = params.get("from") === "demo";
+      const openQr = params.get("qr") === "1";
+
       try {
         const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as MedicalProfileIn;
           setMedicalProfile(parsed);
-          return;
-        }
-        const skipped = window.localStorage.getItem(PROFILE_SKIP_KEY);
-        if (!skipped) {
-          setIsFirstTimePrompt(true);
-          setProfileModalOpen(true);
+        } else {
+          const skipped = window.localStorage.getItem(PROFILE_SKIP_KEY);
+          if (!skipped && !openQr) {
+            setIsFirstTimePrompt(true);
+            setProfileModalOpen(true);
+          }
         }
       } catch {
         // ignore localStorage read errors
+      }
+
+      const savedToken = getMyTrackingToken();
+      if (savedToken) {
+        pranaApi
+          .trackIncident(savedToken)
+          .then((data) => {
+            if (!data.incident || data.incident.status === "CANCELLED") {
+              if (data.incident?.status === "CANCELLED") {
+                saveMyTrackingToken(null);
+              }
+              return;
+            }
+            setIncident(data.incident);
+            setDispatchLocked(true);
+            setVictimCount(data.incident.victim_count || 1);
+            if (
+              data.incident.vehicle_type === "TWO_WHEELER" ||
+              data.incident.vehicle_type === "CAR" ||
+              data.incident.vehicle_type === "HEAVY_VEHICLE"
+            ) {
+              setVehicleType(data.incident.vehicle_type);
+            }
+            if (fromDemo) {
+              setDemoNotice(true);
+            }
+            if (openQr && !autoOpenedQrRef.current) {
+              autoOpenedQrRef.current = true;
+              setQrModalOpen(true);
+              window.history.replaceState({}, "", window.location.pathname);
+            }
+          })
+          .catch(() => {
+            // Token expired/invalid on server — clear quietly
+            saveMyTrackingToken(null);
+          });
       }
     }, 0);
     return () => clearTimeout(timer);
@@ -185,7 +220,7 @@ export default function ResponderPage() {
       airway_ok: airwayOk,
       heavy_bleeding: heavyBleeding,
       helmet_on: helmetOn,
-      peak_g: assessment?.kinematics?.peak_g ?? 7.6,
+      peak_g: 7.6,
       timestamp_epoch_min: deadZoneEpochMin,
       blood_group: medicalProfile?.blood_group ?? "UNKNOWN",
       medical_flags: medicalProfile?.surgical_red_flags ?? [],
@@ -200,7 +235,6 @@ export default function ResponderPage() {
     airwayOk,
     heavyBleeding,
     helmetOn,
-    assessment?.kinematics?.peak_g,
     medicalProfile?.blood_group,
     medicalProfile?.surgical_red_flags,
     victimCount,
@@ -312,7 +346,7 @@ export default function ResponderPage() {
       }
     } catch {
       setSensorStatusMsg(
-        "Motion sensor armed (Mic unavailable on this device — demo buttons ready)."
+        "Motion sensor armed (Mic unavailable on this device — use Report Crash & Call 108 below)."
       );
     }
 
@@ -325,77 +359,61 @@ export default function ResponderPage() {
     setSensorsArmed(true);
   };
 
-  const runScenario = async (mode: "crash" | "pothole" | "deadzone") => {
+  const handleReportCrash = async () => {
     setErrorMsg(null);
     setCancelledNotice(false);
+    setDemoNotice(false);
     setDecodeResult(null);
+    setBusyAction("report");
 
-    if (mode === "deadzone") {
-      setDeadZoneEpochMin(
-        Math.max(0, Math.floor((Math.floor(Date.now() / 1000) - 1735689600) / 60))
-      );
-      setDeadZoneMode(true);
-      setBusyAction("deadzone");
-      const payload = buildRuralDeadZoneTelemetry(lang);
-      setAssessment({
-        classification: "CRASH",
-        crash_probability: 0.91,
-        imu_score: 0.89,
-        audio_score: 0.82,
-        pothole_rejected: false,
-        audio_dominant_class: "crash",
-        kinematics: payload.imu_features!,
-        failure_flags: ["NETWORK_DEAD_ZONE_OFFLINE_FALLBACK"],
-        explanation:
-          "Rural low-signal mode active: SOS alert compressed into a tiny <160-byte offline SMS/QR message.",
-        incident: null,
-      });
-      setBusyAction(null);
-      return;
-    }
-
-    setBusyAction(mode);
     try {
-      const baseReq =
-        mode === "crash"
-          ? buildHighwayCrashTelemetry(lang)
-          : buildDeepPotholeTelemetry(lang);
-      const req = {
-        ...baseReq,
+      const computedSeverity =
+        avpu === "U" || !airwayOk || heavyBleeding
+          ? "CRITICAL"
+          : avpu === "P"
+            ? "URGENT"
+            : "MODERATE";
+      const created = await pranaApi.createIncident({
         lat: corridorMeta.crashPresets.primary.lat,
         lng: corridorMeta.crashPresets.primary.lng,
+        severity: computedSeverity,
+        mechanism:
+          vehicleType === "TWO_WHEELER"
+            ? "TWO_WHEELER_COLLISION"
+            : "HIGHWAY_HIGH_SPEED",
+        avpu,
+        airway_ok: airwayOk,
+        heavy_bleeding: heavyBleeding,
+        helmet_on: helmetOn,
+        lang,
         victim_count: victimCount,
         vehicle_type: vehicleType,
-        medical_profile: mode === "crash" ? medicalProfile : null,
-      };
-      const res = await pranaApi.ingestTelemetry(req);
-      setAssessment(res);
+        blood_group: medicalProfile?.blood_group ?? "UNKNOWN",
+        pre_op_red_flags: medicalProfile?.surgical_red_flags ?? [],
+        abha_id: medicalProfile?.abha_id ?? null,
+        medical_profile: medicalProfile,
+      });
 
-      if (res.incident) {
-        setIncident(res.incident);
-        saveMyTrackingToken(res.incident.tracking_token);
-        setDispatchLocked(false);
-        setCountdownSec(10);
-        pranaApi
-          .submitTriage(res.incident.id, {
-            avpu,
-            airway_ok: airwayOk,
-            heavy_bleeding: heavyBleeding,
-            helmet_on: helmetOn,
-            lang,
-          })
-          .then((g) => setTriageGuidance(g))
-          .catch(() => {});
-      } else {
-        setIncident(null);
-        setCountdownSec(null);
-        setDispatchLocked(false);
-      }
+      setIncident(created);
+      saveMyTrackingToken(created.tracking_token);
+      setDispatchLocked(false);
+      setCountdownSec(10);
+
+      pranaApi
+        .submitTriage(created.id, {
+          avpu,
+          airway_ok: airwayOk,
+          heavy_bleeding: heavyBleeding,
+          helmet_on: helmetOn,
+          lang,
+        })
+        .then((g) => setTriageGuidance(g))
+        .catch(() => {});
     } catch (err) {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : "Could not reach backend API. Toggle Rural 2G Dead-Zone for offline SOS."
+          : "Could not reach backend API. Toggle Rural 2G Dead-Zone for offline SMS/QR SOS."
       );
     } finally {
       setBusyAction(null);
@@ -779,19 +797,35 @@ export default function ResponderPage() {
         {/* Dispatch Locked Banner */}
         {incident && dispatchLocked && (
           <section className="rounded-3xl border-2 border-[#3B6E82] bg-[#F2F0EA]/96 p-5 shadow-sm space-y-3">
+            {demoNotice && (
+              <div className="rounded-xl border border-[#447A68]/30 bg-[#447A68]/12 px-3 py-1.5 font-mono text-[10px] font-bold text-[#2F5B4C]">
+                DEMO HANDOFF COMPLETE · 108 auto-dispatched &amp; linked to your
+                private tracking code.
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 text-[#2C5566]">
                 <CheckCircle className="h-6 w-6 text-[#3B6E82]" weight="fill" />
                 <h2 className="text-lg font-bold">{t.dispatchLockedTitle}</h2>
               </div>
-              <button
-                type="button"
-                onClick={() => setQrModalOpen(true)}
-                className="rounded-full bg-[#C96452] hover:bg-[#b55544] px-3.5 py-1.5 font-mono text-xs font-extrabold text-[#F2F0EA] inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <QrCode className="h-4 w-4" weight="bold" />
-                <span>Victim Medical QR</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/dispatch"
+                  className="rounded-full bg-[#1B2321] hover:bg-[#2F3B38] px-3.5 py-1.5 font-mono text-xs font-extrabold text-[#F2F0EA] inline-flex items-center gap-1.5"
+                >
+                  <Ambulance className="h-4 w-4" weight="bold" />
+                  <span>Track Assigned 108</span>
+                  <ArrowRight className="h-3.5 w-3.5" weight="bold" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setQrModalOpen(true)}
+                  className="rounded-full bg-[#C96452] hover:bg-[#b55544] px-3.5 py-1.5 font-mono text-xs font-extrabold text-[#F2F0EA] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <QrCode className="h-4 w-4" weight="bold" />
+                  <span>Victim Medical QR</span>
+                </button>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div className="rounded-2xl border border-[#1B2321]/12 bg-[#C9D1CE]/40 p-3">
@@ -799,7 +833,7 @@ export default function ResponderPage() {
                   Trauma Hospital
                 </div>
                 <div className="font-bold text-[#1B2321]">
-                  {incident.matched_hospital_name || "AIIMS Bhubaneswar"}
+                  {incident.matched_hospital_name || "Assigned Trauma ER"}
                 </div>
               </div>
               <div className="rounded-2xl border border-[#1B2321]/12 bg-[#C9D1CE]/40 p-3">
@@ -819,21 +853,6 @@ export default function ResponderPage() {
                 {incident.referral_trap_reason || "Lacks CT/Trauma readiness"}).
               </div>
             )}
-          </section>
-        )}
-
-        {assessment?.pothole_rejected && (
-          <section className="rounded-3xl border-2 border-[#447A68] bg-[#F2F0EA]/95 p-5 shadow-sm space-y-1.5">
-            <div className="flex items-center gap-2 text-[#2F5B4C]">
-              <CheckCircle className="h-6 w-6 text-[#447A68]" weight="fill" />
-              <h2 className="text-base font-bold">{t.potholeRejectedTitle}</h2>
-            </div>
-            <p className="text-sm text-[#1B2321]/85">{t.potholeRejectedSub}</p>
-            <div className="pt-1 font-mono text-xs text-[#2F5B4C] tabular-nums">
-              Impact Score: {(assessment.imu_score * 100).toFixed(0)}% · Sound:{" "}
-              {(assessment.audio_score * 100).toFixed(0)}% · Vertical Bump:{" "}
-              {(assessment.kinematics.vertical_impulse_ratio * 100).toFixed(0)}%
-            </div>
           </section>
         )}
 
@@ -992,53 +1011,49 @@ export default function ResponderPage() {
               </div>
             </div>
 
-            {/* 3 Oversized >=56px Scenario Triggers */}
-            <div className="grid gap-3">
-              <button
-                type="button"
-                onClick={() => runScenario("crash")}
-                disabled={busyAction !== null}
-                className="w-full min-h-[58px] rounded-2xl bg-[#C96452] hover:bg-[#B45443] active:scale-[0.98] px-5 py-3 text-base font-bold text-[#F2F0EA] shadow-sm flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
-              >
-                <PhoneCall className="h-5 w-5" weight="light" />
-                <span>
-                  {busyAction === "crash"
-                    ? "Detecting & Routing..."
-                    : t.simCrashBtn}
-                </span>
-              </button>
-
-              <div className="grid sm:grid-cols-2 gap-3">
+            {/* Single Real Bystander Action: Report Crash & Call 108 */}
+            <div className="grid gap-2.5">
+              {!incident ? (
                 <button
                   type="button"
-                  onClick={() => runScenario("pothole")}
+                  onClick={() => void handleReportCrash()}
                   disabled={busyAction !== null}
-                  className="w-full min-h-[56px] rounded-2xl border border-[#B8843E]/45 bg-[#B8843E]/15 hover:bg-[#B8843E]/24 active:scale-[0.98] px-4 py-3 text-sm font-bold text-[#1B2321] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full min-h-[58px] rounded-2xl bg-[#C96452] hover:bg-[#B45443] active:scale-[0.98] px-5 py-3 text-base font-bold text-[#F2F0EA] shadow-sm flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
                 >
-                  <WarningOctagon
-                    className="h-5 w-5 text-[#B8843E] shrink-0"
-                    weight="light"
-                  />
+                  <PhoneCall className="h-5 w-5" weight="fill" />
                   <span>
-                    {busyAction === "pothole"
-                      ? "Filtering..."
-                      : t.simPotholeBtn}
+                    {busyAction === "report"
+                      ? "Dispatching 108 Ambulance..."
+                      : "Report Crash & Call 108"}
                   </span>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => runScenario("deadzone")}
-                  disabled={busyAction !== null}
-                  className="w-full min-h-[56px] rounded-2xl bg-[#1B2321] hover:bg-[#2A3532] active:scale-[0.98] px-4 py-3 text-sm font-bold text-[#F2F0EA] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                >
-                  <WifiSlash
-                    className="h-5 w-5 text-[#C9D1CE] shrink-0"
-                    weight="light"
-                  />
-                  <span>{t.simDeadZoneBtn}</span>
-                </button>
-              </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Link
+                    href="/dispatch"
+                    className="flex-1 min-w-[200px] min-h-[54px] rounded-2xl bg-[#3B6E82] hover:bg-[#315D6E] px-5 py-3 text-sm font-extrabold text-[#F2F0EA] inline-flex items-center justify-center gap-2"
+                  >
+                    <Ambulance className="h-5 w-5" weight="fill" />
+                    <span>Track Assigned 108</span>
+                    <ArrowRight className="h-4 w-4" weight="bold" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setQrModalOpen(true)}
+                    className="min-h-[54px] rounded-2xl bg-[#C96452] hover:bg-[#B45443] px-4 py-3 text-sm font-bold text-[#F2F0EA] inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <QrCode className="h-5 w-5" weight="bold" />
+                    <span>Open Medical QR</span>
+                  </button>
+                </div>
+              )}
+              {incident && (
+                <p className="text-[11px] text-[#4A5854]">
+                  Triage &amp; Medical ID updates below sync directly to this
+                  active incident (<code className="font-mono">{incident.id}</code>
+                  ). Victim count &amp; vehicle type are saved on initial dispatch.
+                </p>
+              )}
             </div>
 
             {/* Rural Dead-Zone Toggle */}
