@@ -18,6 +18,7 @@ from app.schemas.contracts import (
     OfflineSOSPacket,
     WSEventType,
 )
+from app.services.mesh_relay import MeshRelayRequest, MeshRelayResponse, simulate_mesh_relay
 from app.services.offline_packet import decode_offline_packet, encode_offline_packet
 from app.ws.manager import ws_manager
 
@@ -27,6 +28,12 @@ router = APIRouter(prefix="/api/offline-sos", tags=["offline-sos"])
 @router.post("/encode", response_model=OfflineSOSEncodeResponse)
 def encode_sos_packet(payload: OfflineSOSPacket) -> OfflineSOSEncodeResponse:
     return encode_offline_packet(payload)
+
+
+@router.post("/mesh-relay", response_model=MeshRelayResponse)
+def run_mesh_relay_simulation(payload: MeshRelayRequest) -> MeshRelayResponse:
+    """Stateless public simulator for BLE / LoRa IN865 multi-hop relay & CRC-16 verification."""
+    return simulate_mesh_relay(payload)
 
 
 @router.post("/decode", response_model=OfflineSOSDecodeResponse)

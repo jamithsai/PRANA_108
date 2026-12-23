@@ -21,6 +21,7 @@ import {
 } from "@phosphor-icons/react";
 import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
 import { CartographyNav } from "@/components/ui/CartographyNav";
+import { MeshRelayCard } from "@/components/demo/MeshRelayCard";
 import { QrCanvas } from "@/components/QrCanvas";
 import { pranaApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -596,6 +597,14 @@ export default function DemoPage() {
                 </div>
               )}
             </section>
+
+            {/* Offline BLE / LoRa IN865 Mesh Relay Simulator (Public Sandbox) */}
+            <MeshRelayCard
+              lat={corridorMeta.crashPresets.primary.lat}
+              lng={corridorMeta.crashPresets.primary.lng}
+              corridorLabel={corridorMeta.crashPresets.primary.label}
+              medicalProfile={medicalProfile}
+            />
           </>
         )}
       </main>

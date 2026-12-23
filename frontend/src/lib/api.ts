@@ -16,6 +16,8 @@ import type {
   LanguageCode,
   MedicalProfileIn,
   MedicalProfileOut,
+  MeshRelayRequest,
+  MeshRelayResponse,
   NotifyContactsRequest,
   NotifyContactsResponse,
   OfflineSOSDecodeRequest,
@@ -274,6 +276,12 @@ export const pranaApi = {
 
   decodeOfflineSOS: (payload: OfflineSOSDecodeRequest) =>
     request<OfflineSOSDecodeResponse>("/api/offline-sos/decode", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  simulateMeshRelay: (payload: MeshRelayRequest) =>
+    request<MeshRelayResponse>("/api/offline-sos/mesh-relay", {
       method: "POST",
       body: JSON.stringify(payload),
     }),

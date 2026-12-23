@@ -565,6 +565,87 @@ export interface OfflineSOSDecodeResponse {
   incident: IncidentOut | null;
 }
 
+export type MeshMode = "BLE_ONLY" | "LORA_IN865" | "HYBRID_BLE_LORA";
+export type LoRaSF = 7 | 9 | 12;
+
+export interface MeshRelayRequest {
+  packet_b64?: string | null;
+  lat?: number;
+  lng?: number;
+  severity?: Severity;
+  mechanism?: IncidentMechanism;
+  avpu?: AVPUState;
+  airway_ok?: boolean;
+  heavy_bleeding?: boolean;
+  helmet_on?: boolean;
+  peak_g?: number;
+  blood_group?: BloodGroup;
+  medical_flags?: string[];
+  multi_victim?: boolean;
+  mode?: MeshMode;
+  lora_sf?: LoRaSF;
+  corrupt_one_bit?: boolean;
+}
+
+export interface MeshHopOut {
+  hop_index: number;
+  node_id: string;
+  node_type:
+    | "VICTIM_PHONE"
+    | "PASSING_VEHICLE_BLE"
+    | "HIGHWAY_LORA_POLE"
+    | "EMS_GATEWAY";
+  label: string;
+  transport: string;
+  rssi_dbm: number;
+  snr_db: number;
+  airtime_ms: number;
+  latency_ms: number;
+  ttl_remaining: number;
+  crc_valid: boolean;
+  frame_bytes: number;
+  status: "ORIGINATED" | "FORWARDED" | "DELIVERED" | "DROPPED_CRC";
+}
+
+export interface MeshDecodedSummaryOut {
+  severity: Severity;
+  mechanism: IncidentMechanism;
+  lat: number;
+  lng: number;
+  avpu: AVPUState;
+  peak_g: number;
+  blood_group: BloodGroup;
+  medical_flags: string[];
+  multi_victim: boolean;
+}
+
+export interface MeshRelayResponse {
+  mode: MeshMode;
+  packet_b64: string;
+  transmitted_packet_b64: string;
+  original_crc16_hex: string;
+  crc_valid: boolean;
+  corrupted_bit_flipped: boolean;
+  dropped_reason: string | null;
+  raw_payload_bytes: number;
+  mesh_header_bytes: number;
+  total_frame_bytes: number;
+  sms_char_length: number;
+  fits_single_ble_adv: boolean;
+  fits_single_sms: boolean;
+  lora_frequency_mhz: number;
+  lora_sf: LoRaSF;
+  lora_airtime_ms: number;
+  total_airtime_ms: number;
+  total_latency_ms: number;
+  dedupe_id_hex: string;
+  zero_pii_verified: boolean;
+  simulated_rf: boolean;
+  decoded_summary: MeshDecodedSummaryOut | null;
+  hops: MeshHopOut[];
+  spec_note: string;
+}
+
 export interface DatasetSourceOut {
   name: string;
   role: string;
