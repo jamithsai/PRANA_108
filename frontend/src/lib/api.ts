@@ -5,6 +5,7 @@ import type {
   CrashAssessmentResponse,
   DispatchAssignmentOut,
   EvalBenchmarkOut,
+  GreenCorridorPlanOut,
   HealthOut,
   HospitalOut,
   HospitalReadinessResponse,
@@ -248,6 +249,20 @@ export const pranaApi = {
       {
         method: "POST",
         body: JSON.stringify(payload),
+      }
+    ),
+
+  getGreenCorridor: (incidentId: string) =>
+    request<GreenCorridorPlanOut>(
+      `/api/ambulances/green-corridor/${encodeURIComponent(incidentId)}`
+    ),
+
+  setGreenCorridorOverride: (incidentId: string, enabled: boolean) =>
+    request<GreenCorridorPlanOut>(
+      `/api/ambulances/green-corridor/${encodeURIComponent(incidentId)}/override`,
+      {
+        method: "POST",
+        body: JSON.stringify({ enabled }),
       }
     ),
 

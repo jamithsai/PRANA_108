@@ -17,7 +17,12 @@ import {
 import "leaflet/dist/leaflet.css";
 import type { LayerGroup, Map as LeafletMap, TileLayer } from "leaflet";
 import { formatNH16Stretch } from "@/lib/format";
-import type { AmbulanceOut, HospitalOut, IncidentOut } from "@/lib/types";
+import type {
+  AmbulanceOut,
+  GreenCorridorPlanOut,
+  HospitalOut,
+  IncidentOut,
+} from "@/lib/types";
 
 interface CorridorMapProps {
   hospitals: HospitalOut[];
@@ -27,6 +32,7 @@ interface CorridorMapProps {
   activeAmbulance?: AmbulanceOut | null;
   onAdvanceAmbulance?: () => void;
   busy?: string | null;
+  greenCorridor?: GreenCorridorPlanOut | null;
 }
 
 const DEFAULT_CENTER: [number, number] = [20.295, 85.795];
@@ -88,6 +94,7 @@ interface LeafletStageProps {
   focusTarget?: { lat: number; lng: number; seq: number } | null;
   onRequestEnlarge?: () => void;
   isModal?: boolean;
+  greenCorridor?: GreenCorridorPlanOut | null;
 }
 
 function LeafletStage({
@@ -98,6 +105,7 @@ function LeafletStage({
   focusTarget,
   onRequestEnlarge,
   isModal = false,
+  greenCorridor = null,
 }: LeafletStageProps) {
   const prefersReduced = useReducedMotion();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -304,12 +312,12 @@ function LeafletStage({
           c[0],
         ]);
       L.polyline(recCoords, {
-        color: "#F2F0EA",
-        weight: 8,
-        opacity: 0.92,
+        color: greenCorridor?.wave_active ? "#D2F4E5" : "#F2F0EA",
+        weight: greenCorridor?.wave_active ? 10 : 8,
+        opacity: greenCorridor?.wave_active ? 0.96 : 0.92,
       }).addTo(group);
       L.polyline(recCoords, {
-        color: "#447A68",
+        color: greenCorridor?.wave_active ? "#159966" : "#447A68",
         weight: 4.5,
         opacity: 0.96,
       })
@@ -320,11 +328,77 @@ function LeafletStage({
               selectedIncident.recommended_eta_minutes != null
                 ? `Direct ETA: ${selectedIncident.recommended_eta_minutes.toFixed(1)} min`
                 : "Verified trauma-ready corridor",
+              ...(greenCorridor?.wave_active
+                ? [
+                    `Green Wave ACTIVE · ${greenCorridor.green_locked_count} signal(s) locked`,
+                  ]
+                : []),
             ],
-            "RECOMMENDED DIRECT ROUTE"
+            greenCorridor?.wave_active
+              ? "GREEN CORRIDOR ACTIVE"
+              : "RECOMMENDED DIRECT ROUTE"
           )
         )
         .addTo(group);
+    }
+
+    // 1b. Predictive Green Corridor traffic signal markers (crew-only overlay)
+    if (greenCorridor?.signals?.length) {
+      greenCorridor.signals.forEach((sig) => {
+        const isLocked = sig.state === "GREEN_LOCKED";
+        const isQueued = sig.state === "HOLD_QUEUE";
+        const isCleared = sig.state === "CLEARED";
+        const dotColor = isLocked
+          ? "#159966"
+          : isQueued
+            ? "#B8843E"
+            : isCleared
+              ? "#7E8E89"
+              : "#3B6E82";
+        const chipBg = isLocked
+          ? "#102A20"
+          : isQueued
+            ? "#4A3211"
+            : "#F2F0EA";
+        const chipFg = isLocked || isQueued ? "#F2F0EA" : "#1B2321";
+        const shortTag = isLocked
+          ? `G${sig.order}`
+          : isQueued
+            ? `Q`
+            : isCleared
+              ? `✓`
+              : `${sig.order}`;
+        const ringShadow = isLocked
+          ? "0 0 0 4px rgba(21,153,102,0.28), 0 3px 8px rgba(27,35,33,0.32)"
+          : "0 3px 8px rgba(27,35,33,0.26)";
+
+        const icon = L.divIcon({
+          className: "",
+          iconSize: [22, 22],
+          iconAnchor: [11, 11],
+          html: `<div title="${sig.name}" style="width:22px;height:22px;border-radius:999px;background:${chipBg};border:2px solid ${dotColor};color:${chipFg};font-family:var(--font-jetbrains),monospace;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:${ringShadow};cursor:pointer;">${shortTag}</div>`,
+        });
+
+        L.marker([sig.lat, sig.lng], { icon, zIndexOffset: 220 })
+          .bindPopup(
+            createPopupCard(
+              `${sig.order}. ${sig.name}`,
+              [
+                `Zone: ${sig.zone} · ${sig.distance_from_ambulance_km.toFixed(1)} km ahead`,
+                `ETA to junction: ${sig.eta_seconds}s · Window: ${sig.preemption_window}`,
+                `Est. delay saved: ${sig.estimated_saved_sec}s (simulated)`,
+              ],
+              isLocked
+                ? "GREEN WAVE LOCKED"
+                : isQueued
+                  ? "HOLD QUEUE (NEXT)"
+                  : isCleared
+                    ? "PASSED / CLEARED"
+                    : "SIGNAL STANDBY"
+            )
+          )
+          .addTo(group);
+      });
     }
 
     // 2. Hospital custom L.divIcon pins
@@ -448,6 +522,7 @@ function LeafletStage({
   }, [
     ambulances,
     computeFitBounds,
+    greenCorridor,
     hospitals,
     isModal,
     mapReady,
@@ -491,6 +566,9 @@ function LeafletStage({
     });
   };
 
+  const corridorShort =
+    hospitals[0]?.corridor === "hyderabad-nh65" ? "NH-65 / ORR" : "NH-16";
+
   return (
     <div
       onWheel={(e) => e.stopPropagation()}
@@ -499,79 +577,81 @@ function LeafletStage({
     >
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Non-overlapping Top Bar: Left Status Badge + Right Interactive Controls */}
-      <div className="pointer-events-none absolute top-3 inset-x-3 z-[800] flex flex-wrap items-center justify-between gap-2">
-        <div className="rounded-full border border-[#1B2321]/16 bg-[#F2F0EA]/96 px-3 py-1 font-mono text-[10px] font-bold text-[#3B6E82] shadow-sm">
-          {isModal
-            ? `NH-16 STREET CORRIDOR · ${tileSource} LIVE · SCROLL TO ZOOM`
-            : `NH-16 · ${tileSource} STREET MAP`}
-        </div>
-
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-          <div className="flex items-center rounded-full border border-[#1B2321]/16 bg-[#F2F0EA]/96 p-0.5 shadow-sm">
-            <button
-              type="button"
-              onClick={handleZoomIn}
-              aria-label="Zoom in"
-              title="Zoom in"
-              className="flex h-7 w-7 items-center justify-center rounded-full text-[#1B2321] hover:bg-[#D5DDD9] cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" weight="bold" />
-            </button>
-            <button
-              type="button"
-              onClick={handleZoomOut}
-              aria-label="Zoom out"
-              title="Zoom out"
-              className="flex h-7 w-7 items-center justify-center rounded-full text-[#1B2321] hover:bg-[#D5DDD9] cursor-pointer"
-            >
-              <Minus className="h-3.5 w-3.5" weight="bold" />
-            </button>
+      {/* Non-overlapping Top Stack: Controls Row + Selected Incident Banner */}
+      <div className="pointer-events-none absolute top-3 inset-x-3 z-[800] flex flex-col gap-2 items-start">
+        <div className="w-full flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-full border border-[#1B2321]/16 bg-[#F2F0EA]/96 px-3 py-1 font-mono text-[10px] font-bold text-[#3B6E82] shadow-sm">
+            {isModal
+              ? `${corridorShort} STREET CORRIDOR · ${tileSource} LIVE · SCROLL TO ZOOM`
+              : `${corridorShort} · ${tileSource} STREET MAP`}
           </div>
 
-          <button
-            type="button"
-            onClick={handleFitRoute}
-            className="inline-flex items-center gap-1 rounded-full border border-[#1B2321]/16 bg-[#F2F0EA]/96 hover:bg-[#D5DDD9] px-2.5 py-1.5 font-mono text-[10px] font-bold text-[#1B2321] shadow-sm cursor-pointer"
-          >
-            <Target className="h-3.5 w-3.5 text-[#447A68]" weight="bold" />
-            <span>Fit Route</span>
-          </button>
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center rounded-full border border-[#1B2321]/16 bg-[#F2F0EA]/96 p-0.5 shadow-sm">
+              <button
+                type="button"
+                onClick={handleZoomIn}
+                aria-label="Zoom in"
+                title="Zoom in"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-[#1B2321] hover:bg-[#D5DDD9] cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" weight="bold" />
+              </button>
+              <button
+                type="button"
+                onClick={handleZoomOut}
+                aria-label="Zoom out"
+                title="Zoom out"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-[#1B2321] hover:bg-[#D5DDD9] cursor-pointer"
+              >
+                <Minus className="h-3.5 w-3.5" weight="bold" />
+              </button>
+            </div>
 
-          <button
-            type="button"
-            onClick={handleFocusCrash}
-            disabled={!selectedIncident}
-            className="inline-flex items-center gap-1 rounded-full border border-[#1B2321]/16 bg-[#F2F0EA]/96 hover:bg-[#D5DDD9] px-2.5 py-1.5 font-mono text-[10px] font-bold text-[#1B2321] shadow-sm cursor-pointer disabled:opacity-45"
-          >
-            <Crosshair className="h-3.5 w-3.5 text-[#C96452]" weight="bold" />
-            <span>Focus Crash</span>
-          </button>
-
-          {!isModal && onRequestEnlarge && (
             <button
               type="button"
-              onClick={onRequestEnlarge}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#1B2321] hover:bg-[#2c3835] px-3 py-1.5 font-mono text-[10px] font-extrabold text-[#F2F0EA] shadow-md cursor-pointer transition-colors"
+              onClick={handleFitRoute}
+              className="inline-flex items-center gap-1 rounded-full border border-[#1B2321]/16 bg-[#F2F0EA]/96 hover:bg-[#D5DDD9] px-2.5 py-1.5 font-mono text-[10px] font-bold text-[#1B2321] shadow-sm cursor-pointer"
             >
-              <ArrowsOutSimple className="h-3.5 w-3.5" weight="bold" />
-              <span>Enlarge Map</span>
+              <Target className="h-3.5 w-3.5 text-[#447A68]" weight="bold" />
+              <span>Fit Route</span>
             </button>
-          )}
-        </div>
-      </div>
 
-      {/* Selected Incident Map Banner */}
-      {selectedIncident && (
-        <div className="pointer-events-none absolute top-14 left-3 z-[800] max-w-[calc(100%-24px)] truncate rounded-full border border-[#C96452]/40 bg-[#F2F0EA]/96 px-3 py-1 font-mono text-[10px] font-bold text-[#1B2321] shadow-sm">
-          <span className="text-[#C96452]">TRACKING:</span>{" "}
-          {formatNH16Stretch(selectedIncident.lat, selectedIncident.lng)} (
-          {selectedIncident.lat.toFixed(4)}, {selectedIncident.lng.toFixed(4)}) →{" "}
-          <span className="text-[#2F6150]">
-            {selectedIncident.matched_hospital_name || "Matching Hospital"}
-          </span>
+            <button
+              type="button"
+              onClick={handleFocusCrash}
+              disabled={!selectedIncident}
+              className="inline-flex items-center gap-1 rounded-full border border-[#1B2321]/16 bg-[#F2F0EA]/96 hover:bg-[#D5DDD9] px-2.5 py-1.5 font-mono text-[10px] font-bold text-[#1B2321] shadow-sm cursor-pointer disabled:opacity-45"
+            >
+              <Crosshair className="h-3.5 w-3.5 text-[#C96452]" weight="bold" />
+              <span>Focus Crash</span>
+            </button>
+
+            {!isModal && onRequestEnlarge && (
+              <button
+                type="button"
+                onClick={onRequestEnlarge}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#1B2321] hover:bg-[#2c3835] px-3 py-1.5 font-mono text-[10px] font-extrabold text-[#F2F0EA] shadow-md cursor-pointer transition-colors"
+              >
+                <ArrowsOutSimple className="h-3.5 w-3.5" weight="bold" />
+                <span>Enlarge Map</span>
+              </button>
+            )}
+          </div>
         </div>
-      )}
+
+        {/* Selected Incident Map Banner */}
+        {selectedIncident && (
+          <div className="max-w-full truncate rounded-full border border-[#C96452]/40 bg-[#F2F0EA]/96 px-3 py-1 font-mono text-[10px] font-bold text-[#1B2321] shadow-sm">
+            <span className="text-[#C96452]">TRACKING:</span>{" "}
+            {formatNH16Stretch(selectedIncident.lat, selectedIncident.lng)} (
+            {selectedIncident.lat.toFixed(4)}, {selectedIncident.lng.toFixed(4)}) →{" "}
+            <span className="text-[#2F6150]">
+              {selectedIncident.matched_hospital_name || "Matching Hospital"}
+            </span>
+          </div>
+        )}
+      </div>
 
       {/* Mineral Legend */}
       <div className="pointer-events-none absolute bottom-3 left-3 z-[800] flex flex-wrap items-center gap-2.5 rounded-full border border-[#1B2321]/14 bg-[#F2F0EA]/96 px-3.5 py-1.5 text-[11px] font-medium text-[#1B2321] shadow-sm">
@@ -591,6 +671,12 @@ function LeafletStage({
           <span className="h-0.5 w-4 border-t-2 border-dashed border-[#B8843E]" />{" "}
           Skipped Clinic Route
         </span>
+        {greenCorridor && (
+          <span className="flex items-center gap-1.5 font-bold text-[#0F6E4A]">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#159966]" /> Green
+            Wave Signals ({greenCorridor.green_locked_count} locked)
+          </span>
+        )}
       </div>
     </div>
   );
@@ -604,6 +690,7 @@ export function CorridorMap({
   activeAmbulance,
   onAdvanceAmbulance,
   busy,
+  greenCorridor = null,
 }: CorridorMapProps) {
   const [enlarged, setEnlarged] = useState(false);
   const [modalFocus, setModalFocus] = useState<{
@@ -677,6 +764,7 @@ export function CorridorMap({
                     selectedIncident={selectedIncident}
                     onSelectHospital={onSelectHospital}
                     focusTarget={modalFocus}
+                    greenCorridor={greenCorridor}
                   />
                 </div>
 
@@ -831,6 +919,7 @@ export function CorridorMap({
         selectedIncident={selectedIncident}
         onSelectHospital={onSelectHospital}
         onRequestEnlarge={() => setEnlarged(true)}
+        greenCorridor={greenCorridor}
       />
       {modalNode}
     </>

@@ -8,11 +8,14 @@ import {
   ArrowsClockwise,
   ArrowUpRight,
   CheckCircle,
+  Eye,
+  EyeSlash,
   Lightning,
   NavigationArrow,
   Radio,
   ShieldWarning,
   Sparkle,
+  TrafficSignal,
   WarningOctagon,
 } from "@phosphor-icons/react";
 import { CorridorMap } from "@/components/CorridorMap";
@@ -38,6 +41,7 @@ import { usePranaWebSocket } from "@/lib/ws";
 import type {
   AmbulanceOut,
   CrashAssessmentResponse,
+  GreenCorridorPlanOut,
   HospitalOut,
   IncidentDetailOut,
   IncidentOut,
@@ -59,6 +63,9 @@ export default function DispatchPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [flipTrapCard, setFlipTrapCard] = useState(true);
+  const [greenCorridor, setGreenCorridor] = useState<GreenCorridorPlanOut | null>(null);
+  const [showGreenWave, setShowGreenWave] = useState(true);
+  const [waveToast, setWaveToast] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     if (!isCrew) return;
@@ -90,11 +97,16 @@ export default function DispatchPage() {
     async (id: string | null) => {
       if (!id || !isCrew) {
         setDetail(null);
+        setGreenCorridor(null);
         return;
       }
       try {
-        const d = await pranaApi.getIncidentDetail(id);
+        const [d, gc] = await Promise.all([
+          pranaApi.getIncidentDetail(id),
+          pranaApi.getGreenCorridor(id).catch(() => null),
+        ]);
         setDetail(d);
+        setGreenCorridor(gc);
       } catch {
         // ignore if cancelled
       }
@@ -108,7 +120,9 @@ export default function DispatchPage() {
       setAmbulances([]);
       setHospitals([]);
       setDetail(null);
+      setGreenCorridor(null);
       setSelectedId(null);
+      setWaveToast(null);
       return;
     }
     let cancelled = false;
@@ -149,8 +163,14 @@ export default function DispatchPage() {
     let cancelled = false;
     const fetchDetail = async () => {
       try {
-        const d = await pranaApi.getIncidentDetail(selectedId);
-        if (!cancelled) setDetail(d);
+        const [d, gc] = await Promise.all([
+          pranaApi.getIncidentDetail(selectedId),
+          pranaApi.getGreenCorridor(selectedId).catch(() => null),
+        ]);
+        if (!cancelled) {
+          setDetail(d);
+          setGreenCorridor(gc);
+        }
       } catch {
         // ignore
       }
@@ -289,6 +309,32 @@ export default function DispatchPage() {
       await Promise.all([loadAll(), loadDetail(targetId)]);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Step advance failed");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleToggleGreenWave = async (enabled: boolean) => {
+    const targetId = selectedSummary?.id || selectedId;
+    if (!targetId) return;
+    setBusy("green-wave");
+    setErrorMsg(null);
+    setWaveToast(null);
+    try {
+      const plan = await pranaApi.setGreenCorridorOverride(targetId, enabled);
+      setGreenCorridor(plan);
+      setShowGreenWave(true);
+      setWaveToast(
+        enabled
+          ? `Green Wave override sent! ${plan.green_locked_count} signal(s) locked on ${plan.corridor_label} (${plan.control_desk}).`
+          : `Manual Green Wave override released for ${plan.incident_id} (${plan.control_desk}).`
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Failed to update Green Corridor signal lock"
+      );
     } finally {
       setBusy(null);
     }
@@ -671,7 +717,7 @@ export default function DispatchPage() {
           </div>
         </section>
 
-        {/* CENTER PANE: Interactive Leaflet NH-16 Corridor + 3D Flip Trap-vs-Match Card */}
+        {/* CENTER PANE: Interactive Leaflet Corridor + Green Wave Panel + 3D Flip Card */}
         <section className="lg:col-span-5 flex flex-col gap-4">
           <div className="flex-1 min-h-[410px]">
             <CorridorMap
@@ -681,8 +727,155 @@ export default function DispatchPage() {
               activeAmbulance={activeAmb}
               onAdvanceAmbulance={handleAdvanceAmbulance}
               busy={busy}
+              greenCorridor={isCrew && showGreenWave ? greenCorridor : null}
             />
           </div>
+
+          {/* Crew-Only Predictive Green Corridor Signal Preemption Panel */}
+          {isCrew && selectedSummary && greenCorridor && (
+            <div
+              style={{
+                background: "rgba(242, 240, 234, 0.96)",
+                boxShadow:
+                  "0 20px 44px -26px rgba(27,35,33,0.2), inset 0 1px 0 rgba(255,255,255,0.65)",
+              }}
+              className="rounded-3xl border border-[#159966]/35 p-4 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#159966] text-[#F2F0EA]">
+                    <TrafficSignal className="h-4 w-4" weight="fill" />
+                  </span>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#0F6E4A]">
+                        Green Corridor · Signal Preemption
+                      </h2>
+                      <span
+                        className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-extrabold ${
+                          greenCorridor.wave_active
+                            ? "bg-[#159966]/16 text-[#0F6E4A] border border-[#159966]/35"
+                            : "bg-[#D5DDD9] text-[#4A5854] border border-[#1B2321]/14"
+                        }`}
+                      >
+                        {greenCorridor.wave_active ? "WAVE ACTIVE" : "STANDBY"}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#4A5854]">
+                      {greenCorridor.control_desk}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowGreenWave((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#1B2321]/16 bg-[#D5DDD9]/70 hover:bg-[#D5DDD9] px-2.5 py-1 font-mono text-[10px] font-bold text-[#1B2321] cursor-pointer"
+                  >
+                    {showGreenWave ? (
+                      <Eye className="h-3.5 w-3.5 text-[#0F6E4A]" weight="bold" />
+                    ) : (
+                      <EyeSlash className="h-3.5 w-3.5 text-[#4A5854]" weight="bold" />
+                    )}
+                    <span>{showGreenWave ? "Overlay On" : "Overlay Off"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleToggleGreenWave(!greenCorridor.manual_override)
+                    }
+                    disabled={busy !== null}
+                    className={`rounded-full px-3 py-1 font-mono text-[10px] font-extrabold cursor-pointer transition-colors disabled:opacity-55 ${
+                      greenCorridor.manual_override
+                        ? "border border-[#B8843E]/45 bg-[#B8843E]/16 text-[#8A5D20] hover:bg-[#B8843E]/26"
+                        : "bg-[#159966] hover:bg-[#117e54] text-[#F2F0EA]"
+                    }`}
+                  >
+                    {busy === "green-wave"
+                      ? "Updating..."
+                      : greenCorridor.manual_override
+                        ? "Release Manual Lock"
+                        : "Lock Green Wave"}
+                  </button>
+                </div>
+              </div>
+
+              {waveToast && (
+                <div className="rounded-2xl border border-[#159966]/45 bg-[#159966]/12 px-3 py-2 text-[11px] font-bold text-[#0F6E4A] flex items-center gap-1.5">
+                  <CheckCircle className="h-4 w-4 shrink-0" weight="fill" />
+                  <span>{waveToast}</span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-3 gap-2 font-mono tabular-nums">
+                <div className="rounded-2xl border border-[#1B2321]/10 bg-[#D5DDD9]/75 p-2.5">
+                  <div className="text-[9px] font-semibold text-[#4A5854]">
+                    SIGNALS LOCKED
+                  </div>
+                  <div className="text-base font-extrabold text-[#0F6E4A]">
+                    {greenCorridor.green_locked_count} / {greenCorridor.total_signals}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-[#1B2321]/10 bg-[#D5DDD9]/75 p-2.5">
+                  <div className="text-[9px] font-semibold text-[#4A5854]">
+                    NEXT JUNCTION
+                  </div>
+                  <div className="text-xs font-extrabold text-[#1B2321] truncate">
+                    {greenCorridor.next_signal_name || "Route Cleared"}
+                  </div>
+                  <div className="text-[10px] font-bold text-[#3B6E82]">
+                    {greenCorridor.next_signal_eta_sec != null
+                      ? `ETA ${greenCorridor.next_signal_eta_sec}s`
+                      : "All passed"}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-[#1B2321]/10 bg-[#D5DDD9]/75 p-2.5">
+                  <div className="text-[9px] font-semibold text-[#4A5854]">
+                    EST. TIME SAVED
+                  </div>
+                  <div className="text-base font-extrabold text-[#3B6E82]">
+                    ~{greenCorridor.estimated_time_saved_sec}s
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {greenCorridor.signals.map((sig) => {
+                  const style =
+                    sig.state === "GREEN_LOCKED"
+                      ? "border-[#159966] bg-[#159966]/14 text-[#0F6E4A]"
+                      : sig.state === "HOLD_QUEUE"
+                        ? "border-[#B8843E]/60 bg-[#B8843E]/12 text-[#8A5D20]"
+                        : sig.state === "CLEARED"
+                          ? "border-[#1B2321]/15 bg-[#D5DDD9]/50 text-[#5F706B] line-through"
+                          : "border-[#3B6E82]/30 bg-[#F2F0EA] text-[#2B586B]";
+                  return (
+                    <div
+                      key={sig.id}
+                      className={`shrink-0 rounded-2xl border px-3 py-2 min-w-[148px] ${style}`}
+                    >
+                      <div className="flex items-center justify-between gap-2 font-mono text-[9px] font-extrabold">
+                        <span>#{sig.order} · {sig.state.replace("_", " ")}</span>
+                        <span>{sig.state === "CLEARED" ? "0m" : `${sig.distance_from_ambulance_km.toFixed(1)}km`}</span>
+                      </div>
+                      <div className="mt-0.5 text-[11px] font-bold text-[#1B2321] truncate">
+                        {sig.name}
+                      </div>
+                      <div className="font-mono text-[9px] opacity-85">
+                        {sig.preemption_window}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <p className="text-[10px] font-mono text-[#4A5854]">
+                {greenCorridor.integration_note}
+              </p>
+            </div>
+          )}
 
           {/* Interactive 3D Flip Comparison Card */}
           {selectedSummary && (

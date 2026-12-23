@@ -296,6 +296,47 @@ export interface AmbulanceLocationStepRequest {
   advance_step_pct?: number;
 }
 
+export type SignalState = "CLEARED" | "GREEN_LOCKED" | "HOLD_QUEUE" | "STANDBY";
+
+export interface GreenCorridorSignalOut {
+  id: string;
+  name: string;
+  zone: string;
+  lat: number;
+  lng: number;
+  order: number;
+  distance_from_start_km: number;
+  distance_from_ambulance_km: number;
+  eta_seconds: number;
+  state: SignalState;
+  preemption_window: string;
+  estimated_saved_sec: number;
+}
+
+export interface GreenCorridorPlanOut {
+  incident_id: string;
+  corridor: string;
+  corridor_label: string;
+  ambulance_id: string | null;
+  ambulance_callsign: string | null;
+  ambulance_progress_pct: number;
+  matched_hospital_name: string | null;
+  control_desk: string;
+  wave_active: boolean;
+  manual_override: boolean;
+  simulated_wave: boolean;
+  total_signals: number;
+  green_locked_count: number;
+  cleared_count: number;
+  estimated_time_saved_sec: number;
+  next_signal_name: string | null;
+  next_signal_eta_sec: number | null;
+  police_dispatch_preview: string;
+  integration_note: string;
+  updated_at: string;
+  signals: GreenCorridorSignalOut[];
+}
+
 export interface TriageUpdateRequest {
   avpu: AVPUState;
   airway_ok: boolean;

@@ -9,8 +9,14 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import AuthUser, require_roles
 from app.db.database import get_db
-from app.db.models import Ambulance
+from app.db.models import Ambulance, Incident
 from app.schemas.contracts import AmbulanceLocationStepRequest, AmbulanceOut, WSEventType
+from app.services.green_corridor import (
+    GreenCorridorOverrideRequest,
+    GreenCorridorPlanOut,
+    build_green_corridor_plan,
+    set_green_corridor_override,
+)
 from app.services.routing import advance_ambulance_step
 from app.ws.manager import ws_manager
 
@@ -28,6 +34,36 @@ def list_ambulances(
         query = query.filter(Ambulance.corridor == corridor)
     rows = query.order_by(Ambulance.callsign.asc()).all()
     return [a.to_schema() for a in rows]
+
+
+@router.get("/green-corridor/{incident_id}", response_model=GreenCorridorPlanOut)
+def get_green_corridor_plan(
+    incident_id: str,
+    _user: AuthUser = Depends(require_roles("ambulance_108", "admin")),
+    db: Session = Depends(get_db),
+) -> GreenCorridorPlanOut:
+    """Return predictive traffic-signal preemption plan strictly for 108 crew & admin."""
+    inc = db.get(Incident, incident_id)
+    if inc is None:
+        raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found")
+    amb = db.get(Ambulance, inc.assigned_ambulance_id) if inc.assigned_ambulance_id else None
+    return build_green_corridor_plan(inc, amb)
+
+
+@router.post("/green-corridor/{incident_id}/override", response_model=GreenCorridorPlanOut)
+def toggle_green_corridor_override(
+    incident_id: str,
+    payload: GreenCorridorOverrideRequest,
+    _user: AuthUser = Depends(require_roles("ambulance_108", "admin")),
+    db: Session = Depends(get_db),
+) -> GreenCorridorPlanOut:
+    """Activate or release simulated Green Wave signal lock strictly for 108 crew & admin."""
+    inc = db.get(Incident, incident_id)
+    if inc is None:
+        raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found")
+    set_green_corridor_override(incident_id, payload.enabled)
+    amb = db.get(Ambulance, inc.assigned_ambulance_id) if inc.assigned_ambulance_id else None
+    return build_green_corridor_plan(inc, amb)
 
 
 @router.post("/{ambulance_id}/step", response_model=AmbulanceOut)
