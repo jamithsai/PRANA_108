@@ -205,6 +205,11 @@ export const pranaApi = {
       `/api/incidents/${encodeURIComponent(incidentId)}/triage?lang=${lang}`
     ),
 
+  getIncidentFhirBundle: (incidentId: string, lang: LanguageCode = "en") =>
+    request<Record<string, unknown>>(
+      `/api/incidents/${encodeURIComponent(incidentId)}/fhir-bundle?lang=${lang}`
+    ),
+
   listHospitals: (corridor?: string) =>
     request<HospitalOut[]>(
       corridor

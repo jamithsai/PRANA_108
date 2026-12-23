@@ -9,6 +9,8 @@ import {
   ClipboardText,
   Clock,
   Copy,
+  DownloadSimple,
+  FileCode,
   FileText,
   Hospital,
   MapPin,
@@ -18,6 +20,7 @@ import {
   ShieldWarning,
   Siren,
   WarningOctagon,
+  XCircle,
 } from "@phosphor-icons/react";
 import { RoleGate } from "@/components/auth/RoleGate";
 import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
@@ -138,6 +141,23 @@ export default function HospitalPage() {
   const [busyField, setBusyField] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedEdarId, setCopiedEdarId] = useState<string | null>(null);
+  const [fhirBusyId, setFhirBusyId] = useState<string | null>(null);
+  const [fhirModal, setFhirModal] = useState<{
+    incidentId: string;
+    hospitalName: string;
+    bundle: Record<string, unknown>;
+    jsonText: string;
+    copied: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!fhirModal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFhirModal(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fhirModal]);
 
   const loadData = useCallback(async () => {
     try {
@@ -294,6 +314,55 @@ export default function HospitalPage() {
     } catch {
       // ignore
     }
+  };
+
+  const handleExportFhir = async (inc: IncidentOut) => {
+    setFhirBusyId(inc.id);
+    setErrorMsg(null);
+    try {
+      const bundle = await pranaApi.getIncidentFhirBundle(inc.id);
+      setFhirModal({
+        incidentId: inc.id,
+        hospitalName: inc.matched_hospital_name || selectedHospital?.name || "Trauma ER",
+        bundle,
+        jsonText: JSON.stringify(bundle, null, 2),
+        copied: false,
+      });
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to export FHIR R4 bundle."
+      );
+    } finally {
+      setFhirBusyId(null);
+    }
+  };
+
+  const handleCopyFhir = async () => {
+    if (!fhirModal) return;
+    try {
+      await navigator.clipboard.writeText(fhirModal.jsonText);
+      setFhirModal((prev) => (prev ? { ...prev, copied: true } : null));
+      setTimeout(() => {
+        setFhirModal((prev) => (prev ? { ...prev, copied: false } : null));
+      }, 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const handleDownloadFhir = () => {
+    if (!fhirModal) return;
+    const blob = new Blob([fhirModal.jsonText], {
+      type: "application/fhir+json;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `prana108-fhir-${fhirModal.incidentId}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -966,25 +1035,42 @@ export default function HospitalPage() {
                             Auto-Drafted MoRTH e-DAR &amp; PM-RAHAT Claim Stub
                           </span>
                         </div>
-                        {edar && (
-                          <button
-                            type="button"
-                            onClick={() => copyEdarStub(detail)}
-                            className="rounded-full border border-[#1B2321]/14 bg-[#F2F0EA] hover:bg-white px-3 py-1 font-mono text-[10px] font-bold text-[#2B586B] flex items-center gap-1 cursor-pointer"
-                          >
-                            {copiedEdarId === detail.id ? (
-                              <>
-                                <Check className="h-3 w-3 text-[#447A68]" />
-                                <span>Copied e-DAR JSON</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3 w-3" weight="bold" />
-                                <span>Copy e-DAR JSON</span>
-                              </>
-                            )}
-                          </button>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {(user?.role === "admin" || isInboundHere) && (
+                            <button
+                              type="button"
+                              disabled={fhirBusyId === inc.id}
+                              onClick={() => void handleExportFhir(inc)}
+                              className="rounded-full bg-[#447A68] hover:bg-[#356354] px-3 py-1 font-mono text-[10px] font-bold text-[#F2F0EA] flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                            >
+                              <FileCode className="h-3.5 w-3.5" weight="bold" />
+                              <span>
+                                {fhirBusyId === inc.id
+                                  ? "Building FHIR..."
+                                  : "Export FHIR / ABDM JSON"}
+                              </span>
+                            </button>
+                          )}
+                          {edar && (
+                            <button
+                              type="button"
+                              onClick={() => copyEdarStub(detail)}
+                              className="rounded-full border border-[#1B2321]/14 bg-[#F2F0EA] hover:bg-white px-3 py-1 font-mono text-[10px] font-bold text-[#2B586B] flex items-center gap-1 cursor-pointer"
+                            >
+                              {copiedEdarId === detail.id ? (
+                                <>
+                                  <Check className="h-3 w-3 text-[#447A68]" />
+                                  <span>Copied e-DAR JSON</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" weight="bold" />
+                                  <span>Copy e-DAR JSON</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       <div className="grid sm:grid-cols-3 gap-2 font-mono text-[11px]">
@@ -1038,6 +1124,104 @@ export default function HospitalPage() {
         </div>
         </RoleGate>
       </main>
+
+      {/* Explicit Confirmation Modal: HL7 FHIR R4 / ABDM Export */}
+      {fhirModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fhir-modal-title"
+          onClick={() => setFhirModal(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B2321]/55 backdrop-blur-[3px] p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl rounded-3xl border border-[#447A68]/45 bg-[#F2F0EA] p-6 shadow-[0_28px_60px_-20px_rgba(27,35,33,0.45)] space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#447A68] text-[#F2F0EA]">
+                  <FileCode className="h-6 w-6" weight="bold" />
+                </div>
+                <div>
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#447A68]">
+                    HL7 FHIR R4 · ABDM MIST PRE-ARRIVAL BUNDLE
+                  </div>
+                  <h3
+                    id="fhir-modal-title"
+                    className="text-lg font-extrabold text-[#1B2321]"
+                  >
+                    FHIR R4 / ABDM Bundle Ready!
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setFhirModal(null)}
+                className="rounded-full p-1.5 text-[#4A5854] hover:bg-[#1B2321]/10 cursor-pointer"
+              >
+                <XCircle className="h-5 w-5" weight="bold" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] font-bold">
+              <span className="rounded-full bg-[#D5DDD9] px-2.5 py-1 text-[#1B2321]">
+                Incident: {fhirModal.incidentId}
+              </span>
+              <span className="rounded-full bg-[#447A68]/15 px-2.5 py-1 text-[#2F6150]">
+                {fhirModal.hospitalName}
+              </span>
+              <span className="rounded-full bg-[#3B6E82]/14 px-2.5 py-1 text-[#2B586B]">
+                {Array.isArray(fhirModal.bundle.entry)
+                  ? `${fhirModal.bundle.entry.length} FHIR entries`
+                  : "Bundle"}
+              </span>
+            </div>
+
+            <pre className="max-h-72 overflow-auto rounded-2xl border border-[#1B2321]/14 bg-[#1B2321] p-4 font-mono text-[11px] leading-relaxed text-[#E7ECEA]">
+              {fhirModal.jsonText}
+            </pre>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyFhir()}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#1B2321] hover:bg-[#2F3B38] px-4 py-2 text-xs font-bold text-[#F2F0EA] cursor-pointer"
+                >
+                  {fhirModal.copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[#7DC4AC]" />
+                      <span>Copied JSON!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" weight="bold" />
+                      <span>Copy JSON</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadFhir}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#447A68] hover:bg-[#356354] px-4 py-2 text-xs font-bold text-[#F2F0EA] cursor-pointer"
+                >
+                  <DownloadSimple className="h-3.5 w-3.5" weight="bold" />
+                  <span>Download .json</span>
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFhirModal(null)}
+                className="rounded-full border border-[#1B2321]/18 bg-white px-4 py-2 text-xs font-bold text-[#1B2321] hover:bg-[#D5DDD9] cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

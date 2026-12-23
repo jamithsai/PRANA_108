@@ -7,11 +7,12 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from app.core.auth import AuthUser, get_optional_user
+from app.core.auth import AuthUser, get_optional_user, require_roles
 from app.db.database import get_db
-from app.db.models import Hospital, Incident
+from app.db.models import Ambulance, Hospital, Incident
 from app.schemas.contracts import (
     AVPUState,
     LanguageCode,
@@ -19,6 +20,7 @@ from app.schemas.contracts import (
     TriageUpdateRequest,
     WSEventType,
 )
+from app.services.fhir import build_fhir_mist_bundle
 from app.services.triage import build_triage_guidance
 from app.ws.manager import ws_manager
 
@@ -108,4 +110,51 @@ def get_incident_triage(
         helmet_on=inc.helmet_on,
         lang=lang,
         hospital=matched_hosp,
+    )
+
+
+@router.get("/{incident_id}/fhir-bundle")
+def get_incident_fhir_bundle(
+    incident_id: str,
+    lang: LanguageCode = Query(default=LanguageCode.EN),
+    user: AuthUser = Depends(require_roles("hospital_er", "admin")),
+    db: Session = Depends(get_db),
+) -> JSONResponse:
+    """Export HL7 FHIR R4 / ABDM MIST pre-arrival document bundle (hospital_er own-hospital or admin only)."""
+    inc = db.get(Incident, incident_id)
+    if inc is None:
+        raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found")
+
+    if user.role == "hospital_er" and inc.matched_hospital_id != user.hospital_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                f"Hospital ER account '{user.hospital_id}' may only export FHIR bundles "
+                f"for incidents routed to its own facility."
+            ),
+        )
+
+    matched_hosp = db.get(Hospital, inc.matched_hospital_id) if inc.matched_hospital_id else None
+    amb = db.get(Ambulance, inc.assigned_ambulance_id) if inc.assigned_ambulance_id else None
+    guidance = build_triage_guidance(
+        incident=inc,
+        avpu=AVPUState(inc.avpu),
+        airway_ok=inc.airway_ok,
+        heavy_bleeding=inc.heavy_bleeding,
+        helmet_on=inc.helmet_on,
+        lang=lang,
+        hospital=matched_hosp,
+    )
+    bundle = build_fhir_mist_bundle(
+        incident=inc,
+        hospital=matched_hosp,
+        ambulance=amb,
+        triage_guidance=guidance,
+    )
+    return JSONResponse(
+        content=bundle,
+        media_type="application/fhir+json",
+        headers={
+            "Content-Disposition": f'inline; filename="prana108-fhir-{inc.id}.json"'
+        },
     )
