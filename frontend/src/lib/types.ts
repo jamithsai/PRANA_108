@@ -302,6 +302,8 @@ export interface TriageUpdateRequest {
   heavy_bleeding: boolean;
   helmet_on: boolean;
   lang: LanguageCode;
+  victim_count?: number;
+  vehicle_type?: VehicleType;
 }
 
 export interface TriageStepOut {

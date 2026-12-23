@@ -442,13 +442,15 @@ class AmbulanceLocationStepRequest(BaseModel):
 
 
 class TriageUpdateRequest(BaseModel):
-    """Bystander DR-ABC / AVPU check inputs."""
+    """Bystander DR-ABC / AVPU check inputs and optional post-creation scene updates."""
 
     avpu: AVPUState = AVPUState.A
     airway_ok: bool = True
     heavy_bleeding: bool = False
     helmet_on: bool = False
     lang: LanguageCode = LanguageCode.EN
+    victim_count: Optional[int] = Field(default=None, ge=1, le=50)
+    vehicle_type: Optional[str] = Field(default=None, max_length=40)
 
 
 class TriageStepOut(BaseModel):

@@ -183,14 +183,22 @@ export const pranaApi = {
       { method: "POST" }
     ),
 
-  submitTriage: (incidentId: string, payload: TriageUpdateRequest) =>
-    request<TriageGuidanceOut>(
-      `/api/incidents/${encodeURIComponent(incidentId)}/triage`,
+  submitTriage: (
+    incidentId: string,
+    payload: TriageUpdateRequest,
+    trackingToken?: string | null
+  ) => {
+    const qs = trackingToken
+      ? `?tracking_token=${encodeURIComponent(trackingToken)}`
+      : "";
+    return request<TriageGuidanceOut>(
+      `/api/incidents/${encodeURIComponent(incidentId)}/triage${qs}`,
       {
         method: "POST",
         body: JSON.stringify(payload),
       }
-    ),
+    );
+  },
 
   getTriage: (incidentId: string, lang: LanguageCode = "en") =>
     request<TriageGuidanceOut>(

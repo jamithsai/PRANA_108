@@ -175,3 +175,89 @@ export function MapPinIcon({ size = 18, color = "#1B2321" }: IconProps) {
     </Svg>
   );
 }
+
+export function TimerIcon({ size = 20, color = "#1B2321" }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx="12" cy="13" r="8" stroke={color} strokeWidth={2} />
+      <Line x1="12" y1="9" x2="12" y2="13" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      <Line x1="12" y1="13" x2="15" y2="14.5" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      <Line x1="9" y1="2" x2="15" y2="2" stroke={color} strokeWidth={2} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function ZapIcon({ size = 20, color = "#1B2321" }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M13 2L4 14H11L10 22L20 10H13L13 2Z"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function LockIcon({ size = 20, color = "#1B2321" }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect x="5" y="11" width="14" height="10" rx="2" stroke={color} strokeWidth={2} />
+      <Path d="M8 11V7a4 4 0 0 1 8 0v4" stroke={color} strokeWidth={2} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function HospitalIcon({ size = 20, color = "#1B2321" }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect x="4" y="4" width="16" height="17" rx="2" stroke={color} strokeWidth={2} />
+      <Line x1="12" y1="8" x2="12" y2="14" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      <Line x1="9" y1="11" x2="15" y2="11" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      <Line x1="9" y1="21" x2="9" y2="17" stroke={color} strokeWidth={2} />
+      <Line x1="15" y1="21" x2="15" y2="17" stroke={color} strokeWidth={2} />
+    </Svg>
+  );
+}
+
+export function CheckCircleIcon({ size = 20, color = "#447A68" }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx="12" cy="12" r="9" stroke={color} strokeWidth={2} />
+      <Path d="M8.5 12.2L10.8 14.5L15.8 9.5" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function QrIcon({ size = 20, color = "#1B2321" }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect x="3" y="3" width="7" height="7" rx="1" stroke={color} strokeWidth={2} />
+      <Rect x="14" y="3" width="7" height="7" rx="1" stroke={color} strokeWidth={2} />
+      <Rect x="3" y="14" width="7" height="7" rx="1" stroke={color} strokeWidth={2} />
+      <Rect x="14" y="14" width="3" height="3" fill={color} />
+      <Rect x="18" y="18" width="3" height="3" fill={color} />
+      <Rect x="18" y="14" width="3" height="2" fill={color} />
+    </Svg>
+  );
+}
+
+export function LogOutIcon({ size = 18, color = "#1B2321" }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      <Polyline points="16 17 21 12 16 7" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <Line x1="21" y1="12" x2="9" y2="12" stroke={color} strokeWidth={2} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function UserIcon({ size = 20, color = "#1B2321" }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx="12" cy="8" r="4" stroke={color} strokeWidth={2} />
+      <Path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" stroke={color} strokeWidth={2} strokeLinecap="round" />
+    </Svg>
+  );
+}

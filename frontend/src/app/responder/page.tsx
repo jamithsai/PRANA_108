@@ -453,14 +453,25 @@ export default function ResponderPage() {
     setBusyAction("triage");
     setErrorMsg(null);
     try {
-      const guidance = await pranaApi.submitTriage(incident.id, {
-        avpu,
-        airway_ok: airwayOk,
-        heavy_bleeding: heavyBleeding,
-        helmet_on: helmetOn,
-        lang,
-      });
+      const guidance = await pranaApi.submitTriage(
+        incident.id,
+        {
+          avpu,
+          airway_ok: airwayOk,
+          heavy_bleeding: heavyBleeding,
+          helmet_on: helmetOn,
+          lang,
+          victim_count: victimCount,
+          vehicle_type: vehicleType,
+        },
+        incident.tracking_token
+      );
       setTriageGuidance(guidance);
+      setIncident((prev) =>
+        prev
+          ? { ...prev, victim_count: victimCount, vehicle_type: vehicleType }
+          : prev
+      );
       setTriageSentPopup(guidance);
     } catch (err) {
       setErrorMsg(
@@ -1049,9 +1060,10 @@ export default function ResponderPage() {
               )}
               {incident && (
                 <p className="text-[11px] text-[#4A5854]">
-                  Triage &amp; Medical ID updates below sync directly to this
-                  active incident (<code className="font-mono">{incident.id}</code>
-                  ). Victim count &amp; vehicle type are saved on initial dispatch.
+                  Victim count, vehicle type, triage &amp; Medical ID updates
+                  sync directly to this active incident (
+                  <code className="font-mono">{incident.id}</code>) when you tap{" "}
+                  <strong>Update Triage</strong>.
                 </p>
               )}
             </div>

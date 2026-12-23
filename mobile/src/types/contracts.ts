@@ -23,7 +23,24 @@ export type IncidentStatus =
 
 export type AVPUState = "A" | "V" | "P" | "U";
 
-export type LanguageCode = "en" | "hi" | "or";
+export type LanguageCode = "en" | "hi" | "or" | "te";
+
+export type CorridorId = "odisha-nh16" | "hyderabad-nh65";
+
+export type UserRole = "ambulance_108" | "hospital_er" | "admin";
+
+export type BloodGroup =
+  | "UNKNOWN"
+  | "A+"
+  | "A-"
+  | "B+"
+  | "B-"
+  | "AB+"
+  | "AB-"
+  | "O+"
+  | "O-";
+
+export type VehicleType = "TWO_WHEELER" | "CAR" | "HEAVY_VEHICLE";
 
 export type AmbulanceStatus =
   | "AVAILABLE"
@@ -38,6 +55,108 @@ export type FacilityType =
   | "DISTRICT_HOSPITAL"
   | "CHC"
   | "PHC";
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  hospital_id: string | null;
+  ambulance_id: string | null;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: "bearer";
+  expires_in: number;
+  user: AuthUser;
+}
+
+export interface EmergencyContactIn {
+  name: string;
+  relation: string;
+  phone: string;
+}
+
+export interface ContactAlertOut {
+  contact_name: string;
+  relation: string;
+  phone: string;
+  channel: "SMS_GATEWAY" | "NATIVE_SMS";
+  status: "ALERTED";
+  message_preview: string;
+  sent_at: string;
+}
+
+export interface MedicalProfileIn {
+  id?: string | null;
+  full_name: string;
+  age?: number | null;
+  phone?: string | null;
+  blood_group: BloodGroup;
+  abha_id?: string | null;
+  surgical_red_flags: string[];
+  allergies: string;
+  medications: string;
+  medical_notes: string;
+  contacts: EmergencyContactIn[];
+  auto_alert_contacts: boolean;
+}
+
+export interface MedicalProfileOut extends MedicalProfileIn {
+  id: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SafetyCheckGpsPoint {
+  lat: number;
+  lng: number;
+}
+
+export interface SafetyCheckStepRequest {
+  stage: 1 | 2 | 3;
+  lat: number;
+  lng: number;
+  previous_gps: SafetyCheckGpsPoint[];
+  on_highway?: boolean;
+  gps_moved_threshold_m?: number;
+  profile_id?: string | null;
+  medical_profile?: MedicalProfileIn | null;
+  victim_count?: number;
+  vehicle_type?: VehicleType;
+  lang?: LanguageCode;
+}
+
+export interface SafetyCheckStepResponse {
+  status: string;
+  stage: number;
+  max_stages: number;
+  family_alerts_sent: ContactAlertOut[];
+  dispatch_triggered: boolean;
+  highway_team_alerted: boolean;
+  gps_stationary: boolean;
+  max_distance_moved_m: number;
+  next_reminder_minutes: number | null;
+  message: string;
+  incident: IncidentOut | null;
+}
+
+export interface NotifyContactsRequest {
+  contacts: EmergencyContactIn[];
+  profile_id?: string | null;
+  channel?: "SMS_GATEWAY" | "NATIVE_SMS";
+  blood_group?: BloodGroup;
+  pre_op_red_flags?: string[];
+  abha_id?: string | null;
+  medical_summary?: string | null;
+}
+
+export interface NotifyContactsResponse {
+  incident_id: string;
+  alerts_sent: ContactAlertOut[];
+  incident: IncidentOut | null;
+}
 
 export interface IMUSample {
   t_ms: number;
@@ -83,6 +202,28 @@ export interface TelemetryIngestRequest {
   mechanism_hint?: IncidentMechanism;
   lang?: LanguageCode;
   auto_create_incident?: boolean;
+  victim_count?: number;
+  vehicle_type?: VehicleType;
+  medical_profile?: MedicalProfileIn | null;
+}
+
+export interface IncidentCreate {
+  lat: number;
+  lng: number;
+  severity?: Severity;
+  mechanism?: IncidentMechanism;
+  avpu?: AVPUState;
+  airway_ok?: boolean;
+  heavy_bleeding?: boolean;
+  helmet_on?: boolean;
+  lang?: LanguageCode;
+  victim_count?: number;
+  vehicle_type?: VehicleType;
+  blood_group?: BloodGroup;
+  pre_op_red_flags?: string[];
+  abha_id?: string | null;
+  medical_summary?: string | null;
+  medical_profile?: MedicalProfileIn | null;
 }
 
 export interface GeoJSONLineString {
@@ -92,6 +233,7 @@ export interface GeoJSONLineString {
 
 export interface HospitalOut {
   id: string;
+  corridor?: CorridorId;
   name: string;
   facility_type: FacilityType;
   corridor_zone: string;
@@ -110,6 +252,19 @@ export interface HospitalOut {
   updated_at: string;
 }
 
+export interface HospitalReadinessUpdate {
+  has_ct?: boolean;
+  has_blood_bank?: boolean;
+  has_neuro?: boolean;
+  icu_beds_free?: number;
+  ot_ready?: boolean;
+}
+
+export interface HospitalReadinessResponse {
+  hospital: HospitalOut;
+  rerouted_dispatches: unknown[];
+}
+
 export interface HospitalMatchCandidate {
   hospital: HospitalOut;
   distance_km: number;
@@ -122,6 +277,7 @@ export interface HospitalMatchCandidate {
 
 export interface AmbulanceOut {
   id: string;
+  corridor?: CorridorId;
   callsign: string;
   vehicle_type: "ALS" | "BLS";
   base_station: string;
@@ -142,6 +298,8 @@ export interface TriageUpdateRequest {
   heavy_bleeding: boolean;
   helmet_on: boolean;
   lang: LanguageCode;
+  victim_count?: number;
+  vehicle_type?: VehicleType;
 }
 
 export interface TriageStepOut {
@@ -182,6 +340,10 @@ export interface EDARStubOut {
   mist_t: string;
   matched_hospital_name: string | null;
   eta_minutes: number | null;
+  abha_id?: string | null;
+  blood_group?: BloodGroup;
+  pre_op_red_flags?: string[];
+  pre_auth_status?: string;
 }
 
 export interface TriageGuidanceOut {
@@ -202,6 +364,8 @@ export interface TriageGuidanceOut {
 
 export interface IncidentOut {
   id: string;
+  corridor?: CorridorId;
+  tracking_token?: string | null;
   lat: number;
   lng: number;
   severity: Severity;
@@ -229,6 +393,13 @@ export interface IncidentOut {
   airway_ok: boolean;
   heavy_bleeding: boolean;
   helmet_on: boolean;
+  victim_count?: number;
+  vehicle_type?: string;
+  blood_group?: BloodGroup;
+  pre_op_red_flags?: string[];
+  abha_id?: string | null;
+  medical_summary?: string | null;
+  contact_alerts_sent?: ContactAlertOut[];
   created_at: string;
   updated_at: string;
   cancel_deadline_at: string | null;
@@ -238,6 +409,12 @@ export interface IncidentDetailOut extends IncidentOut {
   hospital_candidates: HospitalMatchCandidate[];
   assigned_ambulance: AmbulanceOut | null;
   triage_guidance: TriageGuidanceOut | null;
+}
+
+export interface PublicIncidentTrackOut {
+  incident: IncidentOut;
+  assigned_ambulance: AmbulanceOut | null;
+  destination_hospital: HospitalOut | null;
 }
 
 export interface CrashAssessmentResponse {
@@ -270,34 +447,40 @@ export interface OfflineSOSPacket {
   heavy_bleeding: boolean;
   helmet_on: boolean;
   peak_g: number;
-  timestamp_epoch_min?: number | null;
+  timestamp_epoch_min?: number;
   crc16?: number | null;
+  blood_group?: BloodGroup;
+  medical_flags?: string[];
+  multi_victim?: boolean;
 }
 
 export interface OfflineSOSEncodeResponse {
   packet_b64: string;
   byte_length: number;
   crc16_hex: string;
+  fits_single_sms?: boolean;
   payload: OfflineSOSPacket;
 }
 
 export interface OfflineSOSDecodeResponse {
   valid_checksum: boolean;
-  byte_length: number;
   crc16_hex: string;
+  byte_length: number;
   payload: OfflineSOSPacket;
   incident: IncidentOut | null;
+  blood_group?: BloodGroup;
+  medical_flags?: string[];
+  multi_victim?: boolean;
 }
 
 export interface HealthOut {
-  status: "ok" | "degraded";
-  service: string;
+  status: string;
+  app: string;
   version: string;
   database_ok: boolean;
   hospitals_seeded: number;
   ambulances_seeded: number;
-  active_ws_clients: number;
-  timestamp: string;
+  ws_connections: number;
 }
 
 export interface APIErrorResponse {

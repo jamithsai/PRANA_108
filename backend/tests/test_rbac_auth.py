@@ -203,3 +203,74 @@ def test_public_incident_tracking_privacy_and_redaction(client: TestClient):
     cancel_ok = client.post(f"/api/incidents/{inc_id}/cancel?tracking_token={tracking_token}")
     assert cancel_ok.status_code == 200
     assert cancel_ok.json()["status"] == "CANCELLED"
+
+
+def test_post_creation_victim_count_and_vehicle_type_authorization(client: TestClient):
+    create_res = client.post(
+        "/api/incidents",
+        json={
+            "lat": 20.2038,
+            "lng": 85.7292,
+            "severity": "CRITICAL",
+            "mechanism": "TWO_WHEELER_COLLISION",
+            "victim_count": 1,
+            "vehicle_type": "TWO_WHEELER",
+        },
+    )
+    assert create_res.status_code == 201, create_res.text
+    inc = create_res.json()
+    inc_id = inc["id"]
+    tracking_token = inc["tracking_token"]
+
+    edit_payload = {
+        "avpu": "P",
+        "airway_ok": True,
+        "heavy_bleeding": True,
+        "helmet_on": True,
+        "lang": "en",
+        "victim_count": 3,
+        "vehicle_type": "CAR",
+    }
+
+    # Unauthenticated and wrong token must be rejected
+    assert client.post(f"/api/incidents/{inc_id}/triage", json=edit_payload).status_code == 401
+    assert (
+        client.post(
+            f"/api/incidents/{inc_id}/triage?tracking_token=trk-wrong",
+            json=edit_payload,
+        ).status_code
+        == 401
+    )
+
+    # Hospital ER without owner token cannot mutate victim_count / vehicle_type
+    er_headers = _login(client, "er.aiims@prana108.in", "Prana108!Aiims")
+    assert (
+        client.post(
+            f"/api/incidents/{inc_id}/triage",
+            json=edit_payload,
+            headers=er_headers,
+        ).status_code
+        == 401
+    )
+
+    # Owner with valid tracking_token succeeds and persists changes
+    owner_ok = client.post(
+        f"/api/incidents/{inc_id}/triage?tracking_token={tracking_token}",
+        json=edit_payload,
+    )
+    assert owner_ok.status_code == 200, owner_ok.text
+    tracked = client.get(f"/api/incidents/track/{tracking_token}").json()["incident"]
+    assert tracked["victim_count"] == 3
+    assert tracked["vehicle_type"] == "CAR"
+
+    # Authorized 108 crew can also update victim_count / vehicle_type
+    amb_headers = _login(client, "dispatch@prana108.in", "Prana108!Amb")
+    amb_ok = client.post(
+        f"/api/incidents/{inc_id}/triage",
+        json={**edit_payload, "victim_count": 2, "vehicle_type": "HEAVY_VEHICLE"},
+        headers=amb_headers,
+    )
+    assert amb_ok.status_code == 200, amb_ok.text
+    tracked2 = client.get(f"/api/incidents/track/{tracking_token}").json()["incident"]
+    assert tracked2["victim_count"] == 2
+    assert tracked2["vehicle_type"] == "HEAVY_VEHICLE"
