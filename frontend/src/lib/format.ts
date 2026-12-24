@@ -18,9 +18,12 @@ const MECHANISM_LABELS: Record<string, string> = {
 const STATUS_LABELS: Record<IncidentStatus, string> = {
   PENDING_CONFIRMATION: "Waiting 10s Confirm",
   ACTIVE: "Needs Dispatch",
+  ACKNOWLEDGED: "Acknowledged by 108",
   DISPATCHED: "108 Dispatched",
   EN_ROUTE_TO_HOSPITAL: "En Route to ER",
   ARRIVED: "Arrived at ER",
+  HANDOVER: "ER Handover Done",
+  CLOSED: "Episode Closed",
   CANCELLED: "Cancelled",
 };
 

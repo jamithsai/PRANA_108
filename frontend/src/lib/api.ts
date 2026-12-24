@@ -10,10 +10,13 @@ import type {
   HospitalOut,
   HospitalReadinessResponse,
   HospitalReadinessUpdate,
+  HospitalResponseRequest,
   IncidentCreate,
   IncidentDetailOut,
+  IncidentLifecycleOut,
   IncidentOut,
   LanguageCode,
+  LifecycleStageRequest,
   MedicalProfileIn,
   MedicalProfileOut,
   MeshRelayRequest,
@@ -347,4 +350,37 @@ export const pranaApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  getIncidentLifecycle: (incidentId: string, trackingToken?: string | null) => {
+    const qs = trackingToken
+      ? `?tracking_token=${encodeURIComponent(trackingToken)}`
+      : "";
+    return request<IncidentLifecycleOut>(
+      `/api/incidents/${encodeURIComponent(incidentId)}/lifecycle${qs}`
+    );
+  },
+
+  submitHospitalResponse: (
+    incidentId: string,
+    payload: HospitalResponseRequest
+  ) =>
+    request<IncidentLifecycleOut>(
+      `/api/incidents/${encodeURIComponent(incidentId)}/hospital-response`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  advanceLifecycleStage: (
+    incidentId: string,
+    payload: LifecycleStageRequest
+  ) =>
+    request<IncidentLifecycleOut>(
+      `/api/incidents/${encodeURIComponent(incidentId)}/lifecycle-stage`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    ),
 };

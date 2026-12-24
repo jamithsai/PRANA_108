@@ -42,9 +42,12 @@ class IncidentMechanism(str, Enum):
 class IncidentStatus(str, Enum):
     PENDING_CONFIRMATION = "PENDING_CONFIRMATION"
     ACTIVE = "ACTIVE"
+    ACKNOWLEDGED = "ACKNOWLEDGED"
     DISPATCHED = "DISPATCHED"
     EN_ROUTE_TO_HOSPITAL = "EN_ROUTE_TO_HOSPITAL"
     ARRIVED = "ARRIVED"
+    HANDOVER = "HANDOVER"
+    CLOSED = "CLOSED"
     CANCELLED = "CANCELLED"
 
 
@@ -626,6 +629,42 @@ class HospitalReadinessResponse(BaseModel):
     rerouted_dispatches: list[DispatchAssignmentOut] = Field(default_factory=list)
 
 
+class LifecycleEventOut(BaseModel):
+    stage: str
+    label: str
+    actor_role: str
+    note: str = ""
+    timestamp: str
+
+
+class IncidentLifecycleOut(BaseModel):
+    incident_id: str
+    current_status: str
+    matched_hospital_id: Optional[str] = None
+    matched_hospital_name: Optional[str] = None
+    assigned_ambulance_id: Optional[str] = None
+    hospital_ack_status: Literal["PENDING", "ACCEPTED", "DECLINED_REROUTED"] = "PENDING"
+    hospital_ack_reason: str = ""
+    declined_hospital_ids: list[str] = Field(default_factory=list)
+    events: list[LifecycleEventOut] = Field(default_factory=list)
+
+
+class HospitalResponseRequest(BaseModel):
+    decision: Literal["ACCEPT", "DECLINE"]
+    reason: str = Field(default="", max_length=240)
+
+
+class LifecycleStageRequest(BaseModel):
+    stage: Literal[
+        "ACKNOWLEDGED",
+        "EN_ROUTE_TO_HOSPITAL",
+        "ARRIVED",
+        "HANDOVER",
+        "CLOSED",
+    ]
+    note: str = Field(default="", max_length=240)
+
+
 # ---------------------------------------------------------------------------
 # 6. Offline <160-byte SMS/QR SOS Packet (v1 29B & v2 31B with Medical Flag)
 # ---------------------------------------------------------------------------
@@ -721,6 +760,8 @@ class EvalBenchmarkOut(BaseModel):
     harsh_brake_false_positive_rate: float = Field(..., ge=0.0, le=1.0)
     failure_modes: list[FailureModeOut]
     honest_limitations: list[str]
+    baseline_comparison: Optional[dict[str, Any]] = None
+    latency_ms: Optional[dict[str, Any]] = None
 
 
 # ---------------------------------------------------------------------------

@@ -23,6 +23,7 @@ import {
 } from "@phosphor-icons/react";
 import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
 import { CartographyNav } from "@/components/ui/CartographyNav";
+import { IncidentLifecycleStrip } from "@/components/ui/IncidentLifecycleStrip";
 import { Tilt3DCard } from "@/components/ui/Tilt3DCard";
 import { QrCanvas } from "@/components/QrCanvas";
 import {
@@ -40,6 +41,7 @@ import type {
   AVPUState,
   BloodGroup,
   EmergencyContactIn,
+  IncidentLifecycleOut,
   IncidentOut,
   LanguageCode,
   MedicalProfileIn,
@@ -69,6 +71,7 @@ export default function ResponderPage() {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [incident, setIncident] = useState<IncidentOut | null>(null);
+  const [lifecycle, setLifecycle] = useState<IncidentLifecycleOut | null>(null);
   const [countdownSec, setCountdownSec] = useState<number | null>(null);
   const [dispatchLocked, setDispatchLocked] = useState(false);
   const [cancelledNotice, setCancelledNotice] = useState(false);
@@ -256,6 +259,27 @@ export default function ResponderPage() {
       .then((g) => setTriageGuidance(g))
       .catch(() => {});
   }, [lang, incident]);
+
+  useEffect(() => {
+    const incId = incident?.id;
+    const tok = incident?.tracking_token ?? getMyTrackingToken();
+    if (!incId || !tok || incident?.status === "CANCELLED") return;
+    let cancelled = false;
+    const fetchLc = () => {
+      pranaApi
+        .getIncidentLifecycle(incId, tok)
+        .then((lc) => {
+          if (!cancelled) setLifecycle(lc);
+        })
+        .catch(() => {});
+    };
+    fetchLc();
+    const timer = setInterval(fetchLc, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [incident?.id, incident?.tracking_token, incident?.status]);
 
   const toggleLiveSensors = async () => {
     if (sensorsArmed) {
@@ -868,6 +892,11 @@ export default function ResponderPage() {
                 {incident.referral_trap_reason || "Lacks CT/Trauma readiness"}).
               </div>
             )}
+            <IncidentLifecycleStrip
+              lifecycle={lifecycle}
+              incidentId={incident.id}
+              compact
+            />
           </section>
         )}
 
@@ -1120,6 +1149,9 @@ export default function ResponderPage() {
                 </div>
                 <p className="text-xs text-[#1B2321]/75 mt-0.5">
                   {t.offlineCardSub}
+                </p>
+                <p className="text-[11px] font-mono font-semibold text-[#8A5D20] mt-1">
+                  Channel limits: SMS needs cellular signal · QR needs a nearby scanner · BLE/LoRa needs a reachable gateway.
                 </p>
               </div>
               <span className="rounded-full bg-[#447A68]/18 px-3 py-1 font-mono text-xs font-bold text-[#2F5B4C] tabular-nums shrink-0">

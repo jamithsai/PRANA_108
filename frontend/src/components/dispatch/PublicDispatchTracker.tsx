@@ -14,6 +14,7 @@ import {
   XCircle,
 } from "@phosphor-icons/react";
 import { CorridorMap } from "@/components/CorridorMap";
+import { IncidentLifecycleStrip } from "@/components/ui/IncidentLifecycleStrip";
 import { pranaApi } from "@/lib/api";
 import { useCorridor } from "@/lib/corridor";
 import {
@@ -23,13 +24,14 @@ import {
 } from "@/lib/format";
 import { buildHighwayCrashTelemetry } from "@/lib/scenarios";
 import { getMyTrackingToken, saveMyTrackingToken } from "@/lib/tracking";
-import type { PublicIncidentTrackOut } from "@/lib/types";
+import type { IncidentLifecycleOut, PublicIncidentTrackOut } from "@/lib/types";
 
 export function PublicDispatchTracker() {
   const { meta } = useCorridor();
   const [token, setToken] = useState<string | null>(null);
   const [inputCode, setInputCode] = useState("");
   const [trackData, setTrackData] = useState<PublicIncidentTrackOut | null>(null);
+  const [lifecycle, setLifecycle] = useState<IncidentLifecycleOut | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -42,10 +44,17 @@ export function PublicDispatchTracker() {
       if (seq !== seqRef.current) return;
       setTrackData(data);
       setError(null);
+      if (data.incident?.id) {
+        const lc = await pranaApi
+          .getIncidentLifecycle(data.incident.id, tok)
+          .catch(() => null);
+        if (seq === seqRef.current) setLifecycle(lc);
+      }
     } catch {
       if (seq !== seqRef.current) return;
       setError("Could not find an active emergency for that tracking code.");
       setTrackData(null);
+      setLifecycle(null);
       saveMyTrackingToken(null);
       setToken(null);
     }
@@ -352,6 +361,12 @@ export function PublicDispatchTracker() {
                 )}
               </div>
             )}
+
+            <IncidentLifecycleStrip
+              lifecycle={lifecycle}
+              incidentId={incident.id}
+              compact
+            />
 
             <Link
               href="/responder"

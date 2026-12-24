@@ -22,6 +22,7 @@ import { CorridorMap } from "@/components/CorridorMap";
 import { PublicDispatchTracker } from "@/components/dispatch/PublicDispatchTracker";
 import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
 import { CartographyNav } from "@/components/ui/CartographyNav";
+import { IncidentLifecycleStrip } from "@/components/ui/IncidentLifecycleStrip";
 import { useAuth } from "@/lib/auth";
 import { useCorridor } from "@/lib/corridor";
 import { pranaApi } from "@/lib/api";
@@ -44,7 +45,9 @@ import type {
   GreenCorridorPlanOut,
   HospitalOut,
   IncidentDetailOut,
+  IncidentLifecycleOut,
   IncidentOut,
+  LifecycleStageTarget,
 } from "@/lib/types";
 
 export default function DispatchPage() {
@@ -64,6 +67,8 @@ export default function DispatchPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [flipTrapCard, setFlipTrapCard] = useState(true);
   const [greenCorridor, setGreenCorridor] = useState<GreenCorridorPlanOut | null>(null);
+  const [lifecycle, setLifecycle] = useState<IncidentLifecycleOut | null>(null);
+  const [lifecycleToast, setLifecycleToast] = useState<string | null>(null);
   const [showGreenWave, setShowGreenWave] = useState(true);
   const [waveToast, setWaveToast] = useState<string | null>(null);
 
@@ -98,15 +103,18 @@ export default function DispatchPage() {
       if (!id || !isCrew) {
         setDetail(null);
         setGreenCorridor(null);
+        setLifecycle(null);
         return;
       }
       try {
-        const [d, gc] = await Promise.all([
+        const [d, gc, lc] = await Promise.all([
           pranaApi.getIncidentDetail(id),
           pranaApi.getGreenCorridor(id).catch(() => null),
+          pranaApi.getIncidentLifecycle(id).catch(() => null),
         ]);
         setDetail(d);
         setGreenCorridor(gc);
+        setLifecycle(lc);
       } catch {
         // ignore if cancelled
       }
@@ -165,13 +173,15 @@ export default function DispatchPage() {
     let cancelled = false;
     const fetchDetail = async () => {
       try {
-        const [d, gc] = await Promise.all([
+        const [d, gc, lc] = await Promise.all([
           pranaApi.getIncidentDetail(selectedId),
           pranaApi.getGreenCorridor(selectedId).catch(() => null),
+          pranaApi.getIncidentLifecycle(selectedId).catch(() => null),
         ]);
         if (!cancelled) {
           setDetail(d);
           setGreenCorridor(gc);
+          setLifecycle(lc);
         }
       } catch {
         // ignore
@@ -320,6 +330,28 @@ export default function DispatchPage() {
     }
   };
 
+  const handleCrewStage = async (stage: LifecycleStageTarget, note: string) => {
+    const targetId = selectedSummary?.id || selectedId;
+    if (!targetId) return;
+    setBusy(`stage-${stage}`);
+    setErrorMsg(null);
+    setLifecycleToast(null);
+    try {
+      const updated = await pranaApi.advanceLifecycleStage(targetId, { stage, note });
+      setLifecycle(updated);
+      setLifecycleToast(
+        `Status updated to ${stage.replaceAll("_", " ")} for ${targetId}.`
+      );
+      await Promise.all([loadAll(), loadDetail(targetId)]);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to update lifecycle stage."
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const handleToggleGreenWave = async (enabled: boolean) => {
     const targetId = selectedSummary?.id || selectedId;
     if (!targetId) return;
@@ -379,6 +411,9 @@ export default function DispatchPage() {
             </h1>
             <span className="rounded-full border border-[#1B2321]/12 bg-[#D5DDD9] px-3 py-0.5 font-mono text-[11px] font-bold text-[#3B6E82] tabular-nums">
               {incidents.length} ACTIVE CRASHES · {ambulances.length} AMBULANCES
+            </span>
+            <span className="rounded-full border border-[#B8843E]/40 bg-[#B8843E]/12 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-[#8A5D20]">
+              DEMO / SIMULATED FLEET
             </span>
           </div>
 
@@ -1057,32 +1092,69 @@ export default function DispatchPage() {
             )}
 
             {isCrew ? (
-              <div className="grid sm:grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleDispatchReeval}
-                  disabled={!selectedSummary || busy !== null}
-                  className="rounded-full bg-[#1B2321] hover:bg-[#2c3835] px-3.5 py-2 text-xs font-bold text-[#F2F0EA] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
-                >
-                  <Sparkle className="h-3.5 w-3.5" weight="fill" />
-                  <span>
-                    {busy === "dispatch" ? "Matching..." : "Assign / Re-route 108"}
-                  </span>
-                </button>
+              <div className="space-y-2.5">
+                <div className="grid sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDispatchReeval}
+                    disabled={!selectedSummary || busy !== null}
+                    className="rounded-full bg-[#1B2321] hover:bg-[#2c3835] px-3.5 py-2 text-xs font-bold text-[#F2F0EA] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+                  >
+                    <Sparkle className="h-3.5 w-3.5" weight="fill" />
+                    <span>
+                      {busy === "dispatch" ? "Matching..." : "Assign / Re-route 108"}
+                    </span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={handleAdvanceAmbulance}
-                  disabled={!selectedSummary || busy !== null}
-                  className="rounded-full border border-[#3B6E82]/45 bg-[#3B6E82]/14 hover:bg-[#3B6E82]/22 px-3.5 py-2 text-xs font-bold text-[#2B586B] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
-                >
-                  <NavigationArrow className="h-3.5 w-3.5" weight="bold" />
-                  <span>
-                    {busy === "step"
-                      ? "Moving..."
-                      : "Move Ambulance Closer (+20%)"}
-                  </span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleAdvanceAmbulance}
+                    disabled={!selectedSummary || busy !== null}
+                    className="rounded-full border border-[#3B6E82]/45 bg-[#3B6E82]/14 hover:bg-[#3B6E82]/22 px-3.5 py-2 text-xs font-bold text-[#2B586B] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+                  >
+                    <NavigationArrow className="h-3.5 w-3.5" weight="bold" />
+                    <span>
+                      {busy === "step"
+                        ? "Moving..."
+                        : "Move Ambulance Closer (+20%)"}
+                    </span>
+                  </button>
+                </div>
+
+                {selectedSummary && (
+                  <div className="space-y-2 pt-1 border-t border-[#1B2321]/10">
+                    <IncidentLifecycleStrip
+                      lifecycle={lifecycle}
+                      incidentId={selectedSummary.id}
+                      compact
+                    />
+                    {lifecycleToast && (
+                      <div className="rounded-xl border border-[#447A68]/45 bg-[#447A68]/12 px-3 py-1.5 text-[11px] font-bold text-[#2F6150]">
+                        {lifecycleToast}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { stage: "ACKNOWLEDGED", label: "Acknowledge", note: "108 crew acknowledged assignment" },
+                          { stage: "EN_ROUTE_TO_HOSPITAL", label: "En Route to ER", note: "Patient loaded, transporting to trauma ER" },
+                          { stage: "ARRIVED", label: "Arrived at ER", note: "108 arrived at receiving trauma bay" },
+                          { stage: "HANDOVER", label: "Handover", note: "MIST handover completed with ER nurse" },
+                        ] as const
+                      ).map((item) => (
+                        <button
+                          key={item.stage}
+                          type="button"
+                          disabled={busy !== null}
+                          onClick={() => void handleCrewStage(item.stage, item.note)}
+                          className="rounded-full border border-[#1B2321]/14 bg-[#F2F0EA] hover:bg-white px-2.5 py-1 font-mono text-[10px] font-bold text-[#1B2321] cursor-pointer disabled:opacity-50"
+                        >
+                          {busy === `stage-${item.stage}` ? "Saving..." : item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="rounded-2xl border border-[#3B6E82]/28 bg-[#D5DDD9]/70 px-3.5 py-2.5 flex items-center justify-between gap-2 text-[11px] text-[#3C4B47]">

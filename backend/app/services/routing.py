@@ -348,6 +348,7 @@ def rank_hospitals_for_incident(
     use_live_osrm: bool = False,
     blood_group: str = BloodGroup.UNKNOWN.value,
     pre_op_red_flags: Sequence[str] | None = None,
+    exclude_hospital_ids: set[str] | None = None,
 ) -> tuple[list[HospitalMatchCandidate], HospitalMatchCandidate, HospitalMatchCandidate]:
     """
     Evaluate all hospitals in DB and return:
@@ -363,10 +364,11 @@ def rank_hospitals_for_incident(
     candidates: list[HospitalMatchCandidate] = []
     nearest_cand: Optional[HospitalMatchCandidate] = None
     min_dist = float("inf")
+    excluded = exclude_hospital_ids or set()
 
     for hosp in hospitals:
         straight_km = haversine_km(lat, lng, hosp.lat, hosp.lng)
-        # Use local corridor route for fast ranking across all 10 hospitals, then verify top 2 with OSRM if enabled
+        # Use local corridor route for fast ranking across corridor hospitals, then verify top 2 with OSRM if enabled
         _, approx_km, approx_eta = build_offline_corridor_route(lat, lng, hosp.lat, hosp.lng)
         score, is_trap, missing, rationale = evaluate_hospital_suitability(
             hospital=hosp,
@@ -397,9 +399,10 @@ def rank_hospitals_for_incident(
     # Sort descending by suitability_score, tie-break by lower eta_minutes
     candidates.sort(key=lambda c: (-c.suitability_score, c.eta_minutes))
 
-    # Prefer a non-trap hospital if any exists
-    non_traps = [c for c in candidates if not c.is_referral_trap]
-    recommended = non_traps[0] if non_traps else candidates[0]
+    # Respect excluded/declined hospitals when selecting recommended destination
+    eligible = [c for c in candidates if c.hospital.id not in excluded] or candidates
+    non_traps = [c for c in eligible if not c.is_referral_trap]
+    recommended = non_traps[0] if non_traps else eligible[0]
 
     # Optionally refresh OSRM timing for recommended candidate
     if use_live_osrm:
@@ -430,6 +433,7 @@ def assign_ambulance_and_route(
     incident: Incident,
     use_live_osrm: bool = False,
     rerouted: bool = False,
+    exclude_hospital_ids: set[str] | None = None,
 ) -> DispatchAssignmentOut:
     """
     Score hospitals, select best trauma-matched facility, detect Referral Trap if nearest
@@ -448,6 +452,7 @@ def assign_ambulance_and_route(
         use_live_osrm=use_live_osrm,
         blood_group=bg,
         pre_op_red_flags=pre_op_flags,
+        exclude_hospital_ids=exclude_hospital_ids,
     )
 
     rec_route, rec_km, rec_eta = fetch_osrm_or_fallback_route(

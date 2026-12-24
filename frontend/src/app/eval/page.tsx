@@ -301,6 +301,130 @@ export default function EvalPage() {
           </div>
         ) : data ? (
           <>
+            {/* 30-Second Model Card: Version, Baseline Comparison, Latency & Exact Scope */}
+            <section
+              style={{
+                background: "rgba(242, 240, 234, 0.96)",
+                boxShadow:
+                  "0 20px 44px -26px rgba(27,35,33,0.22), inset 0 1px 0 rgba(255,255,255,0.7)",
+              }}
+              className="rounded-3xl border border-[#3B6E82]/30 p-5 space-y-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#3B6E82]">
+                    <span>30-SECOND MODEL CARD</span>
+                    <span className="rounded-full bg-[#447A68]/15 border border-[#447A68]/35 px-2 py-0.5 text-[#2F6150]">
+                      {data.model_version}
+                    </span>
+                    <span className="rounded-full bg-[#D5DDD9] px-2 py-0.5 text-[#1B2321]">
+                      0 SYNTHETIC TRAINING ROWS
+                    </span>
+                  </div>
+                  <h2 className="mt-1 text-lg sm:text-xl font-extrabold text-[#1B2321]">
+                    ML vs. Simple Peak-G Rule, CPU Latency &amp; Test Scope
+                  </h2>
+                </div>
+                <span className="rounded-full border border-[#B8843E]/40 bg-[#B8843E]/12 px-3 py-1 font-mono text-[10px] font-bold text-[#8A5D20]">
+                  Shadow-Mode Pre-Clinical Benchmark
+                </span>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-3">
+                {/* Baseline Comparison */}
+                <div className="rounded-2xl border border-[#1B2321]/12 bg-[#D5DDD9]/65 p-4 space-y-2">
+                  <div className="font-mono text-[10px] font-bold uppercase text-[#4A5854]">
+                    Baseline vs. RandomForest v2.0
+                  </div>
+                  {data.baseline_comparison ? (
+                    <div className="space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#4A5854]">Rule (`peak_g ≥ 3.5G`)</span>
+                        <span className="font-mono font-bold text-[#8A5D20] tabular-nums">
+                          {(data.baseline_comparison.crash_f1 * 100).toFixed(1)}% F1 · {data.baseline_comparison.false_alarms} FP
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[#1B2321]">PRANA-108 RF v2.0</span>
+                        <span className="font-mono font-extrabold text-[#2F6150] tabular-nums">
+                          {(data.confusion_matrix.crash_f1 * 100).toFixed(1)}% F1 ·{" "}
+                          {Math.max(
+                            0,
+                            data.confusion_matrix.matrix
+                              .slice(1)
+                              .reduce((sum, row) => sum + (row[0] ?? 0), 0)
+                          )}{" "}
+                          FP
+                        </span>
+                      </div>
+                      <p className="pt-1 border-t border-[#1B2321]/10 text-[11px] font-semibold text-[#2F6150]">
+                        {(() => {
+                          const rfFp = data.confusion_matrix.matrix
+                            .slice(1)
+                            .reduce((sum, row) => sum + (row[0] ?? 0), 0);
+                          const baseFp = data.baseline_comparison.false_alarms;
+                          const cutPct =
+                            baseFp > 0
+                              ? (((baseFp - rfFp) / baseFp) * 100).toFixed(1)
+                              : "0.0";
+                          return `Cuts false alarms by ${cutPct}% (${baseFp} → ${rfFp}) on the same ${data.baseline_comparison.evaluated_trials} unseen SisFall trials.`;
+                        })()}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[#4A5854]">
+                      Evaluated across {data.evaluated_windows} unseen test trials.
+                    </p>
+                  )}
+                </div>
+
+                {/* Inference Latency */}
+                <div className="rounded-2xl border border-[#1B2321]/12 bg-[#D5DDD9]/65 p-4 space-y-2">
+                  <div className="font-mono text-[10px] font-bold uppercase text-[#4A5854]">
+                    CPU Inference Latency
+                  </div>
+                  {data.latency_ms ? (
+                    <div className="space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#4A5854]">IMU Forest (median / P95)</span>
+                        <span className="font-mono font-extrabold text-[#1B2321] tabular-nums">
+                          {data.latency_ms.imu_median_ms.toFixed(2)} / {data.latency_ms.imu_p95_ms.toFixed(2)} ms
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#4A5854]">Audio Forest (median / P95)</span>
+                        <span className="font-mono font-extrabold text-[#1B2321] tabular-nums">
+                          {data.latency_ms.audio_median_ms.toFixed(2)} / {data.latency_ms.audio_p95_ms.toFixed(2)} ms
+                        </span>
+                      </div>
+                      <p className="pt-1 border-t border-[#1B2321]/10 text-[11px] text-[#4A5854]">
+                        {data.latency_ms.runs} runs · {data.latency_ms.runtime}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[#4A5854]">
+                      Pure-NumPy portable JSON forests (zero pickle dependency).
+                    </p>
+                  )}
+                </div>
+
+                {/* Exact Test Scope & Driving FP */}
+                <div className="rounded-2xl border border-[#1B2321]/12 bg-[#D5DDD9]/65 p-4 space-y-2">
+                  <div className="font-mono text-[10px] font-bold uppercase text-[#4A5854]">
+                    Exact Validation Scope
+                  </div>
+                  <div className="space-y-1 text-xs text-[#1B2321]">
+                    <div className="font-bold">
+                      0 / 653 false alarms on held-out 1 Hz UAH-DriveSet normal driving logs
+                    </div>
+                    <p className="text-[11px] text-[#4A5854] leading-snug">
+                      UAH logs are 1 Hz summaries (not 50 Hz pothole spikes). SisFall ({data.evaluated_windows} unseen trials, 10 held-out subjects) models human falls/ADLs — keep the 10s cancel guard enabled before prospective NH-16/NH-65 trials.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
             {/* Top Benchmark KPIs */}
             <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {[

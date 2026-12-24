@@ -5,11 +5,12 @@ safe bounded in-memory fallback for local dev / pytest / free-tier single-worker
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 import uuid
 from threading import Lock
-from typing import Optional
+from typing import Any, Optional
 
 from app.core.config import get_settings
 
@@ -25,6 +26,9 @@ class SharedStateStore:
     def __init__(self) -> None:
         self._lock = Lock()
         self._local_overrides: dict[str, bool] = {}
+        self._local_lifecycle: dict[str, list[dict[str, Any]]] = {}
+        self._local_declined: dict[str, list[str]] = {}
+        self._local_hosp_ack: dict[str, dict[str, Any]] = {}
         self._redis_client = None
         self._redis_url_bound: Optional[str] = None
         self._redis_healthy = False
@@ -35,6 +39,9 @@ class SharedStateStore:
             self._redis_url_bound = None
             self._redis_healthy = False
             self._local_overrides.clear()
+            self._local_lifecycle.clear()
+            self._local_declined.clear()
+            self._local_hosp_ack.clear()
 
     def _get_sync_redis(self):
         url = get_settings().redis_url
@@ -151,6 +158,101 @@ class SharedStateStore:
             logger.warning("Redis rate limit failed; falling back to local limiter: %s", exc)
             self._redis_healthy = False
             return None
+
+    # --- Canonical Incident Lifecycle & Hospital Accept/Decline Audit (24h TTL) ---
+
+    def append_lifecycle_event(self, incident_id: str, event: dict[str, Any]) -> list[dict[str, Any]]:
+        key = f"prana:lc:{incident_id}"
+        client = self._get_sync_redis()
+        if client is not None:
+            try:
+                client.rpush(key, json.dumps(event))
+                client.expire(key, GREEN_OVERRIDE_TTL_SECONDS)
+            except Exception as exc:
+                logger.warning("Redis lifecycle append failed; using local fallback: %s", exc)
+                self._redis_healthy = False
+        with self._lock:
+            lst = self._local_lifecycle.setdefault(incident_id, [])
+            lst.append(dict(event))
+            if len(lst) > 40:
+                del lst[:-40]
+            return list(lst)
+
+    def get_lifecycle_events(self, incident_id: str) -> list[dict[str, Any]]:
+        key = f"prana:lc:{incident_id}"
+        client = self._get_sync_redis()
+        if client is not None:
+            try:
+                raw = client.lrange(key, 0, -1)
+                if raw:
+                    return [json.loads(r) for r in raw]
+            except Exception as exc:
+                logger.warning("Redis lifecycle read failed; using local fallback: %s", exc)
+                self._redis_healthy = False
+        with self._lock:
+            return list(self._local_lifecycle.get(incident_id, []))
+
+    def add_declined_hospital(self, incident_id: str, hospital_id: str) -> list[str]:
+        key = f"prana:declined:{incident_id}"
+        client = self._get_sync_redis()
+        if client is not None:
+            try:
+                client.sadd(key, hospital_id)
+                client.expire(key, GREEN_OVERRIDE_TTL_SECONDS)
+            except Exception as exc:
+                logger.warning("Redis declined write failed; using local fallback: %s", exc)
+                self._redis_healthy = False
+        with self._lock:
+            lst = self._local_declined.setdefault(incident_id, [])
+            if hospital_id not in lst:
+                lst.append(hospital_id)
+            return list(lst)
+
+    def get_declined_hospitals(self, incident_id: str) -> list[str]:
+        key = f"prana:declined:{incident_id}"
+        client = self._get_sync_redis()
+        if client is not None:
+            try:
+                vals = client.smembers(key)
+                if vals:
+                    return sorted(str(v) for v in vals)
+            except Exception as exc:
+                logger.warning("Redis declined read failed; using local fallback: %s", exc)
+                self._redis_healthy = False
+        with self._lock:
+            return list(self._local_declined.get(incident_id, []))
+
+    def set_hospital_ack(self, incident_id: str, ack_status: str, hospital_id: str, reason: str = "") -> dict[str, Any]:
+        record = {
+            "status": ack_status,
+            "hospital_id": hospital_id,
+            "reason": reason,
+        }
+        key = f"prana:hack:{incident_id}"
+        client = self._get_sync_redis()
+        if client is not None:
+            try:
+                client.set(key, json.dumps(record), ex=GREEN_OVERRIDE_TTL_SECONDS)
+            except Exception as exc:
+                logger.warning("Redis hosp ack write failed; using local fallback: %s", exc)
+                self._redis_healthy = False
+        with self._lock:
+            self._local_hosp_ack[incident_id] = record
+            return dict(record)
+
+    def get_hospital_ack(self, incident_id: str) -> dict[str, Any]:
+        key = f"prana:hack:{incident_id}"
+        client = self._get_sync_redis()
+        if client is not None:
+            try:
+                raw = client.get(key)
+                if raw:
+                    return json.loads(raw)
+            except Exception as exc:
+                logger.warning("Redis hosp ack read failed; using local fallback: %s", exc)
+                self._redis_healthy = False
+        with self._lock:
+            return dict(self._local_hosp_ack.get(incident_id, {"status": "PENDING", "hospital_id": None, "reason": ""}))
 
 
 state_store = SharedStateStore()

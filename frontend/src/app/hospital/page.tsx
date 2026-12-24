@@ -25,6 +25,7 @@ import {
 import { RoleGate } from "@/components/auth/RoleGate";
 import { CartographyBackdrop } from "@/components/ui/CartographyBackdrop";
 import { CartographyNav } from "@/components/ui/CartographyNav";
+import { IncidentLifecycleStrip } from "@/components/ui/IncidentLifecycleStrip";
 import { useAuth } from "@/lib/auth";
 import { useCorridor } from "@/lib/corridor";
 import { pranaApi } from "@/lib/api";
@@ -42,7 +43,9 @@ import type {
   HospitalOut,
   HospitalReadinessUpdate,
   IncidentDetailOut,
+  IncidentLifecycleOut,
   IncidentOut,
+  LifecycleStageTarget,
 } from "@/lib/types";
 
 function LiveEtaClock({ etaMinutes }: { etaMinutes: number | null }) {
@@ -131,6 +134,11 @@ export default function HospitalPage() {
   const [inboundDetails, setInboundDetails] = useState<
     Record<string, IncidentDetailOut>
   >({});
+  const [lifecycles, setLifecycles] = useState<
+    Record<string, IncidentLifecycleOut>
+  >({});
+  const [actionToast, setActionToast] = useState<string | null>(null);
+  const [lifecycleBusyId, setLifecycleBusyId] = useState<string | null>(null);
   const [incidentScope, setIncidentScope] = useState<"inbound" | "all">(
     "inbound"
   );
@@ -200,6 +208,20 @@ export default function HospitalPage() {
         if (d) map[d.id] = d;
       });
       setInboundDetails(map);
+
+      const lcTargets = activeList.filter(
+        (i) => user?.role === "admin" || i.matched_hospital_id === user?.hospital_id
+      );
+      const lcResults = await Promise.all(
+        lcTargets.map((i) =>
+          pranaApi.getIncidentLifecycle(i.id).catch(() => null)
+        )
+      );
+      const lcMap: Record<string, IncidentLifecycleOut> = {};
+      lcResults.forEach((lc) => {
+        if (lc) lcMap[lc.incident_id] = lc;
+      });
+      setLifecycles(lcMap);
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -207,7 +229,7 @@ export default function HospitalPage() {
           : "Unable to reach the emergency dispatch service."
       );
     }
-  }, [corridor, isErStaff]);
+  }, [corridor, isErStaff, user?.role, user?.hospital_id]);
 
   useEffect(() => {
     if (!isErStaff) {
@@ -250,6 +272,21 @@ export default function HospitalPage() {
           if (d) map[d.id] = d;
         });
         setInboundDetails(map);
+
+        const lcTargets = activeList.filter(
+          (i) => user?.role === "admin" || i.matched_hospital_id === user?.hospital_id
+        );
+        const lcResults = await Promise.all(
+          lcTargets.map((i) =>
+            pranaApi.getIncidentLifecycle(i.id).catch(() => null)
+          )
+        );
+        if (cancelled) return;
+        const lcMap: Record<string, IncidentLifecycleOut> = {};
+        lcResults.forEach((lc) => {
+          if (lc) lcMap[lc.incident_id] = lc;
+        });
+        setLifecycles(lcMap);
       } catch (err) {
         if (!cancelled) {
           setErrorMsg(
@@ -264,7 +301,7 @@ export default function HospitalPage() {
     return () => {
       cancelled = true;
     };
-  }, [corridor, isErStaff]);
+  }, [corridor, isErStaff, user?.role, user?.hospital_id]);
 
   const { status: wsStatus } = usePranaWebSocket(
     useCallback(() => {
@@ -313,6 +350,62 @@ export default function HospitalPage() {
       : inboundHere.length > 0
         ? inboundHere
         : incidents;
+
+  const handleHospitalDecision = async (
+    inc: IncidentOut,
+    decision: "ACCEPT" | "DECLINE"
+  ) => {
+    const reason =
+      decision === "DECLINE"
+        ? "Trauma bay temporarily full — auto-reroute requested"
+        : "Trauma bay & CT/OT team prepped for arrival";
+    setLifecycleBusyId(`${inc.id}-${decision}`);
+    setErrorMsg(null);
+    setActionToast(null);
+    try {
+      const updated = await pranaApi.submitHospitalResponse(inc.id, {
+        decision,
+        reason,
+      });
+      setLifecycles((prev) => ({ ...prev, [inc.id]: updated }));
+      setActionToast(
+        decision === "ACCEPT"
+          ? `Confirmed! Trauma bay ACCEPTED for ${inc.id}. 108 crew and command notified.`
+          : `Declined ${inc.matched_hospital_name || "facility"} for ${inc.id} — auto-rerouted to ${updated.matched_hospital_name || "next-best ready hospital"}.`
+      );
+      await loadData();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : `Failed to ${decision.toLowerCase()} incident.`
+      );
+    } finally {
+      setLifecycleBusyId(null);
+    }
+  };
+
+  const handleHospitalStage = async (
+    inc: IncidentOut,
+    stage: LifecycleStageTarget,
+    note: string
+  ) => {
+    setLifecycleBusyId(`${inc.id}-${stage}`);
+    setErrorMsg(null);
+    setActionToast(null);
+    try {
+      const updated = await pranaApi.advanceLifecycleStage(inc.id, { stage, note });
+      setLifecycles((prev) => ({ ...prev, [inc.id]: updated }));
+      setActionToast(
+        `Incident ${inc.id} updated to ${stage.replaceAll("_", " ")}.`
+      );
+      await loadData();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Failed to update incident lifecycle stage."
+      );
+    } finally {
+      setLifecycleBusyId(null);
+    }
+  };
 
   const copyEdarStub = async (detail: IncidentDetailOut) => {
     const stub = detail.triage_guidance?.edar_stub;
@@ -404,9 +497,12 @@ export default function HospitalPage() {
           className="rounded-3xl border border-[#1B2321]/12 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
         >
           <div className="space-y-1">
-            <div className="flex items-center gap-2 font-mono text-xs font-bold text-[#447A68]">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-bold text-[#447A68]">
               <Hospital className="h-4 w-4" weight="duotone" />
               <span>HOSPITAL EQUIPMENT &amp; INCOMING PATIENTS</span>
+              <span className="rounded-full border border-[#B8843E]/40 bg-[#B8843E]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#8A5D20]">
+                DEMO / SIMULATED CAPACITY
+              </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1B2321]">
               Live Hospital Readiness &amp; Incoming Trauma Alerts
@@ -751,6 +847,19 @@ export default function HospitalPage() {
               </div>
             </div>
 
+            {actionToast && (
+              <div className="rounded-2xl border border-[#447A68]/45 bg-[#447A68]/14 px-4 py-2.5 text-xs font-bold text-[#2F6150] flex items-center justify-between gap-2">
+                <span>{actionToast}</span>
+                <button
+                  type="button"
+                  onClick={() => setActionToast(null)}
+                  className="rounded-full border border-[#447A68]/35 bg-[#F2F0EA] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#2F6150] cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
             {incidentScope === "inbound" &&
               inboundHere.length === 0 &&
               incidents.length > 0 && (
@@ -854,6 +963,83 @@ export default function HospitalPage() {
 
                       <LiveEtaClock etaMinutes={inc.recommended_eta_minutes} />
                     </div>
+
+                    {/* Canonical Shared Incident Lifecycle + RBAC Accept / Decline Fallback */}
+                    {(user?.role === "admin" || isInboundHere) && (() => {
+                      const lc = lifecycles[inc.id];
+                      const isAccepted = lc?.hospital_ack_status === "ACCEPTED";
+                      const isClosed = inc.status === "CLOSED";
+                      return (
+                        <div className="space-y-2.5">
+                          <IncidentLifecycleStrip
+                            lifecycle={lc}
+                            incidentId={inc.id}
+                          />
+                          <div className="flex flex-wrap items-center gap-2">
+                            {!isAccepted && !isClosed && (
+                              <button
+                                type="button"
+                                disabled={lifecycleBusyId !== null}
+                                onClick={() => void handleHospitalDecision(inc, "ACCEPT")}
+                                className="rounded-full bg-[#447A68] hover:bg-[#356354] px-3.5 py-1.5 font-mono text-[11px] font-extrabold text-[#F2F0EA] cursor-pointer disabled:opacity-55"
+                              >
+                                {lifecycleBusyId === `${inc.id}-ACCEPT`
+                                  ? "Accepting..."
+                                  : "Accept Trauma Bay"}
+                              </button>
+                            )}
+                            {!isClosed && (
+                              <button
+                                type="button"
+                                disabled={lifecycleBusyId !== null}
+                                onClick={() => void handleHospitalDecision(inc, "DECLINE")}
+                                className="rounded-full border border-[#C96452]/50 bg-[#C96452]/12 hover:bg-[#C96452]/20 px-3.5 py-1.5 font-mono text-[11px] font-extrabold text-[#A94938] cursor-pointer disabled:opacity-55"
+                              >
+                                {lifecycleBusyId === `${inc.id}-DECLINE`
+                                  ? "Rerouting..."
+                                  : "Decline & Auto-Reroute"}
+                              </button>
+                            )}
+                            {inc.status !== "HANDOVER" && !isClosed && (
+                              <button
+                                type="button"
+                                disabled={lifecycleBusyId !== null}
+                                onClick={() =>
+                                  void handleHospitalStage(
+                                    inc,
+                                    "HANDOVER",
+                                    "MIST trauma handover confirmed by receiving ER"
+                                  )
+                                }
+                                className="rounded-full border border-[#3B6E82]/45 bg-[#3B6E82]/12 hover:bg-[#3B6E82]/22 px-3.5 py-1.5 font-mono text-[11px] font-bold text-[#2B586B] cursor-pointer disabled:opacity-55"
+                              >
+                                {lifecycleBusyId === `${inc.id}-HANDOVER`
+                                  ? "Updating..."
+                                  : "Confirm Handover"}
+                              </button>
+                            )}
+                            {!isClosed && (
+                              <button
+                                type="button"
+                                disabled={lifecycleBusyId !== null}
+                                onClick={() =>
+                                  void handleHospitalStage(
+                                    inc,
+                                    "CLOSED",
+                                    "Patient admitted / episode closed by ER"
+                                  )
+                                }
+                                className="rounded-full border border-[#1B2321]/18 bg-[#F2F0EA] hover:bg-white px-3.5 py-1.5 font-mono text-[11px] font-bold text-[#1B2321] cursor-pointer disabled:opacity-55"
+                              >
+                                {lifecycleBusyId === `${inc.id}-CLOSED`
+                                  ? "Closing..."
+                                  : "Close Incident"}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* HIGH-VISIBILITY PRE-OP SURGICAL RED FLAG, BLOOD GROUP & MULTI-VICTIM BANNER */}
                     {(inc.blood_group !== "UNKNOWN" ||

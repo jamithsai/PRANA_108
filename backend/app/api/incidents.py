@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import AuthUser, get_optional_user, require_roles
 from app.core.config import get_settings
+from app.core.state_store import state_store
 from app.db.database import get_db
 from app.db.models import Ambulance, Hospital, Incident, MedicalProfile
 from app.db.seed import seed_database
@@ -39,12 +40,16 @@ from app.schemas.contracts import (
     DispatchAssignmentOut,
     EmergencyContactIn,
     EmergencyContactOut,
+    HospitalResponseRequest,
     IMUKinematicsFeatures,
     IncidentCreate,
     IncidentDetailOut,
+    IncidentLifecycleOut,
     IncidentOut,
     IncidentStatus,
     LanguageCode,
+    LifecycleEventOut,
+    LifecycleStageRequest,
     MedicalProfileIn,
     MedicalProfileOut,
     NotifyContactsRequest,
@@ -1161,3 +1166,217 @@ async def notify_incident_contacts(
             WSEventType.CONTACTS_ALERTED, resp, request_id=req_id
         )
     return resp
+
+
+def _build_lifecycle_response(inc: Incident) -> IncidentLifecycleOut:
+    """Assemble canonical incident lifecycle timeline combining DB baseline + stored events."""
+    stored = state_store.get_lifecycle_events(inc.id)
+    events: list[LifecycleEventOut] = []
+    if not any(e.get("stage") == "REPORTED" for e in stored):
+        created_iso = (
+            inc.created_at.replace(tzinfo=timezone.utc).isoformat()
+            if inc.created_at.tzinfo is None
+            else inc.created_at.isoformat()
+        )
+        events.append(
+            LifecycleEventOut(
+                stage="REPORTED",
+                label="Incident Detected / Reported",
+                actor_role="public",
+                note=f"{inc.mechanism} · {inc.severity}",
+                timestamp=created_iso,
+            )
+        )
+    if inc.assigned_ambulance_id and not any(e.get("stage") == "DISPATCHED" for e in stored):
+        updated_iso = (
+            inc.updated_at.replace(tzinfo=timezone.utc).isoformat()
+            if inc.updated_at.tzinfo is None
+            else inc.updated_at.isoformat()
+        )
+        events.append(
+            LifecycleEventOut(
+                stage="DISPATCHED",
+                label=f"Assigned {inc.assigned_ambulance_id}",
+                actor_role="system",
+                note=f"Matched {inc.matched_hospital_name or 'Pending hospital'}",
+                timestamp=updated_iso,
+            )
+        )
+    for e in stored:
+        events.append(LifecycleEventOut.model_validate(e))
+    ack = state_store.get_hospital_ack(inc.id)
+    declined = state_store.get_declined_hospitals(inc.id)
+    ack_status = ack.get("status", "PENDING")
+    if ack_status not in ("PENDING", "ACCEPTED", "DECLINED_REROUTED"):
+        ack_status = "PENDING"
+    return IncidentLifecycleOut(
+        incident_id=inc.id,
+        current_status=inc.status,
+        matched_hospital_id=inc.matched_hospital_id,
+        matched_hospital_name=inc.matched_hospital_name,
+        assigned_ambulance_id=inc.assigned_ambulance_id,
+        hospital_ack_status=ack_status,  # type: ignore[arg-type]
+        hospital_ack_reason=str(ack.get("reason", "")),
+        declined_hospital_ids=declined,
+        events=events,
+    )
+
+
+@router.get("/{incident_id}/lifecycle", response_model=IncidentLifecycleOut)
+def get_incident_lifecycle(
+    incident_id: str,
+    tracking_token: Optional[str] = Query(default=None, max_length=128),
+    user: Optional[AuthUser] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> IncidentLifecycleOut:
+    inc = db.get(Incident, incident_id)
+    if inc is None:
+        raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found")
+    is_owner = bool(tracking_token and inc.tracking_token and secrets.compare_digest(tracking_token, inc.tracking_token))
+    if user is None and not is_owner:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sign in as authorized staff or supply the incident tracking_token.",
+        )
+    if user is not None and user.role == "hospital_er" and inc.matched_hospital_id != user.hospital_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Hospital ER accounts may only view lifecycle for incidents routed to their facility.",
+        )
+    return _build_lifecycle_response(inc)
+
+
+@router.post("/{incident_id}/hospital-response", response_model=IncidentLifecycleOut)
+async def submit_hospital_response(
+    incident_id: str,
+    payload: HospitalResponseRequest,
+    request: Request,
+    user: AuthUser = Depends(require_roles("hospital_er", "admin")),
+    db: Session = Depends(get_db),
+) -> IncidentLifecycleOut:
+    """Allow receiving trauma ER (or admin) to ACCEPT or DECLINE & auto-reroute to next-best facility."""
+    inc = db.get(Incident, incident_id)
+    if inc is None:
+        raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found")
+    if user.role == "hospital_er" and inc.matched_hospital_id != user.hospital_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Hospital ER accounts may only respond to incidents routed to their own facility.",
+        )
+    now_iso = datetime.now(timezone.utc).isoformat()
+    hosp_id = inc.matched_hospital_id or (user.hospital_id or "unknown")
+    hosp_name = inc.matched_hospital_name or hosp_id
+    req_id = _req_id(request)
+
+    if payload.decision == "ACCEPT":
+        existing_ack = state_store.get_hospital_ack(inc.id)
+        if existing_ack.get("status") == "ACCEPTED" and existing_ack.get("hospital_id") == hosp_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Trauma bay has already been accepted by this facility.",
+            )
+        state_store.set_hospital_ack(inc.id, "ACCEPTED", hosp_id, payload.reason.strip())
+        state_store.append_lifecycle_event(
+            inc.id,
+            {
+                "stage": "HOSPITAL_ACCEPTED",
+                "label": f"Trauma Bay Accepted · {hosp_name}",
+                "actor_role": user.role,
+                "note": payload.reason.strip() or "CT/OT team notified for pre-arrival.",
+                "timestamp": now_iso,
+            },
+        )
+        inc.updated_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(inc)
+        await ws_manager.broadcast_event(
+            WSEventType.INCIDENT_CREATED, inc.to_schema(), request_id=req_id
+        )
+        return _build_lifecycle_response(inc)
+
+    # DECLINE -> exclude declined hospital & auto-reroute to next-best trauma center!
+    declined = set(state_store.add_declined_hospital(inc.id, hosp_id))
+    reason_txt = payload.reason.strip() or "Capacity temporarily unavailable"
+    state_store.append_lifecycle_event(
+        inc.id,
+        {
+            "stage": "HOSPITAL_DECLINED",
+            "label": f"Declined by {hosp_name}",
+            "actor_role": user.role,
+            "note": reason_txt,
+            "timestamp": now_iso,
+        },
+    )
+    dispatch_out = assign_ambulance_and_route(
+        db,
+        inc,
+        use_live_osrm=False,
+        rerouted=True,
+        exclude_hospital_ids=declined,
+    )
+    db.refresh(inc)
+    state_store.set_hospital_ack(inc.id, "DECLINED_REROUTED", hosp_id, reason_txt)
+    state_store.append_lifecycle_event(
+        inc.id,
+        {
+            "stage": "REROUTED",
+            "label": f"Auto-Rerouted → {dispatch_out.matched_hospital.name}",
+            "actor_role": "system",
+            "note": f"Bypassed declined {hosp_name} (ETA {dispatch_out.recommended_eta_minutes:.0f} min).",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        },
+    )
+    await ws_manager.broadcast_event(
+        WSEventType.DISPATCH_ASSIGNED, dispatch_out, request_id=req_id
+    )
+    return _build_lifecycle_response(inc)
+
+
+@router.post("/{incident_id}/lifecycle-stage", response_model=IncidentLifecycleOut)
+async def advance_lifecycle_stage(
+    incident_id: str,
+    payload: LifecycleStageRequest,
+    request: Request,
+    user: AuthUser = Depends(require_roles("ambulance_108", "hospital_er", "admin")),
+    db: Session = Depends(get_db),
+) -> IncidentLifecycleOut:
+    """Explicit canonical state transition for authorized 108 crew, ER, or admin."""
+    inc = db.get(Incident, incident_id)
+    if inc is None:
+        raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found")
+    if user.role == "hospital_er" and inc.matched_hospital_id != user.hospital_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Hospital ER accounts may only update incidents routed to their own facility.",
+        )
+    if user.role == "ambulance_108" and user.unit_id and inc.assigned_ambulance_id != user.unit_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="108 crew accounts may only update incidents assigned to their own unit.",
+        )
+    inc.status = payload.stage
+    inc.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(inc)
+    labels = {
+        "ACKNOWLEDGED": "Dispatch Acknowledged by Operator",
+        "EN_ROUTE_TO_HOSPITAL": "Ambulance En Route to Trauma ER",
+        "ARRIVED": "Arrived at Receiving Hospital",
+        "HANDOVER": "Patient Handover Confirmed (MIST)",
+        "CLOSED": "Incident Closed",
+    }
+    state_store.append_lifecycle_event(
+        inc.id,
+        {
+            "stage": payload.stage,
+            "label": labels[payload.stage],
+            "actor_role": user.role,
+            "note": payload.note.strip(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        },
+    )
+    req_id = _req_id(request)
+    await ws_manager.broadcast_event(
+        WSEventType.INCIDENT_CREATED, inc.to_schema(), request_id=req_id
+    )
+    return _build_lifecycle_response(inc)

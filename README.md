@@ -2,11 +2,12 @@
 
 > **Road Safety Innovation Challenge & Hackathon 2027** · PanIIT Odisha Summit 2027  
 > **Theme 3:** *Emergency Care that Saves Crash Victims*  
-> **Pilot Corridor:** NH-16 Khordha – Bhubaneswar – Cuttack (Odisha, India)
+> **Pilot Corridors:** Dual-Corridor Deployment — **Odisha NH-16** (Khordha – Bhubaneswar – Cuttack) + **Hyderabad NH-65 / NH-44 / ORR**  
+> **Demo Data Disclaimer:** Seeded corridor fleets, hospital capacities, and live traffic signal waves are **DEMO / SIMULATED** sandbox data for evaluation — not connected to live state EMS/ATC feeds.
 
 [![Frontend Live](https://img.shields.io/badge/Frontend-prana--108.vercel.app-447A68)](https://prana-108.vercel.app)
 [![Backend Live](https://img.shields.io/badge/Backend-prana--108--backend.onrender.com-3B6E82)](https://prana-108-backend.onrender.com/api/health)
-[![Tests](https://img.shields.io/badge/pytest-30%20passed-447A68)](#6-results-tests-metrics--honest-limitations)
+[![ML Model](https://img.shields.io/badge/ML-prana108--real--rf--v2.0-3B6E82)](#6-results-tests-metrics--honest-limitations)
 
 ---
 
@@ -29,10 +30,10 @@ In 2024, India's road crash severity climbed to **36.3 deaths per 100 accidents*
 **PRANA-108** is a synchronized **Bystander → 108 Command → Trauma ER** platform that closes India's Golden Hour gap end-to-end.
 
 **Who uses it:**
-- **Riders & Bystanders (`/responder`):** Mobile-ready PWA with crash/pothole detection, 10-second false-alarm cancel guard, **English / Hindi / Odia** DR-ABC/AVPU first-aid guidance with voice readout, **Medical ID onboarding** (allergies, clotting flags, rare blood type, emergency contacts, ABHA ID), **auto-opening Crash Victim Medical QR**, **multi-victim quick count**, **3-stage Highway Ride Safety Check**, **Section 134A / Rah-Veer (₹25,000)** & **PM-RAHAT (₹1,50,000)** legal shields, and **31-byte offline SMS/QR SOS**.
-- **108 Dispatch Operators (`/dispatch`):** Interactive **Leaflet + OpenStreetMap** NH-16 corridor map showing live ambulance positions, clinical **Anti-Referral Routing** (skipping unequipped PHCs, enforcing Blood Bank + Trauma OT for surgical red flags), multi-victim escalation (`2nd 108 Unit Recommended`), live rerouting on hospital capacity drops, and one-click simulation controls.
-- **Trauma ER Charge Nurses (`/hospital`):** Live CT / Blood Bank / Neuro / Trauma OT / ICU readiness toggles that immediately re-score active dispatches, plus **individual MIST Pre-Arrival Trauma Cards** with live countdown ETA, surgical red-flag banners, ICE notification status, and ABHA / PM-RAHAT pre-fill stubs.
-- **Evaluators & Engineers (`/eval`):** Transparent **Honest Accuracy & Failure Lab** pulling live metrics from `GET /api/eval`.
+- **Riders & Bystanders (`/responder`, `/demo`, `/auto-check-in`):** Mobile-ready PWA with **EN / HI / OR / TE (Telugu)** DR-ABC/AVPU first-aid guidance and voice readout, **Medical ID onboarding** (allergies, clotting flags, rare blood type, emergency contacts, ABHA ID), **auto-opening Crash Victim Medical QR**, **multi-victim quick count**, **3-stage Highway Ride Safety Check**, **Section 134A / Rah-Veer (₹25,000)** & **PM-RAHAT (₹1,50,000)** legal shields, and **31-byte offline SMS/QR SOS** (*channel limits: SMS needs cellular signal · QR needs a scanner · BLE/LoRa needs a gateway*). Simulation triggers live separately on public `/demo`.
+- **108 Dispatch Operators (`/dispatch`):** Role-scoped (**public** sees only their single `tracking_token` ambulance; **108 crew / admin** get full fleet). Interactive **Leaflet + OpenStreetMap** dual-corridor map, clinical **Anti-Referral Routing**, **Green Corridor signal preemption** (simulated), canonical **incident lifecycle timeline** (`Acknowledge → En Route → Arrived → Handover → Closed`), and live rerouting on hospital capacity drops or ER declines.
+- **Trauma ER Charge Nurses (`/hospital`):** Role-scoped to authorized facility staff (`hospital_er` / `admin`). Live CT / Blood Bank / Neuro / Trauma OT / ICU readiness toggles, **Accept Trauma Bay / Decline & Auto-Reroute** controls with canonical lifecycle timeline, **individual MIST Pre-Arrival Trauma Cards** with live countdown ETA, surgical red-flag banners, and HL7 FHIR R4 / ABDM JSON export.
+- **Evaluators & Engineers (`/eval`):** Transparent **30-Second Model Card** + **Honest Accuracy & Failure Lab** pulling live metrics from `GET /api/eval` (baseline `peak_g >= 3.5G` comparison, CPU latency, confusion matrix, dataset sources, and limitations).
 
 ---
 
@@ -50,13 +51,14 @@ In 2024, India's road crash severity climbed to **36.3 deaths per 100 accidents*
                                       | REST + WebSocket (/ws)
                                       v
 +-----------------------------------------------------------------------------+
-|  Backend: FastAPI + SQLAlchemy 2.0 + SQLite — Render                        |
-|  ├── Middleware: CORS, X-Request-ID, Rate Limiter, JSON Error Handler       |
-|  ├── ML Engine: IMU Kinematics (crash_imu.py) + Audio (crash_audio.py)      |
-|  ├── Anti-Referral Routing (routing.py): Severity × Readiness × Travel Time |
-|  ├── Triage & Legal Shield (triage.py): EN/HI/OR + §134A + PM-RAHAT + e-DAR |
-|  ├── 3-Stage Safety Check: +30m/+30m Family SOS; 108 only if GPS ≤150m      |
-|  └── Offline SOS (offline_packet.py): 31-char v2 / 29-char v1 + CRC-16      |
+|  Backend: FastAPI + SQLAlchemy 2.0 (Dual-Mode PostgreSQL/PostGIS & SQLite) + Redis |
+|  ├── Middleware: CORS, RBAC Auth (JWT), X-Request-ID, Rate Limiter, Error Handler  |
+|  ├── ML Engine: Pure-NumPy Portable JSON Forests (prana108-real-rf-v2.0)           |
+|  ├── Anti-Referral Routing (routing.py): Severity × Readiness × Travel Time      |
+|  ├── Canonical Lifecycle + Hospital Accept/Decline Auto-Reroute (state_store.py) |
+|  ├── Triage & Legal Shield (triage.py): EN/HI/OR/TE + §134A + PM-RAHAT + FHIR R4 |
+|  ├── 3-Stage Safety Check: +30m/+30m Family SOS; 108 only if GPS ≤150m           |
+|  └── Offline SOS (offline_packet.py): 31-char v2 / 29-char v1 + CRC-16           |
 +-----------------------------------------------------------------------------+
 |  Companion Mobile App (mobile/): Expo SDK 58 (TypeScript, v1 parity ready)  |
 +-----------------------------------------------------------------------------+
@@ -67,9 +69,11 @@ In 2024, India's road crash severity climbed to **36.3 deaths per 100 accidents*
 - **v2 1-Byte Medical Flag Offline SOS:** Packs GPS, crash mechanism, AVPU, bleeding, airway, helmet risk, peak G-force, **and 1 byte of critical medical flags** (blood thinner, clotting disorder, diabetes, rare blood group, etc.) into **31 ASCII characters** (`P108:...`) verified by **CRC-16-CCITT** (backward-compatible with v1 `29`-char packets).
 - **Zero-WebGL2 Compatibility:** Uses **Leaflet** (DOM/SVG OpenStreetMap tiles) and pure CSS `preserve-3d` so it runs smoothly even on older laptops/browsers without GPU acceleration.
 
-### Seeded NH-16 Corridor Assets
-- **10 Hospitals:** AIIMS Bhubaneswar (L1), SCB Medical College Cuttack (L1), Apollo BBSR, Kalinga Hospital, Capital Hospital Unit-6, DHH Khordha, **plus 4 trap PHCs/CHCs** (PHC Janla/Tomando, CHC Jatni, CHC Tangi, PHC Pahala/Phulnakhara) to demonstrate anti-referral routing.
-- **4 Seeded 108 Ambulances:** `OD-108-BBSR-01`, `OD-108-KHD-02`, `OD-108-BBSR-03`, `OD-108-CTC-04`.
+### Seeded Dual-Corridor Assets (`DEMO / SIMULATED`)
+- **20 Hospitals (10 per corridor):**
+  - **Odisha NH-16 (10):** AIIMS Bhubaneswar (L1), SCB Medical College Cuttack (L1), Apollo BBSR, Kalinga Hospital, Capital Hospital Unit-6, DHH Khordha, **plus 4 trap PHCs/CHCs** (PHC Janla/Tomando, CHC Jatni, CHC Tangi, PHC Pahala/Phulnakhara).
+  - **Hyderabad NH-65 / NH-44 / ORR (10):** Trauma centers & referral hospitals + trap PHCs/CHCs across the Hyderabad corridor (`-hyd` IDs).
+- **8 Seeded 108 Ambulances (4 per corridor):** `OD-108-BBSR-01`, `OD-108-KHD-02`, `OD-108-BBSR-03`, `OD-108-CTC-04`, plus 4 Hyderabad `TS-108-*` units.
 
 ---
 
@@ -121,38 +125,49 @@ No paid hardware or proprietary APIs are required. Everything runs on open-sourc
 
 | Component / Dataset | Source / Credit | Cost |
 |---|---|---|
-| IMU driving & rough-road kinematics | **UAH-DriveSet** (Romera et al., Univ. of Alcalá) | Free / Open |
-| Vehicle & crash acoustic classes | **`Titung/vehicle-audio-dataset`** (Hugging Face) | Free / Open |
+| IMU fall/impact & ADL kinematics (4,505 raw 200 Hz recordings, 38 subjects) | **SisFall** (Sucerquia et al., Univ. of Antioquia) | Free / Research |
+| Driving false-positive check (1 Hz merged logs, D5/D6 held out) | **UAH-DriveSet** (Romera et al., Univ. of Alcalá) | Free / Open |
+| Crash & glass-break audio (46 CC-BY-3.0 WAVs, 38 videos) | **`Titung/car-crash-audio-cc`** (Hugging Face) | CC-BY-3.0 |
+| Environmental/noise audio (480 WAVs, Fold 5 held out) | **ESC-50** (Piczak, 2015) — *note: CC BY-NC 3.0; swap before commercial use* | Non-Commercial |
 | First-aid & triage protocols | **`FirstAidQA`**, **`Baddoub/First-Aid-Dataset`**, **`NLie2/TRIAGE`** | Free / Open |
 | Road maps, facilities & routing | **OpenStreetMap / Overpass API (ODbL)**, **OSRM**, **Leaflet** | Free / Open |
-| Policy & legal shields | **MoRTH e-DAR**, **PM-RAHAT (₹1.5L)**, **MV Act §134A & Rah-Veer (₹25k)**, **GJAY Odisha** | Public Policy |
+| Policy & legal shields | **MoRTH e-DAR**, **PM-RAHAT (₹1.5L)**, **MV Act §134A & Rah-Veer (₹25k)**, **GJAY Odisha**, **Aarogyasri (TS)** | Public Policy |
 | Hosting (PoC) | **Vercel** (Frontend Hobby) + **Render** (Backend Free) | ₹0 / mo (pilot) |
+
+*Full SHA-256 dataset and artifact provenance: [`docs/ML_DATASET_PROVENANCE.md`](docs/ML_DATASET_PROVENANCE.md).*
 
 ---
 
 ## 6. Results (Tests, Metrics & Honest Limitations)
 
-### Held-Out Benchmark (`GET /api/eval` — 240 Road Telemetry Windows, `prana108-rf-fusion-v1.0`)
-| Metric | Result |
-|---|---|
-| **Overall Accuracy** | **97.9%** |
-| **Crash Precision** | **95.2%** |
-| **Crash Recall (Catch Rate)** | **98.3%** |
-| **Crash F1 Score** | **96.7%** |
-| **Pothole False-Alarm Rate** | **5.0%** (95.0% pothole rejection) |
-| **Harsh-Brake False-Alarm Rate** | **0.0%** |
+### Held-Out Benchmark (`GET /api/eval` — `prana108-real-rf-v2.0`, 0 Synthetic Training Rows)
+Evaluated strictly on **unseen subjects** (`1,160` SisFall test trials across 10 held-out subjects `SA18–SA23` & `SE12–SE15`), deployed via pure-NumPy portable JSON forests (`backend/app/ml/portable_rf.py`):
+
+| Metric | Simple Rule (`peak_g ≥ 3.5G`) | PRANA-108 RF v2.0 |
+|---|---|---|
+| **Overall Accuracy (4-class)** | 83.2% *(binary)* | **88.2%** (`0.8819`) |
+| **Crash Precision** | 76.3% | **96.0%** (`0.9596`) |
+| **Crash Recall (Catch Rate)** | 81.9% | **95.5%** (`0.9554`) |
+| **Crash F1 Score** | 79.0% | **95.8%** (`0.9575`) |
+| **False Crash Alarms (on 1,160 trials)** | 114 | **18 (-84.2%)** |
+| **Pothole / Impact-ADL False-Alarm Rate** | — | **5.4%** (`0.0542`) |
+| **Normal Driving Check (UAH-DriveSet `D5`/`D6`, 1 Hz)** | — | **0 / 653 false alarms (`0.0%`)** |
+
+**Audio Model (`Titung/car-crash-audio-cc` + `ESC-50` Fold 5, `115` unseen test windows):** `73.0%` accuracy, `71.0%` macro F1, `85.2%` crash recall, `51.1%` crash precision (rain/horn/train/fireworks FPs disclosed in `/eval`).
+
+**CPU Inference Latency (200 runs, pure-NumPy `PortableStandardScalerRF`):** IMU median **`0.88 ms`** (P95 **`1.44 ms`**); Audio median **`0.64 ms`** (P95 **`1.46 ms`**).
+
+### Honest Limitations & Production Notes
+- **Pre-clinical datasets:** SisFall captures simulated human falls/ADLs (not OEM vehicle black-box crash telemetry); UAH-DriveSet merged CSVs are **1 Hz** summaries (not 50 Hz pothole spikes). Keep the 10-second Cancel Guard enabled and run Shadow Mode before prospective NH-16/NH-65 trials.
+- **Offline channel constraints:** SMS requires cellular signal; QR requires a nearby scanner; BLE/LoRa mesh requires a reachable gateway.
+- **Licensing before monetization:** `ESC-50` is **CC BY-NC 3.0** — replace with a commercial-safe dataset prior to commercial launch.
+- **Demo data:** Seeded hospitals, ambulances, and Green Wave traffic signals are **DEMO / SIMULATED** sandbox fixtures.
 
 ### Automated Verification
-- **Backend (`pytest -v`):** **`30 passed`** (routing, triage, anti-referral rerouting, blood-bank surgical red flags, multi-victim escalation, 3-stage stationary vs. moved safety check, v1/v2 offline SOS CRC-16, ML eval).
-- **Frontend (`tsc --noEmit` + `npm run build`):** Exit `0`, all routes prerendered cleanly.
-- **Mobile (`offlineSos.mjs`):** **`2/2 passed`** (Python ↔ JS CRC-16-CCITT parity `CAF5`).
-- **Live Production E2E Check:** All 5 routes verified on `https://prana-108.vercel.app` ↔ `https://prana-108-backend.onrender.com` with `WS LIVE` and `0` console/CORS/network errors.
-
-### Verified Achievements & Built-In Resilience
-- **Multi-modal Crash Verification:** IMU + acoustic fusion achieves `97.9%` accuracy and `0.0%` harsh-brake false alarms while rejecting `95.0%` of potholes.
-- **Anti-Referral Safety:** Enforces Blood Bank + Trauma OT when clotting/blood-thinner flags exist and dynamically reroutes active dispatches on ER capacity drops.
-- **Rural 2G Readiness:** Encodes GPS, crash mechanism, triage state, and 1-byte medical flags into a `31`-char CRC-16-CCITT verified SMS/QR offline packet (`P108:...`).
-- **Zero-WebGL2 Performance:** Runs smoothly on older laptops/browsers via Leaflet OpenStreetMap tiles and CSS `preserve-3d` (no GPU required).
+- **Backend (`pytest`):** Full RBAC, dual-corridor, FHIR R4, Green Corridor, Prod A infra, real ML v2.0, and canonical lifecycle accept/decline auto-reroute suites passing locally.
+- **Frontend (`tsc --noEmit` + `npm run lint` + `npm run build`):** Verified cleanly locally across all routes (`/`, `/demo`, `/responder`, `/auto-check-in`, `/dispatch`, `/hospital`, `/eval`, `/login`).
+- **Mobile (`offlineSos.mjs`):** **`2/2 passed`** (Python ↔ JS CRC-16-CCITT parity).
+- **Version-independent ML Serving:** Pure-NumPy JSON forest artifacts (`imu_rf_v2.json`, `audio_rf_v2.json`, `max_abs_diff < 1e-9` vs. scikit-learn) eliminate Python/scikit-learn unpickle crashes on Render.
 
 ---
 

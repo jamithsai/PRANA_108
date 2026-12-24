@@ -375,5 +375,22 @@
     "SisFall (4,505 raw 200 Hz recordings, 38 subjects) captures simulated human falls/impacts (F01-F15) and ADLs (D01-D19), NOT real car or motorcycle OEM black-box crash telemetry.",
     "UAH-DriveSet D1-D6_merged.csv logs are 1 Hz merged summaries (~1s interval), so they validate false alarms during real driving rather than high-frequency pothole spikes.",
     "Models are NOT clinically validated on prospective Indian road/NH-16/NH-65 crash trials. Keep the 10-second Cancel Guard enabled and validate in Shadow Mode before live 108 auto-dispatch."
-  ]
+  ],
+  "baseline_comparison": {
+    "name": "Simple peak_g >= 3.5G threshold rule (no ML)",
+    "evaluated_trials": 1160,
+    "binary_accuracy": 0.8319,
+    "crash_precision": 0.763,
+    "crash_recall": 0.8192,
+    "crash_f1": 0.7901,
+    "false_alarms": 114
+  },
+  "latency_ms": {
+    "imu_median_ms": 0.877,
+    "imu_p95_ms": 1.437,
+    "audio_median_ms": 0.641,
+    "audio_p95_ms": 1.457,
+    "runs": 200,
+    "runtime": "pure-NumPy PortableStandardScalerRF (CPU)"
+  }
 }

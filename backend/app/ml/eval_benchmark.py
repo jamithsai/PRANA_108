@@ -162,6 +162,8 @@ def _build_from_real_report(report: dict[str, Any]) -> EvalBenchmarkOut:
             ),
         ],
         honest_limitations=list(report.get("honest_limitations", [])),
+        baseline_comparison=report.get("baseline_comparison"),
+        latency_ms=report.get("latency_ms"),
     )
 
 

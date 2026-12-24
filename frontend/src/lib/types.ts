@@ -16,9 +16,12 @@ export type IncidentMechanism =
 export type IncidentStatus =
   | "PENDING_CONFIRMATION"
   | "ACTIVE"
+  | "ACKNOWLEDGED"
   | "DISPATCHED"
   | "EN_ROUTE_TO_HOSPITAL"
   | "ARRIVED"
+  | "HANDOVER"
+  | "CLOSED"
   | "CANCELLED";
 
 export type AVPUState = "A" | "V" | "P" | "U";
@@ -524,6 +527,43 @@ export interface HospitalReadinessResponse {
   rerouted_dispatches: DispatchAssignmentOut[];
 }
 
+export interface LifecycleEventOut {
+  stage: string;
+  label: string;
+  actor_role: string;
+  note: string;
+  timestamp: string;
+}
+
+export interface IncidentLifecycleOut {
+  incident_id: string;
+  current_status: string;
+  matched_hospital_id: string | null;
+  matched_hospital_name: string | null;
+  assigned_ambulance_id: string | null;
+  hospital_ack_status: "PENDING" | "ACCEPTED" | "DECLINED_REROUTED";
+  hospital_ack_reason: string;
+  declined_hospital_ids: string[];
+  events: LifecycleEventOut[];
+}
+
+export interface HospitalResponseRequest {
+  decision: "ACCEPT" | "DECLINE";
+  reason?: string;
+}
+
+export type LifecycleStageTarget =
+  | "ACKNOWLEDGED"
+  | "EN_ROUTE_TO_HOSPITAL"
+  | "ARRIVED"
+  | "HANDOVER"
+  | "CLOSED";
+
+export interface LifecycleStageRequest {
+  stage: LifecycleStageTarget;
+  note?: string;
+}
+
 export interface OfflineSOSPacket {
   version: number;
   lat: number;
@@ -671,6 +711,25 @@ export interface FailureModeOut {
   mitigation: string;
 }
 
+export interface BaselineComparisonOut {
+  name: string;
+  evaluated_trials: number;
+  binary_accuracy: number;
+  crash_precision: number;
+  crash_recall: number;
+  crash_f1: number;
+  false_alarms: number;
+}
+
+export interface LatencyMetricsOut {
+  imu_median_ms: number;
+  imu_p95_ms: number;
+  audio_median_ms: number;
+  audio_p95_ms: number;
+  runs: number;
+  runtime: string;
+}
+
 export interface EvalBenchmarkOut {
   model_version: string;
   evaluated_at: string;
@@ -681,6 +740,8 @@ export interface EvalBenchmarkOut {
   harsh_brake_false_positive_rate: number;
   failure_modes: FailureModeOut[];
   honest_limitations: string[];
+  baseline_comparison?: BaselineComparisonOut | null;
+  latency_ms?: LatencyMetricsOut | null;
 }
 
 export interface HealthOut {
