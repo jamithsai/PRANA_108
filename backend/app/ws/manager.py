@@ -1,10 +1,12 @@
-"""Role- & tenant-scoped WebSocket ConnectionManager for /ws."""
+"""Role- & tenant-scoped WebSocket ConnectionManager with optional Redis pub/sub fan-out."""
 
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import secrets
+import uuid
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -12,7 +14,9 @@ from fastapi import WebSocket
 from pydantic import BaseModel
 
 from app.core.auth import AuthUser
+from app.core.config import get_settings
 from app.core.logging import get_request_id
+from app.core.state_store import WS_PUBSUB_CHANNEL
 from app.schemas.contracts import WSEventEnvelope, WSEventType
 
 logger = logging.getLogger(__name__)
@@ -72,16 +76,98 @@ class _ClientSession:
 
 
 class ConnectionManager:
-    """Tracks authenticated/scoped WebSocket clients and delivers only authorized events."""
+    """Tracks authenticated/scoped WebSocket clients and fans out across workers via Redis pub/sub."""
 
     def __init__(self, max_connections: int = 500) -> None:
         self._sessions: dict[WebSocket, _ClientSession] = {}
         self._lock = asyncio.Lock()
         self.max_connections = max_connections
+        self.worker_id = uuid.uuid4().hex[:12]
+        self._redis_pub = None
+        self._pubsub_task: Optional[asyncio.Task[None]] = None
+        self._pubsub_active = False
 
     @property
     def active_count(self) -> int:
         return len(self._sessions)
+
+    @property
+    def pubsub_active(self) -> bool:
+        return self._pubsub_active
+
+    async def start_pubsub(self) -> bool:
+        """Start Redis pub/sub fan-out when PRANA_REDIS_URL is configured and reachable."""
+        url = get_settings().redis_url
+        if not url:
+            self._pubsub_active = False
+            return False
+        try:
+            import redis.asyncio as aioredis  # type: ignore[import-not-found]
+
+            client = aioredis.from_url(url, decode_responses=True)
+            await client.ping()
+            self._redis_pub = client
+            pubsub = client.pubsub()
+            await pubsub.subscribe(WS_PUBSUB_CHANNEL)
+            self._pubsub_active = True
+
+            async def _listen() -> None:
+                try:
+                    async for msg in pubsub.listen():
+                        if msg.get("type") != "message":
+                            continue
+                        raw = msg.get("data")
+                        if not isinstance(raw, str):
+                            continue
+                        try:
+                            packet = json.loads(raw)
+                        except Exception:
+                            continue
+                        if packet.get("origin_worker_id") == self.worker_id:
+                            continue
+                        try:
+                            ev = WSEventType(packet["event"])
+                            data = packet.get("data") or {}
+                            req_id = packet.get("request_id")
+                        except Exception:
+                            continue
+                        await self._deliver_local(ev, data, request_id=req_id)
+                except asyncio.CancelledError:
+                    pass
+                except Exception as exc:
+                    logger.warning("Redis pub/sub listener stopped: %s", exc)
+                finally:
+                    self._pubsub_active = False
+                    try:
+                        await pubsub.unsubscribe(WS_PUBSUB_CHANNEL)
+                        await pubsub.aclose()
+                    except Exception:
+                        pass
+
+            self._pubsub_task = asyncio.create_task(_listen())
+            logger.info("Redis WebSocket pub/sub active (worker=%s)", self.worker_id)
+            return True
+        except Exception as exc:
+            logger.warning("Redis pub/sub unavailable; using local WS fan-out: %s", exc)
+            self._redis_pub = None
+            self._pubsub_active = False
+            return False
+
+    async def stop_pubsub(self) -> None:
+        if self._pubsub_task is not None:
+            self._pubsub_task.cancel()
+            try:
+                await self._pubsub_task
+            except Exception:
+                pass
+            self._pubsub_task = None
+        if self._redis_pub is not None:
+            try:
+                await self._redis_pub.aclose()
+            except Exception:
+                pass
+            self._redis_pub = None
+        self._pubsub_active = False
 
     async def connect(
         self,
@@ -156,20 +242,12 @@ class ConnectionManager:
                 return _strip_fields(raw_payload, SENSITIVE_INCIDENT_FIELDS)
             return None
 
-        # Admin: full visibility minus echoing tracking_token unnecessarily
-        if user.role == "admin":
+        if user.role in ("admin", "ambulance_108"):
             return _strip_fields(raw_payload, ("tracking_token",))
 
-        # 108 Ambulance Crew: fleet/dispatch/triage visibility without raw tracking_token
-        if user.role == "ambulance_108":
-            return _strip_fields(raw_payload, ("tracking_token",))
-
-        # Hospital ER: own hospital capacity + incidents routed to their hospital_id ONLY
         if user.role == "hospital_er":
             if event == WSEventType.HOSPITAL_CAPACITY_CHANGED:
-                if scope["hospital_id"] and scope["hospital_id"] == user.hospital_id:
-                    return raw_payload
-                return None
+                return raw_payload if scope["hospital_id"] and scope["hospital_id"] == user.hospital_id else None
             if event in (
                 WSEventType.INCIDENT_CREATED,
                 WSEventType.DISPATCH_ASSIGNED,
@@ -184,14 +262,12 @@ class ConnectionManager:
 
         return None
 
-    async def broadcast_event(
+    async def _deliver_local(
         self,
         event: WSEventType,
-        data: Any,
+        raw_payload: dict[str, Any],
         request_id: Optional[str] = None,
     ) -> int:
-        """Broadcast a WSEventEnvelope strictly filtered per subscriber role & tenant."""
-        raw_payload = _serialize_payload(data)
         scope = self._extract_scope(event, raw_payload)
         req_id = request_id or get_request_id()
 
@@ -223,6 +299,33 @@ class ConnectionManager:
             async with self._lock:
                 for ws in dead:
                     self._sessions.pop(ws, None)
+
+        return sent
+
+    async def broadcast_event(
+        self,
+        event: WSEventType,
+        data: Any,
+        request_id: Optional[str] = None,
+    ) -> int:
+        """Broadcast locally AND publish to Redis pub/sub so peer workers fan out with RBAC."""
+        raw_payload = _serialize_payload(data)
+        req_id = request_id or get_request_id()
+        sent = await self._deliver_local(event, raw_payload, request_id=req_id)
+
+        if self._redis_pub is not None and self._pubsub_active:
+            try:
+                packet = json.dumps(
+                    {
+                        "origin_worker_id": self.worker_id,
+                        "event": event.value,
+                        "request_id": req_id,
+                        "data": raw_payload,
+                    }
+                )
+                await self._redis_pub.publish(WS_PUBSUB_CHANNEL, packet)
+            except Exception as exc:
+                logger.warning("Redis pub/sub publish failed: %s", exc)
 
         return sent
 

@@ -32,6 +32,14 @@ class Settings(BaseModel):
             f"sqlite:///{DEFAULT_SQLITE_PATH.as_posix()}",
         )
     )
+    db_pool_size: int = Field(default_factory=lambda: int(os.getenv("PRANA_DB_POOL_SIZE", "5")))
+    db_max_overflow: int = Field(default_factory=lambda: int(os.getenv("PRANA_DB_MAX_OVERFLOW", "10")))
+    db_pool_recycle: int = Field(default_factory=lambda: int(os.getenv("PRANA_DB_POOL_RECYCLE", "1800")))
+    enable_postgis: bool = Field(
+        default_factory=lambda: os.getenv("PRANA_ENABLE_POSTGIS", "true").strip().lower()
+        in ("1", "true", "yes")
+    )
+    redis_url: str = Field(default_factory=lambda: os.getenv("PRANA_REDIS_URL", "").strip())
     cors_origins: List[str] = Field(
         default_factory=lambda: _parse_csv(
             os.getenv("PRANA_CORS_ORIGINS", ""),

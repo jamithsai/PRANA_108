@@ -14,6 +14,7 @@ from starlette.responses import Response
 
 from app.core.config import get_settings
 from app.core.logging import get_request_id
+from app.core.state_store import state_store
 from app.schemas.contracts import APIErrorDetail, APIErrorResponse
 
 MAX_TRACKED_CLIENTS = 10_000
@@ -78,6 +79,31 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         now = time.monotonic()
         cutoff = now - self.window_seconds
         key = self._client_key(request)
+
+        # Prefer atomic Redis sliding-window limiter across workers when configured
+        redis_result = state_store.check_rate_limit_redis(
+            key, self.requests_per_minute, self.window_seconds
+        )
+        if redis_result is not None:
+            allowed, retry_after = redis_result
+            if not allowed:
+                req_id = getattr(request.state, "request_id", None) or get_request_id()
+                body = APIErrorResponse(
+                    error=APIErrorDetail(
+                        code="RATE_LIMITED",
+                        message=f"Rate limit exceeded ({self.requests_per_minute} req/min)",
+                        request_id=req_id,
+                    )
+                )
+                headers = {"Retry-After": str(retry_after)}
+                if req_id:
+                    headers["X-Request-ID"] = req_id
+                return JSONResponse(
+                    status_code=429,
+                    content=body.model_dump(mode="json"),
+                    headers=headers,
+                )
+            return await call_next(request)
 
         with self._lock:
             self._prune_locked(cutoff, now)

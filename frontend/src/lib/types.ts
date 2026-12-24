@@ -688,6 +688,9 @@ export interface HealthOut {
   service: string;
   version: string;
   database_ok: boolean;
+  db_dialect?: string;
+  redis_connected?: boolean;
+  ws_pubsub_mode?: "redis" | "local";
   hospitals_seeded: number;
   ambulances_seeded: number;
   active_ws_clients: number;

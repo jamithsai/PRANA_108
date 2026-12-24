@@ -733,6 +733,9 @@ class HealthOut(BaseModel):
     service: str = "prana-108-api"
     version: str = "0.1.0"
     database_ok: bool
+    db_dialect: str = "sqlite"
+    redis_connected: bool = False
+    ws_pubsub_mode: Literal["redis", "local"] = "local"
     hospitals_seeded: int
     ambulances_seeded: int
     active_ws_clients: int

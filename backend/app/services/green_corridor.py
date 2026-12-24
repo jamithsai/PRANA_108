@@ -13,11 +13,11 @@ structured for future ITMS / SCATS / Traffic Police webhook integration.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from threading import Lock
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from app.core.state_store import state_store
 from app.db.models import Ambulance, Incident
 from app.schemas.contracts import GeoJSONLineString
 from app.services.routing import detect_corridor, haversine_km
@@ -295,23 +295,14 @@ CORRIDOR_SIGNALS: list[TrafficSignalSpec] = [
     ),
 ]
 
-# Thread-safe in-memory override set (avoids requiring DB migration on Render SQLite)
-_OVERRIDE_LOCK = Lock()
-_MANUAL_OVERRIDES: dict[str, bool] = {}
-
-
 def set_green_corridor_override(incident_id: str, enabled: bool) -> bool:
-    with _OVERRIDE_LOCK:
-        if enabled:
-            _MANUAL_OVERRIDES[incident_id] = True
-        else:
-            _MANUAL_OVERRIDES.pop(incident_id, None)
-        return _MANUAL_OVERRIDES.get(incident_id, False)
+    """Persist Green Wave manual override in Redis (with thread-safe local fallback)."""
+    return state_store.set_green_override(incident_id, enabled)
 
 
 def get_green_corridor_override(incident_id: str) -> bool:
-    with _OVERRIDE_LOCK:
-        return _MANUAL_OVERRIDES.get(incident_id, False)
+    """Read Green Wave manual override from Redis (with thread-safe local fallback)."""
+    return state_store.get_green_override(incident_id)
 
 
 def _point_to_segment_km(

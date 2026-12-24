@@ -69,7 +69,11 @@ async def lifespan(_app: FastAPI):
     incidents.get_imu_classifier()
     incidents.get_audio_detector()
     run_honest_benchmark()
-    yield
+    await ws_manager.start_pubsub()
+    try:
+        yield
+    finally:
+        await ws_manager.stop_pubsub()
 
 
 def create_app() -> FastAPI:
