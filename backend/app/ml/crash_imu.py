@@ -22,14 +22,15 @@ from pathlib import Path
 from typing import Iterable, Literal, Sequence
 import logging
 import math
-import joblib
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
 
+from app.ml.portable_rf import PortableStandardScalerRF
+
 logger = logging.getLogger(__name__)
-REAL_IMU_ARTIFACT = Path(__file__).resolve().parent / "artifacts" / "imu_rf_v2.joblib"
+REAL_IMU_PORTABLE_ARTIFACT = Path(__file__).resolve().parent / "artifacts" / "imu_rf_v2.json"
 
 IMUClass = Literal["CRASH", "POTHOLE_BUMP", "HARSH_BRAKE", "NORMAL"]
 
@@ -304,14 +305,15 @@ class IMUCrashClassifier:
 
     def __init__(self, seed: int = 42, use_real_artifact: bool = True) -> None:
         self.seed = seed
-        if use_real_artifact and REAL_IMU_ARTIFACT.exists():
-            self.pipeline = joblib.load(REAL_IMU_ARTIFACT)
+        if use_real_artifact and REAL_IMU_PORTABLE_ARTIFACT.exists():
+            self.pipeline = PortableStandardScalerRF.from_json(REAL_IMU_PORTABLE_ARTIFACT)
             self.model_source = "real:sisfall_uah_v2"
-            logger.info("Loaded real-data IMU model from %s", REAL_IMU_ARTIFACT.name)
+            self.classes_: list[str] = list(self.pipeline.classes_)
+            logger.info("Loaded portable real-data IMU model from %s", REAL_IMU_PORTABLE_ARTIFACT.name)
         else:
             logger.warning(
-                "Real IMU artifact %s missing; falling back to synthetic baseline.",
-                REAL_IMU_ARTIFACT.name,
+                "Real IMU portable artifact %s missing; falling back to synthetic baseline.",
+                REAL_IMU_PORTABLE_ARTIFACT.name,
             )
             self.pipeline = Pipeline([
                 ("scaler", StandardScaler()),
@@ -328,7 +330,7 @@ class IMUCrashClassifier:
             X_train, y_train = generate_uah_inspired_training_data(seed=seed, samples_per_class=150)
             self.pipeline.fit(X_train, y_train)
             self.model_source = "synthetic:fallback_v1"
-        self.classes_: list[str] = list(self.pipeline.named_steps["clf"].classes_)
+            self.classes_ = list(self.pipeline.named_steps["clf"].classes_)
 
     def fit(self, X: Iterable[Sequence[float]], y: Iterable[str]) -> "IMUCrashClassifier":
         X_arr = np.asarray(list(X), dtype=np.float64)

@@ -24,7 +24,6 @@ import io
 import logging
 import math
 import wave
-import joblib
 import numpy as np
 from scipy.fft import rfft, rfftfreq, dct
 from sklearn.ensemble import RandomForestClassifier
@@ -32,9 +31,10 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from app.ml.crash_imu import IMUClassificationResult
+from app.ml.portable_rf import PortableStandardScalerRF
 
 logger = logging.getLogger(__name__)
-REAL_AUDIO_ARTIFACT = Path(__file__).resolve().parent / "artifacts" / "audio_rf_v2.joblib"
+REAL_AUDIO_PORTABLE_ARTIFACT = Path(__file__).resolve().parent / "artifacts" / "audio_rf_v2.json"
 
 AudioClass = Literal["crash", "tire", "scream", "ambulance", "road_noise"]
 
@@ -315,14 +315,15 @@ class AcousticCrashDetector:
 
     def __init__(self, seed: int = 42, use_real_artifact: bool = True) -> None:
         self.seed = seed
-        if use_real_artifact and REAL_AUDIO_ARTIFACT.exists():
-            self.pipeline = joblib.load(REAL_AUDIO_ARTIFACT)
+        if use_real_artifact and REAL_AUDIO_PORTABLE_ARTIFACT.exists():
+            self.pipeline = PortableStandardScalerRF.from_json(REAL_AUDIO_PORTABLE_ARTIFACT)
             self.model_source = "real:titung_esc50_v2"
-            logger.info("Loaded real-data Audio model from %s", REAL_AUDIO_ARTIFACT.name)
+            self.classes_: list[str] = list(self.pipeline.classes_)
+            logger.info("Loaded portable real-data Audio model from %s", REAL_AUDIO_PORTABLE_ARTIFACT.name)
         else:
             logger.warning(
-                "Real Audio artifact %s missing; falling back to synthetic baseline.",
-                REAL_AUDIO_ARTIFACT.name,
+                "Real Audio portable artifact %s missing; falling back to synthetic baseline.",
+                REAL_AUDIO_PORTABLE_ARTIFACT.name,
             )
             self.pipeline = Pipeline([
                 ("scaler", StandardScaler()),
@@ -339,7 +340,7 @@ class AcousticCrashDetector:
             X_train, y_train = generate_titung_inspired_audio_data(seed=seed, samples_per_class=130)
             self.pipeline.fit(X_train, y_train)
             self.model_source = "synthetic:fallback_v1"
-        self.classes_: list[str] = list(self.pipeline.named_steps["clf"].classes_)
+            self.classes_ = list(self.pipeline.named_steps["clf"].classes_)
 
     def fit(self, X: Iterable[Sequence[float]], y: Iterable[str]) -> "AcousticCrashDetector":
         X_arr = np.asarray(list(X), dtype=np.float64)

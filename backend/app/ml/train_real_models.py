@@ -35,6 +35,7 @@ from sklearn.preprocessing import StandardScaler
 
 from app.ml.crash_audio import extract_audio_features_from_signal
 from app.ml.crash_imu import extract_imu_features_from_window
+from app.ml.portable_rf import export_sklearn_pipeline_to_json
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 ML_DATA_DIR = BACKEND_DIR / "ml_data"
@@ -476,14 +477,18 @@ def main() -> None:
     audio_pipe, audio_report = train_and_eval_audio()
     audio_out = ARTIFACTS_DIR / "audio_rf_v2.joblib"
     joblib.dump(audio_pipe, audio_out, compress=3)
-    print(f"  Saved {audio_out} ({audio_out.stat().st_size // 1024} KB)")
+    audio_json = ARTIFACTS_DIR / "audio_rf_v2.json"
+    export_sklearn_pipeline_to_json(audio_pipe, "real:titung_esc50_v2", audio_json)
+    print(f"  Saved {audio_out} ({audio_out.stat().st_size // 1024} KB) + {audio_json.name} ({audio_json.stat().st_size // 1024} KB)")
     print(f"  Audio metrics (unseen videos + ESC-50 fold 5): {audio_report['metrics']}")
 
     print("[2/2] Training & evaluating REAL IMU model...")
     imu_pipe, imu_report = train_and_eval_imu()
     imu_out = ARTIFACTS_DIR / "imu_rf_v2.joblib"
     joblib.dump(imu_pipe, imu_out, compress=3)
-    print(f"  Saved {imu_out} ({imu_out.stat().st_size // 1024} KB)")
+    imu_json = ARTIFACTS_DIR / "imu_rf_v2.json"
+    export_sklearn_pipeline_to_json(imu_pipe, "real:sisfall_uah_v2", imu_json)
+    print(f"  Saved {imu_out} ({imu_out.stat().st_size // 1024} KB) + {imu_json.name} ({imu_json.stat().st_size // 1024} KB)")
     print(f"  IMU metrics (unseen SisFall subjects): {imu_report['metrics']}")
     print(f"  UAH D5/D6 driving FP check: {imu_report['uah_driving_check']['false_crash_alarms']}/{imu_report['uah_driving_check']['total_windows']}")
 
