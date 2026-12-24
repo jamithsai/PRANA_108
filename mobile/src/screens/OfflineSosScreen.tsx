@@ -64,7 +64,7 @@ export function OfflineSosScreen({
   const encoded = useMemo(
     () =>
       encodeOfflineSOSLocal({
-        version: 1,
+        version: 2,
         lat: coords.lat,
         lng: coords.lng,
         severity,

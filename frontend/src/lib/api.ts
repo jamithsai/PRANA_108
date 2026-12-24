@@ -203,10 +203,17 @@ export const pranaApi = {
     );
   },
 
-  getTriage: (incidentId: string, lang: LanguageCode = "en") =>
-    request<TriageGuidanceOut>(
-      `/api/incidents/${encodeURIComponent(incidentId)}/triage?lang=${lang}`
-    ),
+  getTriage: (
+    incidentId: string,
+    lang: LanguageCode = "en",
+    trackingToken?: string | null
+  ) => {
+    const qs = new URLSearchParams({ lang });
+    if (trackingToken) qs.set("tracking_token", trackingToken);
+    return request<TriageGuidanceOut>(
+      `/api/incidents/${encodeURIComponent(incidentId)}/triage?${qs.toString()}`
+    );
+  },
 
   getIncidentFhirBundle: (incidentId: string, lang: LanguageCode = "en") =>
     request<Record<string, unknown>>(
@@ -312,14 +319,22 @@ export const pranaApi = {
   getProfile: (profileId: string) =>
     request<MedicalProfileOut>(`/api/profiles/${encodeURIComponent(profileId)}`),
 
-  notifyContacts: (incidentId: string, payload: NotifyContactsRequest) =>
-    request<NotifyContactsResponse>(
-      `/api/incidents/${encodeURIComponent(incidentId)}/notify-contacts`,
+  notifyContacts: (
+    incidentId: string,
+    payload: NotifyContactsRequest,
+    trackingToken?: string | null
+  ) => {
+    const qs = trackingToken
+      ? `?tracking_token=${encodeURIComponent(trackingToken)}`
+      : "";
+    return request<NotifyContactsResponse>(
+      `/api/incidents/${encodeURIComponent(incidentId)}/notify-contacts${qs}`,
       {
         method: "POST",
         body: JSON.stringify(payload),
       }
-    ),
+    );
+  },
 
   safetyCheckMissed: (payload: SafetyCheckMissedRequest) =>
     request<IncidentOut>("/api/incidents/safety-check-missed", {

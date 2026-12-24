@@ -408,14 +408,22 @@ async def ingest_telemetry(
     )
 
 
+def _safe_token_eq(a: Optional[str], b: Optional[str]) -> bool:
+    if not a or not b:
+        return False
+    return secrets.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
+
+
 def _redact_incident_pii(inc_out: IncidentOut) -> IncidentOut:
-    """Strip private medical & ICE contact fields for unauthenticated tracking responses."""
+    """Strip private medical, ICE contact & reversible packet fields for unauthenticated responses."""
     return inc_out.model_copy(
         update={
             "abha_id": None,
             "medical_summary": None,
             "contact_alerts_sent": [],
             "pre_op_red_flags": [],
+            "blood_group": BloodGroup.UNKNOWN,
+            "offline_packet_b64": "",
         }
     )
 
@@ -424,17 +432,19 @@ def _redact_incident_pii(inc_out: IncidentOut) -> IncidentOut:
 def list_incidents(
     include_cancelled: bool = Query(default=False),
     corridor: Optional[str] = Query(default=None),
-    _user: AuthUser = Depends(require_roles("ambulance_108", "hospital_er", "admin")),
+    user: AuthUser = Depends(require_roles("ambulance_108", "hospital_er", "admin")),
     db: Session = Depends(get_db),
 ) -> list[IncidentOut]:
-    """List incidents strictly for authorized 108 Crew, Trauma ER, or Admin staff."""
+    """List incidents strictly scoped to role (hospital_er sees ONLY its matched facility)."""
     query = db.query(Incident)
     if not include_cancelled:
         query = query.filter(Incident.status != IncidentStatus.CANCELLED.value)
     if corridor:
         query = query.filter(Incident.corridor == corridor)
+    if user.role == "hospital_er" and user.hospital_id:
+        query = query.filter(Incident.matched_hospital_id == user.hospital_id)
     rows = query.order_by(Incident.created_at.desc()).all()
-    return [row.to_schema() for row in rows]
+    return [row.to_schema().model_copy(update={"tracking_token": None}) for row in rows]
 
 
 @router.get("/track/{tracking_token}", response_model=PublicIncidentTrackOut)
@@ -804,10 +814,21 @@ async def reset_demo_state(
     request: Request,
     seed_samples: bool = Query(default=True),
     corridor: str = Query(default="odisha-nh16"),
-    _user: AuthUser = Depends(require_roles("ambulance_108", "admin")),
+    user: AuthUser = Depends(require_roles("ambulance_108", "admin")),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Clear accumulated test incidents, reset hospitals & 108 units, and optionally seed 2 varied corridor incidents."""
+    """Clear accumulated test incidents, reset hospitals & 108 units (disabled in strict prod)."""
+    settings = get_settings()
+    if settings.environment.strip().lower() == "production" and not settings.enable_demo_accounts:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo reset endpoint is disabled in production.",
+        )
+    if user.role != "admin" and settings.environment.strip().lower() == "production":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only network admins may reset corridor state in production.",
+        )
     cleared = db.query(Incident).delete()
     db.commit()
     seed_stats = seed_database(db, force=True)
@@ -934,15 +955,20 @@ def get_incident_detail(
 
     # Enforce strict authorization: authorized staff OR owner presenting matching tracking_token
     is_staff = user is not None and user.role in ("ambulance_108", "hospital_er", "admin")
-    is_owner = bool(
-        tracking_token
-        and inc.tracking_token
-        and secrets.compare_digest(tracking_token, inc.tracking_token)
-    )
+    is_owner = _safe_token_eq(tracking_token, inc.tracking_token)
     if not is_staff and not is_owner:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Sign in as 108/ER staff or provide the incident tracking_token.",
+        )
+    if (
+        is_staff
+        and user.role == "hospital_er"
+        and inc.matched_hospital_id != user.hospital_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Hospital ER accounts may only view incidents routed to their assigned facility.",
         )
 
     base = inc.to_schema()
@@ -998,11 +1024,7 @@ async def cancel_incident(
         raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found")
 
     is_staff = user is not None and user.role in ("ambulance_108", "admin")
-    is_owner = bool(
-        tracking_token
-        and inc.tracking_token
-        and secrets.compare_digest(tracking_token, inc.tracking_token)
-    )
+    is_owner = _safe_token_eq(tracking_token, inc.tracking_token)
     if not is_staff and not is_owner:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -1058,12 +1080,22 @@ async def notify_incident_contacts(
     incident_id: str,
     payload: NotifyContactsRequest,
     request: Request,
+    tracking_token: Optional[str] = Query(default=None, max_length=128),
+    user: Optional[AuthUser] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> NotifyContactsResponse:
-    """Update optional victim medical ID / pre-op flags, send ICE alerts, and broadcast contacts.alerted."""
+    """Update optional victim medical ID / pre-op flags & send ICE alerts (staff or owner token only)."""
     inc = db.get(Incident, incident_id)
     if inc is None:
         raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found")
+
+    is_staff = user is not None and user.role in ("ambulance_108", "admin")
+    is_owner = _safe_token_eq(tracking_token, inc.tracking_token)
+    if not is_staff and not is_owner:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sign in as 108/Admin staff or provide the incident tracking_token to alert contacts.",
+        )
 
     now = datetime.now(timezone.utc)
     req_id = _req_id(request)
@@ -1081,7 +1113,8 @@ async def notify_incident_contacts(
         inc.medical_summary = payload.medical_summary
 
     contacts: list[EmergencyContactIn | EmergencyContactOut] = list(payload.contacts)
-    if not contacts and payload.profile_id:
+    # Only authenticated staff may look up a persisted server profile_id by ID (prevents unauth IDOR)
+    if not contacts and payload.profile_id and is_staff:
         prof = db.get(MedicalProfile, payload.profile_id)
         if prof is not None:
             prof_schema = prof.to_schema()

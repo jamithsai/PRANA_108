@@ -112,7 +112,7 @@ export function DemoScreen({
   const deadZonePacket = useMemo(() => {
     if (deadZoneEpoch === null) return null;
     return encodeOfflineSOSLocal({
-      version: 1,
+      version: 2,
       lat: corridor.primaryCrash.lat,
       lng: corridor.primaryCrash.lng,
       severity: "CRITICAL",
@@ -123,8 +123,11 @@ export function DemoScreen({
       helmet_on: true,
       peak_g: 8.4,
       timestamp_epoch_min: deadZoneEpoch,
+      blood_group: profile?.blood_group ?? "UNKNOWN",
+      medical_flags: profile?.surgical_red_flags ?? [],
+      multi_victim: false,
     });
-  }, [corridor, deadZoneEpoch]);
+  }, [corridor, deadZoneEpoch, profile]);
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>

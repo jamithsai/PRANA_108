@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 import uuid
 from datetime import datetime, timezone
 from typing import Literal, Optional
@@ -18,6 +19,7 @@ from app.core.auth import (
     hash_password,
     verify_password,
 )
+from app.core.config import get_settings
 from app.db.database import get_db
 from app.db.models import Ambulance, Hospital, User
 
@@ -46,6 +48,7 @@ class RegisterRequest(BaseModel):
     role: Literal["ambulance_108", "hospital_er"]
     hospital_id: Optional[str] = None
     unit_id: Optional[str] = None
+    invite_code: Optional[str] = Field(default=None, max_length=128)
 
 
 class AuthTokenResponse(BaseModel):
@@ -53,6 +56,11 @@ class AuthTokenResponse(BaseModel):
     token_type: Literal["bearer"] = "bearer"
     expires_at: int
     user: UserOut
+
+
+class ConfigOut(BaseModel):
+    demo_accounts_enabled: bool
+    environment: str
 
 
 def _to_user_out(row: User) -> UserOut:
@@ -139,6 +147,22 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> AuthTok
             )
         unit_id = payload.unit_id
 
+    settings = get_settings()
+    is_prod = settings.environment.strip().lower() == "production"
+    invite_ok = bool(
+        settings.staff_invite_code
+        and payload.invite_code
+        and secrets.compare_digest(
+            payload.invite_code.strip().encode("utf-8"),
+            settings.staff_invite_code.encode("utf-8"),
+        )
+    )
+    if (is_prod or settings.staff_invite_code) and not invite_ok:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="A valid organization invite code is required to register a staff account.",
+        )
+
     user = User(
         id=f"usr-{uuid.uuid4().hex[:10]}",
         email=email_norm,
@@ -164,6 +188,16 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> AuthTok
     )
     token, exp = create_access_token(auth_user)
     return AuthTokenResponse(access_token=token, expires_at=exp, user=_to_user_out(user))
+
+
+@router.get("/config", response_model=ConfigOut)
+def get_auth_config() -> ConfigOut:
+    """Expose safe runtime auth flags (never credentials)."""
+    settings = get_settings()
+    return ConfigOut(
+        demo_accounts_enabled=settings.enable_demo_accounts,
+        environment=settings.environment,
+    )
 
 
 @router.get("/me", response_model=UserOut)

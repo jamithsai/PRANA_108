@@ -120,12 +120,11 @@ export default function HospitalPage() {
 
   useEffect(() => {
     if (user?.role === "hospital_er" && user.hospital_id) {
-      setSelectedHospitalId(user.hospital_id);
-      if (user.hospital_id.endsWith("-hyd")) {
-        setCorridor("hyderabad-nh65");
-      } else {
-        setCorridor("odisha-nh16");
-      }
+      const hospId = user.hospital_id;
+      queueMicrotask(() => {
+        setSelectedHospitalId(hospId);
+        setCorridor(hospId.endsWith("-hyd") ? "hyderabad-nh65" : "odisha-nh16");
+      });
     }
   }, [user, setCorridor]);
   const [incidents, setIncidents] = useState<IncidentOut[]>([]);
@@ -159,7 +158,14 @@ export default function HospitalPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [fhirModal]);
 
+  const corridorLabel =
+    corridor === "hyderabad-nh65" ? "NH-65 / ORR" : "NH-16";
+  const stateSchemeLabel =
+    corridor === "hyderabad-nh65" ? "Aarogyasri (TS)" : "GJAY Odisha";
+  const isErStaff = Boolean(user && (user.role === "hospital_er" || user.role === "admin"));
+
   const loadData = useCallback(async () => {
+    if (!isErStaff) return;
     try {
       const [hospList, incList] = await Promise.all([
         pranaApi.listHospitals(corridor),
@@ -198,12 +204,15 @@ export default function HospitalPage() {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : "Cannot reach FastAPI backend on :8000"
+          : "Unable to reach the emergency dispatch service."
       );
     }
-  }, [corridor]);
+  }, [corridor, isErStaff]);
 
   useEffect(() => {
+    if (!isErStaff) {
+      return;
+    }
     let cancelled = false;
     const init = async () => {
       try {
@@ -246,7 +255,7 @@ export default function HospitalPage() {
           setErrorMsg(
             err instanceof Error
               ? err.message
-              : "Cannot reach FastAPI backend on :8000"
+              : "Unable to reach the emergency dispatch service."
           );
         }
       }
@@ -255,12 +264,13 @@ export default function HospitalPage() {
     return () => {
       cancelled = true;
     };
-  }, [corridor]);
+  }, [corridor, isErStaff]);
 
   const { status: wsStatus } = usePranaWebSocket(
     useCallback(() => {
-      void loadData();
-    }, [loadData])
+      if (isErStaff) void loadData();
+    }, [isErStaff, loadData]),
+    isErStaff
   );
 
   const selectedHospital =
@@ -418,7 +428,7 @@ export default function HospitalPage() {
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1">
               <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#4A5854]">
-                Select NH-16 Facility Bay
+                Select {corridorLabel} Facility Bay
               </span>
               <select
                 value={selectedHospitalId}
@@ -681,7 +691,7 @@ export default function HospitalPage() {
                     </div>
                     <div className="rounded-2xl border border-[#1B2321]/10 bg-[#D5DDD9]/75 p-3 flex items-center justify-between">
                       <span className="font-semibold text-[#4A5854]">
-                        GJAY Odisha
+                        {stateSchemeLabel}
                       </span>
                       <span
                         className="font-mono font-extrabold"
@@ -709,8 +719,8 @@ export default function HospitalPage() {
                 <Siren className="h-4 w-4" weight="duotone" />
                 <span>
                   Incoming MIST Pre-Arrival Trauma Cards (
-                  {displayIncidents.length} Shown · {incidents.length} Active on
-                  NH-16)
+                  {displayIncidents.length} Shown · {incidents.length} Active on{" "}
+                  {corridorLabel})
                 </span>
               </div>
 
@@ -736,7 +746,7 @@ export default function HospitalPage() {
                       : "text-[#4A5854] hover:text-[#1B2321]"
                   }`}
                 >
-                  All Active NH-16 Dispatches ({incidents.length})
+                  All Active {corridorLabel} Dispatches ({incidents.length})
                 </button>
               </div>
             </div>
@@ -747,7 +757,7 @@ export default function HospitalPage() {
                 <div className="rounded-2xl border border-[#3B6E82]/30 bg-[#F2F0EA]/96 px-4 py-2.5 text-xs font-medium text-[#2B586B]">
                   0 dispatches currently routed directly to{" "}
                   <strong>{selectedHospital?.name || "this bay"}</strong> —
-                  showing all {incidents.length} active NH-16 corridor
+                  showing all {incidents.length} active {corridorLabel} corridor
                   incidents below.
                 </div>
               )}
@@ -944,7 +954,7 @@ export default function HospitalPage() {
                                 : " (lacks required trauma capabilities)"}
                             </>
                           ) : (
-                            "Direct NH-16 trauma corridor pickup"
+                            `Direct ${corridorLabel} trauma corridor pickup`
                           )}
                         </p>
                       </div>

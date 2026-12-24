@@ -36,10 +36,23 @@ interface CorridorMapProps {
 }
 
 const DEFAULT_CENTER: [number, number] = [20.295, 85.795];
-const CORRIDOR_BOUNDS: [[number, number], [number, number]] = [
+const CORRIDOR_BOUNDS_OD: [[number, number], [number, number]] = [
   [20.14, 85.56],
   [20.49, 85.94],
 ];
+const CORRIDOR_BOUNDS_HYD: [[number, number], [number, number]] = [
+  [17.24, 78.24],
+  [17.56, 78.70],
+];
+
+function escapeHtml(raw: string): string {
+  return String(raw)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 function createPopupCard(title: string, lines: string[], badge?: string) {
   const wrap = document.createElement("div");
@@ -115,6 +128,8 @@ function LeafletStage({
   const onSelectHospitalRef = useRef(onSelectHospital);
   const [tileSource, setTileSource] = useState<"OSM" | "OSM-HOT">("OSM");
   const [mapReady, setMapReady] = useState(false);
+  const corridorShort =
+    hospitals[0]?.corridor === "hyderabad-nh65" ? "NH-65 / ORR" : "NH-16";
 
   useEffect(() => {
     onSelectHospitalRef.current = onSelectHospital;
@@ -139,7 +154,11 @@ function LeafletStage({
       if (pts.length >= 2) {
         return L.latLngBounds(pts);
       }
-      return L.latLngBounds(CORRIDOR_BOUNDS);
+      return L.latLngBounds(
+        hospitals[0]?.corridor === "hyderabad-nh65"
+          ? CORRIDOR_BOUNDS_HYD
+          : CORRIDOR_BOUNDS_OD
+      );
     },
     [ambulances, hospitals, selectedIncident]
   );
@@ -376,7 +395,7 @@ function LeafletStage({
           className: "",
           iconSize: [22, 22],
           iconAnchor: [11, 11],
-          html: `<div title="${sig.name}" style="width:22px;height:22px;border-radius:999px;background:${chipBg};border:2px solid ${dotColor};color:${chipFg};font-family:var(--font-jetbrains),monospace;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:${ringShadow};cursor:pointer;">${shortTag}</div>`,
+          html: `<div title="${escapeHtml(sig.name)}" style="width:22px;height:22px;border-radius:999px;background:${chipBg};border:2px solid ${dotColor};color:${chipFg};font-family:var(--font-jetbrains),monospace;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:${ringShadow};cursor:pointer;">${escapeHtml(shortTag)}</div>`,
         });
 
         L.marker([sig.lat, sig.lng], { icon, zIndexOffset: 220 })
@@ -454,7 +473,7 @@ function LeafletStage({
         iconAnchor: [56, 12],
         html: `<div style="width:112px;display:flex;justify-content:center;"><span style="padding:3px 9px;border-radius:999px;background:${
           active ? "#3B6E82" : "#5F706B"
-        };border:2px solid #F2F0EA;color:#F2F0EA;font-family:var(--font-jetbrains),monospace;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px rgba(27,35,33,0.34);cursor:pointer;">${a.callsign}</span></div>`,
+        };border:2px solid #F2F0EA;color:#F2F0EA;font-family:var(--font-jetbrains),monospace;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px rgba(27,35,33,0.34);cursor:pointer;">${escapeHtml(a.callsign)}</span></div>`,
       });
 
       L.marker([a.lat, a.lng], { icon, zIndexOffset: 250 })
@@ -465,7 +484,7 @@ function LeafletStage({
               `Status: ${a.status} · Base: ${a.base_station}`,
               a.eta_minutes != null
                 ? `ETA: ${a.eta_minutes.toFixed(1)} min · Route: ${a.progress_pct.toFixed(0)}%`
-                : "Standby on NH-16 sector",
+                : `Standby on ${corridorShort} sector`,
             ],
             active ? "ACTIVE 108 UNIT" : "STANDBY"
           )
@@ -522,6 +541,7 @@ function LeafletStage({
   }, [
     ambulances,
     computeFitBounds,
+    corridorShort,
     greenCorridor,
     hospitals,
     isModal,
@@ -565,9 +585,6 @@ function LeafletStage({
       animate: false,
     });
   };
-
-  const corridorShort =
-    hospitals[0]?.corridor === "hyderabad-nh65" ? "NH-65 / ORR" : "NH-16";
 
   return (
     <div
@@ -717,13 +734,16 @@ export function CorridorMap({
     ) ??
     null;
 
+  const modalCorridorLabel =
+    hospitals[0]?.corridor === "hyderabad-nh65" ? "NH-65 / ORR" : "NH-16";
+
   const modalNode =
     enlarged && typeof document !== "undefined"
       ? createPortal(
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Enlarged NH-16 Golden-Hour Route Theater"
+            aria-label={`Enlarged ${modalCorridorLabel} Golden-Hour Route Theater`}
             className="fixed inset-0 z-[9999] bg-[#1B2321]/60 p-3 sm:p-6 flex items-stretch justify-center"
             onClick={() => setEnlarged(false)}
           >
@@ -735,7 +755,7 @@ export function CorridorMap({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1B2321]/12 px-5 py-3.5 bg-[#F2F0EA]">
                 <div className="flex flex-wrap items-center gap-3">
                   <h2 className="text-base sm:text-lg font-extrabold text-[#1B2321]">
-                    NH-16 Golden-Hour Route Theater
+                    {modalCorridorLabel} Golden-Hour Route Theater
                   </h2>
                   {selectedIncident && (
                     <span className="rounded-full bg-[#C96452]/14 border border-[#C96452]/35 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#A94938]">
@@ -867,7 +887,7 @@ export function CorridorMap({
                         className="h-3.5 w-3.5 text-[#447A68]"
                         weight="bold"
                       />
-                      <span>NH-16 Facilities (Click to Center)</span>
+                      <span>{modalCorridorLabel} Facilities (Click to Center)</span>
                     </div>
                     <div className="space-y-1.5 overflow-y-auto pr-1">
                       {hospitals.map((h) => {

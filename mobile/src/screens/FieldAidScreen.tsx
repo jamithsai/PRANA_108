@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -96,6 +96,10 @@ export function FieldAidScreen({
   const [speaking, setSpeaking] = useState(false);
   const [gpsStatus, setGpsStatus] = useState(corridor.primaryCrash.label);
   const [gpsBusy, setGpsBusy] = useState(false);
+
+  useEffect(() => {
+    setGpsStatus(corridor.primaryCrash.label);
+  }, [corridor.id, corridor.primaryCrash.label]);
 
   const fallback = buildLocalFallbackGuidance({
     avpu,

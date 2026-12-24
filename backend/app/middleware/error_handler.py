@@ -58,12 +58,16 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def validation_exception_handler(
         request: Request, exc: RequestValidationError
     ) -> JSONResponse:
+        sanitized = [
+            {k: v for k, v in err.items() if k not in ("input", "ctx")}
+            for err in exc.errors()
+        ]
         return _error_response(
             422,
             "VALIDATION_ERROR",
             "Request payload validation failed",
             request,
-            details=exc.errors(),
+            details=sanitized,
         )
 
     @app.exception_handler(Exception)

@@ -1,4 +1,4 @@
-"""Emergency Medical ID & ICE Contacts Profile Router."""
+"""Emergency Medical ID & ICE Contacts Profile Router (Auth / Owner Scoped)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.auth import AuthUser, require_roles
 from app.db.database import get_db
 from app.db.models import MedicalProfile
 from app.schemas.contracts import MedicalProfileIn, MedicalProfileOut
@@ -19,12 +20,18 @@ router = APIRouter(prefix="/api/profiles", tags=["profiles"])
 @router.post("", response_model=MedicalProfileOut, status_code=status.HTTP_200_OK)
 def upsert_medical_profile(
     payload: MedicalProfileIn,
+    _user: AuthUser = Depends(require_roles("ambulance_108", "hospital_er", "admin")),
     db: Session = Depends(get_db),
 ) -> MedicalProfileOut:
-    """Create or update a rider's Emergency Medical ID, ABHA ID, pre-op red flags & ICE contacts."""
+    """Create or update a Medical ID (server-side persistence restricted to authorized staff/admin;
+    citizens store their Medical ID locally on-device until citizen OTP auth ships)."""
     now = datetime.now(timezone.utc)
-    prof_id = payload.id.strip() if payload.id and payload.id.strip() else f"prof-{uuid.uuid4().hex[:10]}"
-    existing = db.get(MedicalProfile, prof_id)
+    if payload.id and payload.id.strip():
+        prof_id = payload.id.strip()
+        existing = db.get(MedicalProfile, prof_id)
+    else:
+        prof_id = f"prof-{uuid.uuid4().hex[:12]}"
+        existing = None
 
     flags_json = json.dumps(payload.surgical_red_flags)
     contacts_json = json.dumps([c.model_dump(mode="json") for c in payload.contacts])
@@ -70,8 +77,10 @@ def upsert_medical_profile(
 @router.get("/{profile_id}", response_model=MedicalProfileOut)
 def get_medical_profile(
     profile_id: str,
+    _user: AuthUser = Depends(require_roles("ambulance_108", "hospital_er", "admin")),
     db: Session = Depends(get_db),
 ) -> MedicalProfileOut:
+    """Read a persisted Medical ID (strictly restricted to authenticated staff/admin)."""
     prof = db.get(MedicalProfile, profile_id)
     if prof is None:
         raise HTTPException(status_code=404, detail=f"Medical profile '{profile_id}' not found")

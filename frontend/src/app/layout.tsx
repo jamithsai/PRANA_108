@@ -29,9 +29,9 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PRANA-108 | NH-16 Golden-Hour Trauma & Anti-Referral Dispatch",
+  title: "PRANA-108 | Golden-Hour Trauma & Anti-Referral Dispatch",
   description:
-    "Multi-modal crash detection, bilingual EN/HI/OR DR-ABC field triage, offline <160B SOS packetization, and capability-matched 108 ambulance dispatch for NH-16 Bhubaneswar-Khordha-Cuttack.",
+    "Multi-modal crash detection, multilingual EN/HI/OR/TE DR-ABC field triage, offline 31-char SOS packetization, and capability-matched 108 ambulance dispatch across Odisha NH-16 and Hyderabad NH-65/ORR.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

@@ -76,7 +76,7 @@ export const MOBILE_I18N: Record<LanguageCode, MobileStrings> = {
       "No police harassment, no forced detention, no hospital billing liability. You do NOT have to reveal your name or pay anything.",
     pmRahatTitle: "PM-RAHAT ₹1.5L Cashless Cover",
     pmRahatBody:
-      "Up to ₹1,50,000 cashless golden-hour trauma stabilization at empanelled NH-16 hospitals.",
+      "Up to ₹1,50,000 cashless golden-hour trauma stabilization at empanelled trauma hospitals.",
     triageTitle: "15-Second Bystander Triage",
     triageSubtitle: "Tap the 4 quick checks below for tailored voice instructions.",
     qAvpu: "Is the victim awake or responding?",
@@ -96,7 +96,7 @@ export const MOBILE_I18N: Record<LanguageCode, MobileStrings> = {
     voiceStopBtn: "Stop Voice",
     offlineCardTitle: "Offline <160-Byte SMS & QR SOS",
     offlineCardSub:
-      "Compact 29-byte binary packet + CRC-16 checksum for zero-internet rural dead zones.",
+      "Compact 31-byte binary packet + CRC-16 checksum (with blood group & pre-op flags) for zero-internet rural dead zones.",
     sendSmsBtn: "Send Emergency SMS (No Internet)",
     copySmsBtn: "Copy SMS Payload",
     copiedLabel: "Copied!",
@@ -446,7 +446,7 @@ export function buildLocalFallbackGuidance(params: {
     order: order++,
     title: "1. Secure the Scene (Danger)",
     instruction:
-      "Turn on vehicle hazard lights and stand clear of NH-16 fast lanes. Move the victim ONLY if there is fire or oncoming traffic.",
+      "Turn on vehicle hazard lights and stand clear of fast highway lanes. Move the victim ONLY if there is fire or oncoming traffic.",
     critical_warning: null,
     voice_text: "Turn on hazard lights and secure the scene before touching the victim.",
   });

@@ -62,13 +62,14 @@ export interface AuthUser {
   full_name: string;
   role: UserRole;
   hospital_id: string | null;
-  ambulance_id: string | null;
+  unit_id: string | null;
+  is_active: boolean;
 }
 
 export interface LoginResponse {
   access_token: string;
   token_type: "bearer";
-  expires_in: number;
+  expires_at: number;
   user: AuthUser;
 }
 
@@ -475,12 +476,13 @@ export interface OfflineSOSDecodeResponse {
 
 export interface HealthOut {
   status: string;
-  app: string;
+  service: string;
   version: string;
   database_ok: boolean;
   hospitals_seeded: number;
   ambulances_seeded: number;
-  ws_connections: number;
+  active_ws_clients: number;
+  timestamp: string;
 }
 
 export interface APIErrorResponse {

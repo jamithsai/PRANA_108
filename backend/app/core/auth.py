@@ -13,14 +13,17 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 from fastapi import Depends, Header, HTTPException, status
+from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.db.database import get_db
+from app.db.models import User
 
 logger = logging.getLogger(__name__)
 
 VALID_ROLES = ("ambulance_108", "hospital_er", "admin")
 SELF_REGISTER_ROLES = ("ambulance_108", "hospital_er")
-PBKDF2_ITERATIONS = 200_000
+PBKDF2_ITERATIONS = 600_000
 
 
 @dataclass(frozen=True)
@@ -66,14 +69,7 @@ def _b64url_decode(encoded: str) -> bytes:
 
 def _signing_key() -> bytes:
     settings = get_settings()
-    if (
-        settings.environment.lower() == "production"
-        and settings.auth_secret.startswith("prana108-dev-only")
-    ):
-        logger.warning(
-            "PRANA_AUTH_SECRET is using the default dev secret in production; "
-            "set PRANA_AUTH_SECRET environment variable."
-        )
+    settings.validate_production_safety()
     return settings.auth_secret.encode("utf-8")
 
 
@@ -88,6 +84,7 @@ def create_access_token(user: AuthUser) -> tuple[str, int]:
         json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode("utf-8")
     )
     payload_dict = {
+        "iss": "prana-108",
         "sub": user.id,
         "email": user.email,
         "full_name": user.full_name,
@@ -106,7 +103,7 @@ def create_access_token(user: AuthUser) -> tuple[str, int]:
 
 
 def decode_access_token(token: str) -> AuthUser:
-    """Verify signature & expiry and return the authenticated user claim."""
+    """Verify header, signature, and expiry, returning the authenticated user claim."""
     parts = token.split(".")
     if len(parts) != 3:
         raise HTTPException(
@@ -114,25 +111,46 @@ def decode_access_token(token: str) -> AuthUser:
             detail="Invalid authentication token format.",
         )
     header_b64, payload_b64, sig_b64 = parts
-    signing_input = f"{header_b64}.{payload_b64}".encode("ascii")
+    try:
+        signing_input = f"{header_b64}.{payload_b64}".encode("ascii")
+        sig_ascii = sig_b64.encode("ascii")
+    except UnicodeEncodeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication token encoding.",
+        ) from exc
+
     expected_sig = _b64url_encode(
         hmac.new(_signing_key(), signing_input, hashlib.sha256).digest()
-    )
-    if not hmac.compare_digest(sig_b64, expected_sig):
+    ).encode("ascii")
+    if not hmac.compare_digest(sig_ascii, expected_sig):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication token signature.",
         )
 
     try:
+        header = json.loads(_b64url_decode(header_b64).decode("utf-8"))
+        if not isinstance(header, dict) or header.get("alg") != "HS256" or header.get("typ") != "JWT":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Unsupported authentication token header.",
+            )
         payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("Token payload must be an object")
+        exp = int(payload["exp"])
+        sub = str(payload["sub"]).strip()
+        if not sub:
+            raise ValueError("Missing sub claim")
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Corrupted authentication token payload.",
         ) from exc
 
-    exp = int(payload.get("exp", 0))
     if time.time() >= exp:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -147,7 +165,7 @@ def decode_access_token(token: str) -> AuthUser:
         )
 
     return AuthUser(
-        id=str(payload["sub"]),
+        id=sub,
         email=str(payload.get("email", "")),
         full_name=str(payload.get("full_name", "")),
         role=role,
@@ -165,20 +183,40 @@ def _extract_bearer(authorization: Optional[str]) -> Optional[str]:
     return parts[1].strip() or None
 
 
+def _resolve_active_user(token: str, db: Session) -> AuthUser:
+    claim = decode_access_token(token)
+    row = db.get(User, claim.id)
+    if row is None or not row.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Account no longer exists or is inactive.",
+        )
+    return AuthUser(
+        id=row.id,
+        email=row.email,
+        full_name=row.full_name,
+        role=row.role,
+        hospital_id=row.hospital_id,
+        unit_id=row.unit_id,
+    )
+
+
 def get_optional_user(
     authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
 ) -> Optional[AuthUser]:
     token = _extract_bearer(authorization)
     if not token:
         return None
     try:
-        return decode_access_token(token)
+        return _resolve_active_user(token, db)
     except HTTPException:
         return None
 
 
 def get_current_user(
     authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
 ) -> AuthUser:
     token = _extract_bearer(authorization)
     if not token:
@@ -186,7 +224,7 @@ def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required. Sign in with an authorized account.",
         )
-    return decode_access_token(token)
+    return _resolve_active_user(token, db)
 
 
 def require_roles(*allowed_roles: str) -> Callable[..., AuthUser]:

@@ -139,10 +139,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     const saved = getStoredToken();
     if (!saved) {
-      setLoading(false);
-      return;
+      queueMicrotask(() => {
+        if (active) setLoading(false);
+      });
+      return () => {
+        active = false;
+      };
     }
-    setToken(saved);
+    queueMicrotask(() => {
+      if (active) setToken(saved);
+    });
     fetch(`${API_BASE_URL}/api/auth/me`, {
       headers: { Authorization: `Bearer ${saved}` },
       cache: "no-store",

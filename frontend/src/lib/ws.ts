@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { getMyTrackingToken } from "./tracking";
 import type { WSEventEnvelope } from "./types";
 
 export type WSStatus = "connecting" | "connected" | "disconnected";
@@ -15,9 +16,12 @@ function resolveWsUrl(): string {
 }
 
 export function usePranaWebSocket(
-  onEvent: (envelope: WSEventEnvelope<Record<string, unknown>>) => void
+  onEvent: (envelope: WSEventEnvelope<Record<string, unknown>>) => void,
+  enabled = true
 ) {
-  const [status, setStatus] = useState<WSStatus>("connecting");
+  const [status, setStatus] = useState<WSStatus>(
+    enabled ? "connecting" : "disconnected"
+  );
   const [lastEventAt, setLastEventAt] = useState<string | null>(null);
   const handlerRef = useRef(onEvent);
 
@@ -26,6 +30,10 @@ export function usePranaWebSocket(
   }, [onEvent]);
 
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
     let active = true;
     let socket: WebSocket | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -48,8 +56,24 @@ export function usePranaWebSocket(
       }
 
       socket.onopen = () => {
-        if (!active) return;
+        if (!active || !socket) return;
         attempt = 0;
+        // Authenticate via in-band first frame (never place JWT in URL query strings)
+        try {
+          const authToken = window.localStorage.getItem("prana108_auth_token");
+          if (authToken) {
+            socket.send(JSON.stringify({ type: "auth", token: authToken }));
+          } else {
+            const trackToken = getMyTrackingToken();
+            if (trackToken) {
+              socket.send(
+                JSON.stringify({ type: "track", tracking_token: trackToken })
+              );
+            }
+          }
+        } catch {
+          // ignore storage errors
+        }
         setStatus("connected");
       };
 
@@ -59,7 +83,13 @@ export function usePranaWebSocket(
           const parsed = JSON.parse(msg.data) as WSEventEnvelope<
             Record<string, unknown>
           >;
-          if (parsed && parsed.event) {
+          const eventName = parsed?.event ? String(parsed.event) : "";
+          if (
+            eventName &&
+            eventName !== "auth.ok" &&
+            eventName !== "track.ok" &&
+            eventName !== "auth.error"
+          ) {
             setLastEventAt(parsed.timestamp || new Date().toISOString());
             handlerRef.current(parsed);
           }
@@ -96,7 +126,10 @@ export function usePranaWebSocket(
         socket.close();
       }
     };
-  }, []);
+  }, [enabled]);
 
-  return { status, lastEventAt };
+  return {
+    status: enabled ? status : "disconnected",
+    lastEventAt,
+  };
 }

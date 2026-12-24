@@ -11,6 +11,9 @@ services:
       - key: PRANA_ENV
         value: production
       - key: PRANA_CORS_ORIGINS
-        value: "*"
+        value: https://prana-108.vercel.app
       - key: PRANA_AUTH_SECRET
         generateValue: true
+      # Flip to "false" before real public hospital/citizen rollout
+      - key: PRANA_ENABLE_DEMO_ACCOUNTS
+        value: "true"

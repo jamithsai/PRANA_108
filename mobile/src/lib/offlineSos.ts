@@ -1,5 +1,6 @@
 import type {
   AVPUState,
+  BloodGroup,
   IncidentMechanism,
   OfflineSOSEncodeResponse,
   OfflineSOSPacket,
@@ -51,6 +52,35 @@ const INT_TO_AVPU: Record<number, AVPUState> = {
   3: "U",
 };
 
+const BLOOD_TO_INT: Record<BloodGroup, number> = {
+  UNKNOWN: 0,
+  "O+": 1,
+  "O-": 2,
+  "A+": 3,
+  "A-": 4,
+  "B+": 5,
+  "B-": 6,
+  "AB+": 7,
+  "AB-": 8,
+};
+
+const INT_TO_BLOOD: Record<number, BloodGroup> = {
+  0: "UNKNOWN",
+  1: "O+",
+  2: "O-",
+  3: "A+",
+  4: "A-",
+  5: "B+",
+  6: "B-",
+  7: "AB+",
+  8: "AB-",
+};
+
+const FLAG_MULTI_VICTIM = 0x08;
+const FLAG_BLOOD_THINNER = 0x04;
+const FLAG_DRUG_ALLERGY = 0x02;
+const FLAG_PREOP_CHRONIC = 0x01;
+
 const BASE64URL_ALPHABET =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
@@ -67,6 +97,58 @@ export function crc16Ccitt(data: Uint8Array, init = 0xffff): number {
     }
   }
   return crc;
+}
+
+export function packMedicalByte(
+  bloodGroup: BloodGroup = "UNKNOWN",
+  medicalFlags: string[] = [],
+  multiVictim = false
+): number {
+  const bloodCode = (BLOOD_TO_INT[bloodGroup] ?? 0) & 0x0f;
+  const normalized = new Set(
+    medicalFlags.map((f) => f.trim().toUpperCase()).filter(Boolean)
+  );
+  let flagBits = 0;
+  if (multiVictim || normalized.has("MULTI_VICTIM")) {
+    flagBits |= FLAG_MULTI_VICTIM;
+  }
+  if (
+    normalized.has("ON_BLOOD_THINNERS") ||
+    normalized.has("BLOOD_CLOT_DISORDER") ||
+    normalized.has("BLOOD_CLOT_OR_THINNER")
+  ) {
+    flagBits |= FLAG_BLOOD_THINNER;
+  }
+  if (normalized.has("DRUG_ALLERGY") || normalized.has("ANESTHESIA_ALLERGY")) {
+    flagBits |= FLAG_DRUG_ALLERGY;
+  }
+  if (
+    normalized.has("CARDIAC_IMPLANT") ||
+    normalized.has("DIABETES") ||
+    normalized.has("PREGNANT") ||
+    normalized.has("CARDIAC_OR_PREOP_RISK")
+  ) {
+    flagBits |= FLAG_PREOP_CHRONIC;
+  }
+  return (bloodCode << 4) | flagBits;
+}
+
+export function unpackMedicalByte(medicalByte: number): {
+  bloodGroup: BloodGroup;
+  medicalFlags: string[];
+  multiVictim: boolean;
+} {
+  const bloodCode = (medicalByte >> 4) & 0x0f;
+  const flagBits = medicalByte & 0x0f;
+  const flags: string[] = [];
+  if (flagBits & FLAG_BLOOD_THINNER) flags.push("ON_BLOOD_THINNERS");
+  if (flagBits & FLAG_DRUG_ALLERGY) flags.push("DRUG_ALLERGY");
+  if (flagBits & FLAG_PREOP_CHRONIC) flags.push("CARDIAC_OR_PREOP_RISK");
+  return {
+    bloodGroup: INT_TO_BLOOD[bloodCode] ?? "UNKNOWN",
+    medicalFlags: flags,
+    multiVictim: Boolean(flagBits & FLAG_MULTI_VICTIM),
+  };
 }
 
 export function toBase64UrlUnpadded(bytes: Uint8Array): string {
@@ -112,7 +194,9 @@ export function fromBase64UrlUnpadded(b64: string): Uint8Array {
 
 /**
  * Pure client-side <160-byte SOS encoder matching backend/app/services/offline_packet.py
- * byte-for-byte: 18 binary bytes -> 24 base64url chars -> "P108:" + 24 = 29 ASCII bytes.
+ * byte-for-byte:
+ * - v1: 18 binary bytes -> "P108:" + 24 = 29 ASCII bytes
+ * - v2: 19 binary bytes -> "P108:" + 26 = 31 ASCII bytes (1-byte blood group + pre-op/multi-victim flags)
  */
 export function encodeOfflineSOSLocal(
   packet: OfflineSOSPacket
@@ -125,12 +209,19 @@ export function encodeOfflineSOSLocal(
           Math.floor((Math.floor(Date.now() / 1000) - EPOCH_BASE_UNIX) / 60)
         );
 
+  const hasV2Medical =
+    (packet.blood_group && packet.blood_group !== "UNKNOWN") ||
+    Boolean(packet.medical_flags?.length) ||
+    Boolean(packet.multi_victim);
+  const useV2 = packet.version >= 2 || hasV2Medical;
+  const effectiveVersion = useV2 ? Math.max(2, packet.version) : 1;
+
   const sevCode = SEVERITY_TO_INT[packet.severity] ?? 0;
   const mechCode = MECH_TO_INT[packet.mechanism] ?? 4;
   const avpuCode = AVPU_TO_INT[packet.avpu] ?? 1;
 
   const header =
-    ((packet.version & 0x0f) << 12) |
+    ((effectiveVersion & 0x0f) << 12) |
     ((sevCode & 0x03) << 10) |
     ((mechCode & 0x07) << 7) |
     ((avpuCode & 0x03) << 5) |
@@ -151,7 +242,7 @@ export function encodeOfflineSOSLocal(
     Math.min(5000, Math.round(packet.peak_g * 100))
   );
 
-  const full = new Uint8Array(18);
+  const full = new Uint8Array(useV2 ? 19 : 18);
   const view = new DataView(full.buffer);
   view.setUint16(0, header, false);
   view.setInt32(2, latMicro, false);
@@ -159,9 +250,28 @@ export function encodeOfflineSOSLocal(
   view.setUint16(10, peakGCenti, false);
   view.setUint32(12, epochMin, false);
 
-  const checksum = crc16Ccitt(full.subarray(0, 16));
-  view.setUint16(16, checksum, false);
+  let decodedBlood: BloodGroup = "UNKNOWN";
+  let decodedFlags: string[] = [];
+  let decodedMulti = false;
+  if (useV2) {
+    const medByte = packMedicalByte(
+      packet.blood_group ?? "UNKNOWN",
+      packet.medical_flags ?? [],
+      Boolean(packet.multi_victim)
+    );
+    view.setUint8(16, medByte);
+    const unpacked = unpackMedicalByte(medByte);
+    decodedBlood = unpacked.bloodGroup;
+    decodedFlags = unpacked.medicalFlags;
+    decodedMulti = unpacked.multiVictim;
+    const checksum = crc16Ccitt(full.subarray(0, 17));
+    view.setUint16(17, checksum, false);
+  } else {
+    const checksum = crc16Ccitt(full.subarray(0, 16));
+    view.setUint16(16, checksum, false);
+  }
 
+  const checksum = view.getUint16(useV2 ? 17 : 16, false);
   const token = `${PACKET_PREFIX}${toBase64UrlUnpadded(full)}`;
   const crcHex = checksum.toString(16).toUpperCase().padStart(4, "0");
 
@@ -169,12 +279,17 @@ export function encodeOfflineSOSLocal(
     packet_b64: token,
     byte_length: token.length,
     crc16_hex: crcHex,
+    fits_single_sms: token.length < 160,
     payload: {
       ...packet,
+      version: effectiveVersion,
       lat: Number((latMicro / 1_000_000).toFixed(6)),
       lng: Number((lngMicro / 1_000_000).toFixed(6)),
       peak_g: Number((peakGCenti / 100).toFixed(2)),
       timestamp_epoch_min: epochMin,
+      blood_group: decodedBlood,
+      medical_flags: decodedFlags,
+      multi_victim: decodedMulti,
       crc16: checksum,
     },
   };
@@ -195,13 +310,15 @@ export function decodeOfflineSOSLocal(token: string): {
     throw new Error("Empty packet payload");
   }
   const raw = fromBase64UrlUnpadded(b64Part);
-  if (raw.length !== 18) {
-    throw new Error(`Unexpected packet size ${raw.length}B (expected 18B)`);
+  if (raw.length !== 18 && raw.length !== 19) {
+    throw new Error(`Unexpected packet size ${raw.length}B (expected 18B or 19B)`);
   }
 
+  const isV2 = raw.length === 19;
+  const bodyEnd = isV2 ? 17 : 16;
   const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
-  const expectedCrc = view.getUint16(16, false);
-  const actualCrc = crc16Ccitt(raw.subarray(0, 16));
+  const expectedCrc = view.getUint16(bodyEnd, false);
+  const actualCrc = crc16Ccitt(raw.subarray(0, bodyEnd));
   if (actualCrc !== expectedCrc) {
     throw new Error(
       `CRC-16 mismatch: expected ${expectedCrc
@@ -219,6 +336,9 @@ export function decodeOfflineSOSLocal(token: string): {
   const lngMicro = view.getInt32(6, false);
   const peakGCenti = view.getUint16(10, false);
   const epochMin = view.getUint32(12, false);
+  const med = isV2
+    ? unpackMedicalByte(view.getUint8(16))
+    : { bloodGroup: "UNKNOWN" as BloodGroup, medicalFlags: [] as string[], multiVictim: false };
 
   const version = (header >> 12) & 0x0f;
   const sevCode = (header >> 10) & 0x03;
@@ -244,6 +364,9 @@ export function decodeOfflineSOSLocal(token: string): {
       helmet_on,
       peak_g: Number((peakGCenti / 100).toFixed(2)),
       timestamp_epoch_min: epochMin,
+      blood_group: med.bloodGroup,
+      medical_flags: med.medicalFlags,
+      multi_victim: med.multiVictim,
       crc16: actualCrc,
     },
   };

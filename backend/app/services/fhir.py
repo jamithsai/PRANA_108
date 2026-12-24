@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -88,8 +89,9 @@ def build_fhir_mist_bundle(
             "status": "generated",
             "div": (
                 f"<div xmlns='http://www.w3.org/1999/xhtml'>"
-                f"Trauma patient ({incident.id}) · Blood Group: {blood_group}"
-                f"{f' · ABHA: {incident.abha_id}' if incident.abha_id else ''}"
+                f"Trauma patient ({html.escape(str(incident.id), quote=True)}) · "
+                f"Blood Group: {html.escape(str(blood_group), quote=True)}"
+                f"{f' · ABHA: {html.escape(str(incident.abha_id), quote=True)}' if incident.abha_id else ''}"
                 f"</div>"
             ),
         },
@@ -292,17 +294,17 @@ def build_fhir_mist_bundle(
         "section": [
             {
                 "title": "M - Mechanism & Scene Context",
-                "text": {"status": "additional", "div": f"<div xmlns='http://www.w3.org/1999/xhtml'>{edar.mist_m}</div>"},
+                "text": {"status": "additional", "div": f"<div xmlns='http://www.w3.org/1999/xhtml'>{html.escape(str(edar.mist_m), quote=True)}</div>"},
                 "entry": [{"reference": location_ref}],
             },
             {
                 "title": "I - Suspected Injuries & Pre-Op Red Flags",
-                "text": {"status": "additional", "div": f"<div xmlns='http://www.w3.org/1999/xhtml'>{edar.mist_i}</div>"},
+                "text": {"status": "additional", "div": f"<div xmlns='http://www.w3.org/1999/xhtml'>{html.escape(str(edar.mist_i), quote=True)}</div>"},
                 "entry": [{"reference": f"Flag/{fl['id']}"} for fl in flags],
             },
             {
                 "title": "S - Signs & Vitals (AVPU / Airway / Bleeding)",
-                "text": {"status": "additional", "div": f"<div xmlns='http://www.w3.org/1999/xhtml'>{edar.mist_s}</div>"},
+                "text": {"status": "additional", "div": f"<div xmlns='http://www.w3.org/1999/xhtml'>{html.escape(str(edar.mist_s), quote=True)}</div>"},
                 "entry": section_refs[:5],
             },
             {
@@ -310,9 +312,9 @@ def build_fhir_mist_bundle(
                 "text": {
                     "status": "additional",
                     "div": (
-                        f"<div xmlns='http://www.w3.org/1999/xhtml'>{edar.mist_t} · "
-                        f"PM-RAHAT: INR {triage_guidance.pm_rahat_eligible.cashless_cap_inr} "
-                        f"({edar.pre_auth_status or 'ELIGIBLE'}) · "
+                        f"<div xmlns='http://www.w3.org/1999/xhtml'>{html.escape(str(edar.mist_t), quote=True)} · "
+                        f"PM-RAHAT: INR {html.escape(str(triage_guidance.pm_rahat_eligible.cashless_cap_inr), quote=True)} "
+                        f"({html.escape(str(edar.pre_auth_status or 'ELIGIBLE'), quote=True)}) · "
                         f"Rah-Veer Sec 134A logged.</div>"
                     ),
                 },

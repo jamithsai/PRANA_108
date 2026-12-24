@@ -99,16 +99,24 @@ class MultimodalCrashAssessment:
     explanation: str
 
 
+MAX_WAV_BYTES = 500_000
+MAX_WAV_SECONDS = 10
+
+
 def extract_audio_features_from_wav_bytes(
     wav_bytes: bytes,
     ambient_rain_noise: bool = False,
 ) -> AudioFeatures:
-    """Decode PCM WAV bytes and extract spectral, ZCR, and compact MFCC features."""
+    """Decode PCM WAV bytes (bounded size/duration) and extract spectral, ZCR, and compact MFCC features."""
+    if len(wav_bytes) > MAX_WAV_BYTES:
+        raise ValueError(f"WAV payload exceeds maximum allowed size ({MAX_WAV_BYTES} bytes)")
     with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
         n_channels = wf.getnchannels()
         sampwidth = wf.getsampwidth()
         sample_rate = wf.getframerate()
         n_frames = wf.getnframes()
+        if sample_rate <= 0 or n_frames > sample_rate * MAX_WAV_SECONDS:
+            raise ValueError(f"WAV duration exceeds maximum allowed window ({MAX_WAV_SECONDS}s)")
         raw = wf.readframes(n_frames)
 
     if sampwidth == 1:

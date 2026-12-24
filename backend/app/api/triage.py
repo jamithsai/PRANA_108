@@ -27,12 +27,18 @@ from app.ws.manager import ws_manager
 router = APIRouter(prefix="/api/incidents", tags=["triage"])
 
 
+def _safe_token_eq(a: Optional[str], b: Optional[str]) -> bool:
+    if not a or not b:
+        return False
+    return secrets.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
+
+
 @router.post("/{incident_id}/triage", response_model=TriageGuidanceOut)
 async def update_incident_triage(
     incident_id: str,
     payload: TriageUpdateRequest,
     request: Request,
-    tracking_token: Optional[str] = Query(default=None),
+    tracking_token: Optional[str] = Query(default=None, max_length=128),
     user: Optional[AuthUser] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> TriageGuidanceOut:
@@ -40,21 +46,18 @@ async def update_incident_triage(
     if inc is None:
         raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found")
 
+    is_dispatch_or_admin = user is not None and user.role in ("ambulance_108", "admin")
+    is_owner = _safe_token_eq(tracking_token, inc.tracking_token)
+    if not is_dispatch_or_admin and not is_owner:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sign in as 108/Admin staff or provide the incident tracking_token to update triage.",
+        )
+
     editing_scene_meta = (
         payload.victim_count is not None or payload.vehicle_type is not None
     )
     if editing_scene_meta:
-        is_staff = user is not None and user.role in ("ambulance_108", "admin")
-        is_owner = bool(
-            tracking_token
-            and inc.tracking_token
-            and secrets.compare_digest(tracking_token, inc.tracking_token)
-        )
-        if not is_staff and not is_owner:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Sign in as 108/Admin staff or provide the incident tracking_token to update victim_count or vehicle_type.",
-            )
         if payload.victim_count is not None:
             inc.victim_count = payload.victim_count
         if payload.vehicle_type is not None:
@@ -88,6 +91,10 @@ async def update_incident_triage(
     await ws_manager.broadcast_event(
         WSEventType.TRIAGE_UPDATED, guidance, request_id=req_id
     )
+    if user is None and guidance.edar_stub is not None:
+        guidance.edar_stub.abha_id = None
+        guidance.edar_stub.pre_op_red_flags = []
+        guidance.edar_stub.mist_s = "Redacted for unauthenticated caller"
     return guidance
 
 
@@ -95,14 +102,29 @@ async def update_incident_triage(
 def get_incident_triage(
     incident_id: str,
     lang: LanguageCode = Query(default=LanguageCode.EN),
+    tracking_token: Optional[str] = Query(default=None, max_length=128),
+    user: Optional[AuthUser] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> TriageGuidanceOut:
     inc = db.get(Incident, incident_id)
     if inc is None:
         raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found")
 
+    is_staff = user is not None and user.role in ("ambulance_108", "hospital_er", "admin")
+    if is_staff and user.role == "hospital_er" and inc.matched_hospital_id != user.hospital_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Hospital ER accounts may only view triage for incidents routed to their facility.",
+        )
+    is_owner = _safe_token_eq(tracking_token, inc.tracking_token)
+    if not is_staff and not is_owner:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sign in as authorized staff or provide the incident tracking_token to view triage.",
+        )
+
     matched_hosp = db.get(Hospital, inc.matched_hospital_id) if inc.matched_hospital_id else None
-    return build_triage_guidance(
+    guidance = build_triage_guidance(
         incident=inc,
         avpu=AVPUState(inc.avpu),
         airway_ok=inc.airway_ok,
@@ -111,6 +133,11 @@ def get_incident_triage(
         lang=lang,
         hospital=matched_hosp,
     )
+    if user is None and guidance.edar_stub is not None:
+        guidance.edar_stub.abha_id = None
+        guidance.edar_stub.pre_op_red_flags = []
+        guidance.edar_stub.mist_s = "Redacted for unauthenticated caller"
+    return guidance
 
 
 @router.get("/{incident_id}/fhir-bundle")

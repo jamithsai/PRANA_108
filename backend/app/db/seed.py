@@ -11,7 +11,6 @@ from typing import Any, Dict, List
 import httpx
 from sqlalchemy.orm import Session
 
-from app.core.auth import hash_password
 from app.core.config import get_settings
 from app.db.models import Ambulance, Hospital, MedicalProfile, User
 from app.schemas.contracts import AmbulanceStatus, BloodGroup, FacilityType
@@ -597,33 +596,36 @@ def seed_database(db: Session, force: bool = False) -> Dict[str, int]:
             existing_amb.progress_pct = 0.0
             existing_amb.updated_at = now
 
-    for item in SEED_PROFILES:
-        existing_prof = db.get(MedicalProfile, item["id"])
-        if existing_prof is None:
-            db.add(MedicalProfile(**item, created_at=now, updated_at=now))
-            profiles_added += 1
-        elif force:
-            for k, v in item.items():
-                setattr(existing_prof, k, v)
-            existing_prof.updated_at = now
+    if get_settings().enable_demo_accounts:
+        from app.core.auth import hash_password
 
-    for item in SEED_USERS:
-        existing_user = db.query(User).filter(User.email == item["email"]).first()
-        if existing_user is None:
-            db.add(
-                User(
-                    id=item["id"],
-                    email=item["email"],
-                    password_hash=hash_password(item["password"]),
-                    full_name=item["full_name"],
-                    role=item["role"],
-                    hospital_id=item["hospital_id"],
-                    unit_id=item["unit_id"],
-                    is_active=True,
-                    created_at=now,
+        for item in SEED_PROFILES:
+            existing_prof = db.get(MedicalProfile, item["id"])
+            if existing_prof is None:
+                db.add(MedicalProfile(**item, created_at=now, updated_at=now))
+                profiles_added += 1
+            elif force:
+                for k, v in item.items():
+                    setattr(existing_prof, k, v)
+                existing_prof.updated_at = now
+
+        for item in SEED_USERS:
+            existing_user = db.query(User).filter(User.email == item["email"]).first()
+            if existing_user is None:
+                db.add(
+                    User(
+                        id=item["id"],
+                        email=item["email"],
+                        password_hash=hash_password(item["password"]),
+                        full_name=item["full_name"],
+                        role=item["role"],
+                        hospital_id=item["hospital_id"],
+                        unit_id=item["unit_id"],
+                        is_active=True,
+                        created_at=now,
+                    )
                 )
-            )
-            users_added += 1
+                users_added += 1
 
     db.commit()
     return {

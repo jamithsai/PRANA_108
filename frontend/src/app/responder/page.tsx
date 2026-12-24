@@ -252,7 +252,7 @@ export default function ResponderPage() {
   useEffect(() => {
     if (!incident || incident.status === "CANCELLED") return;
     pranaApi
-      .getTriage(incident.id, lang)
+      .getTriage(incident.id, lang, incident.tracking_token)
       .then((g) => setTriageGuidance(g))
       .catch(() => {});
   }, [lang, incident]);
@@ -632,15 +632,19 @@ export default function ResponderPage() {
 
     if (incident) {
       try {
-        const res = await pranaApi.notifyContacts(incident.id, {
-          contacts: mergedContacts,
-          profile_id: medicalProfile?.id ?? undefined,
-          channel: "SMS_GATEWAY",
-          blood_group: payload.bloodGroup,
-          pre_op_red_flags: payload.redFlags,
-          abha_id: payload.abhaId || null,
-          medical_summary: payload.medicalSummary || null,
-        });
+        const res = await pranaApi.notifyContacts(
+          incident.id,
+          {
+            contacts: mergedContacts,
+            profile_id: medicalProfile?.id ?? undefined,
+            channel: "SMS_GATEWAY",
+            blood_group: payload.bloodGroup,
+            pre_op_red_flags: payload.redFlags,
+            abha_id: payload.abhaId || null,
+            medical_summary: payload.medicalSummary || null,
+          },
+          incident.tracking_token
+        );
         if (res.incident) {
           setIncident(res.incident);
         }

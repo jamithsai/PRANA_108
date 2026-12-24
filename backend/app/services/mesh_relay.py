@@ -295,6 +295,7 @@ def simulate_mesh_relay(req: MeshRelayRequest) -> MeshRelayResponse:
         hops=hops,
         spec_note=(
             "Simulated RF link budget using exact SX1262 LoRa airtime math & real "
-            "binary CRC-16/CCITT-FALSE verification (zero PII on open airwaves)."
+            "binary CRC-16/CCITT-FALSE verification. No name/phone/ABHA transmitted; "
+            "rounded GPS & medical bitmask require AEAD encryption before live open-RF rollout."
         ),
     )

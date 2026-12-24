@@ -227,7 +227,11 @@ def test_pothole_rejected_no_incident_created(client: TestClient):
 
 
 def test_crash_anti_referral_live_reroute_triage_and_ws(client: TestClient):
+    admin_hdrs = _admin_headers(client)
+    admin_token = admin_hdrs["Authorization"].split(" ", 1)[1]
     with client.websocket_connect("/ws") as ws:
+        ws.send_json({"type": "auth", "token": admin_token})
+        assert ws.receive_json()["event"] == "auth.ok"
         # 1. Crash right next to PHC Janla (20.2035, 85.7290) -> must bypass PHC Janla
         crash_payload = {
             "lat": 20.2038,
@@ -289,7 +293,7 @@ def test_crash_anti_referral_live_reroute_triage_and_ws(client: TestClient):
         # 3. Multilingual Triage (hi + or + en) & Helmet Spinal Safety Guardrail
         for lang_code in ("en", "hi", "or"):
             t_res = client.post(
-                f"/api/incidents/{inc_id}/triage",
+                f"/api/incidents/{inc_id}/triage?tracking_token={inc['tracking_token']}",
                 json={
                     "avpu": "P",
                     "airway_ok": True,
@@ -504,6 +508,8 @@ def test_reset_demo_clears_and_seeds_varied_incidents(client: TestClient):
     )
 
     with client.websocket_connect("/ws") as ws:
+        ws.send_json({"type": "auth", "token": headers["Authorization"].split(" ", 1)[1]})
+        assert ws.receive_json()["event"] == "auth.ok"
         reset_res = client.post("/api/incidents/reset-demo", headers=headers)
         assert reset_res.status_code == 200
         body = reset_res.json()
@@ -543,8 +549,14 @@ def test_reset_demo_clears_and_seeds_varied_incidents(client: TestClient):
 
 
 def test_profiles_upsert_and_fetch(client: TestClient):
+    # Unauthenticated reads/writes must be rejected (F-05)
+    assert client.get("/api/profiles/prof-demo-nh16").status_code == 401
+    assert client.post("/api/profiles", json={"full_name": "Anon"}).status_code == 401
+
+    hdrs = _admin_headers(client)
     res = client.post(
         "/api/profiles",
+        headers=hdrs,
         json={
             "full_name": "Subham Mohanty",
             "age": 29,
@@ -569,13 +581,14 @@ def test_profiles_upsert_and_fetch(client: TestClient):
     assert prof["abha_id"] == "91-1234-5678-9012"
     assert len(prof["contacts"]) == 1
 
-    fetched = client.get(f"/api/profiles/{prof_id}")
+    fetched = client.get(f"/api/profiles/{prof_id}", headers=hdrs)
     assert fetched.status_code == 200
     assert fetched.json()["full_name"] == "Subham Mohanty"
 
     # Update existing profile
     upd = client.post(
         "/api/profiles",
+        headers=hdrs,
         json={
             "id": prof_id,
             "full_name": "Subham Mohanty",
@@ -587,7 +600,7 @@ def test_profiles_upsert_and_fetch(client: TestClient):
     assert upd.status_code == 200
     assert upd.json()["blood_group"] == "AB-"
 
-    assert client.get("/api/profiles/prof-nonexistent").status_code == 404
+    assert client.get("/api/profiles/prof-nonexistent", headers=hdrs).status_code == 404
 
 
 def test_blood_bank_and_multi_victim_routing_escalation(client: TestClient):
@@ -626,7 +639,11 @@ def test_blood_bank_and_multi_victim_routing_escalation(client: TestClient):
 
 
 def test_telemetry_auto_alerts_ice_contacts_and_abha_edar_prefill(client: TestClient):
+    admin_hdrs = _admin_headers(client)
+    admin_token = admin_hdrs["Authorization"].split(" ", 1)[1]
     with client.websocket_connect("/ws") as ws:
+        ws.send_json({"type": "auth", "token": admin_token})
+        assert ws.receive_json()["event"] == "auth.ok"
         res = client.post(
             "/api/incidents/telemetry",
             json={
@@ -681,8 +698,18 @@ def test_telemetry_auto_alerts_ice_contacts_and_abha_edar_prefill(client: TestCl
         events = [ws.receive_json()["event"] for _ in range(3)]
         assert set(events) == {"incident.created", "dispatch.assigned", "contacts.alerted"}
 
-        # Verify ABHA pre-fill & PRE-OP RED FLAG in triage e-DAR MIST handoff
-        triage = client.get(f"/api/incidents/{inc['id']}/triage").json()
+        # Verify unauthenticated triage read & notify-contacts are blocked (F-06 / F-07)
+        assert client.get(f"/api/incidents/{inc['id']}/triage").status_code == 401
+        assert (
+            client.post(
+                f"/api/incidents/{inc['id']}/notify-contacts",
+                json={"contacts": [{"name": "Eve", "relation": "Other", "phone": "+91-9000000000"}]},
+            ).status_code
+            == 401
+        )
+
+        # Verify ABHA pre-fill & PRE-OP RED FLAG in triage e-DAR MIST handoff (staff auth)
+        triage = client.get(f"/api/incidents/{inc['id']}/triage", headers=admin_hdrs).json()
         edar = triage["edar_stub"]
         assert edar["abha_id"] == "91-4455-6677-8899"
         assert edar["blood_group"] == "O-"
@@ -690,9 +717,9 @@ def test_telemetry_auto_alerts_ice_contacts_and_abha_edar_prefill(client: TestCl
         assert "PRE-OP RED FLAG" in edar["mist_i"]
         assert "PRE-OP RED FLAG" in edar["mist_s"]
 
-        # Manual notify-contacts endpoint
+        # Manual notify-contacts endpoint with owner tracking_token
         notify_res = client.post(
-            f"/api/incidents/{inc['id']}/notify-contacts",
+            f"/api/incidents/{inc['id']}/notify-contacts?tracking_token={inc['tracking_token']}",
             json={
                 "contacts": [{"name": "Amit Das", "relation": "Brother", "phone": "+91-9437998877"}],
                 "channel": "NATIVE_SMS",
@@ -706,8 +733,10 @@ def test_telemetry_auto_alerts_ice_contacts_and_abha_edar_prefill(client: TestCl
 
 
 def test_safety_check_missed_triggers_incident_and_ice_alert(client: TestClient):
+    hdrs = _admin_headers(client)
     prof = client.post(
         "/api/profiles",
+        headers=hdrs,
         json={
             "full_name": "Priya Sahoo",
             "blood_group": "B-",
@@ -719,7 +748,10 @@ def test_safety_check_missed_triggers_incident_and_ice_alert(client: TestClient)
         },
     ).json()
 
+    token = hdrs["Authorization"].split(" ", 1)[1]
     with client.websocket_connect("/ws") as ws:
+        ws.send_json({"type": "auth", "token": token})
+        assert ws.receive_json()["event"] == "auth.ok"
         res = client.post(
             "/api/incidents/safety-check-missed",
             json={

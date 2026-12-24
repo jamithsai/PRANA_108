@@ -116,13 +116,15 @@ export default function DispatchPage() {
 
   useEffect(() => {
     if (!isCrew) {
-      setIncidents([]);
-      setAmbulances([]);
-      setHospitals([]);
-      setDetail(null);
-      setGreenCorridor(null);
-      setSelectedId(null);
-      setWaveToast(null);
+      queueMicrotask(() => {
+        setIncidents([]);
+        setAmbulances([]);
+        setHospitals([]);
+        setDetail(null);
+        setGreenCorridor(null);
+        setSelectedId(null);
+        setWaveToast(null);
+      });
       return;
     }
     let cancelled = false;
@@ -197,7 +199,8 @@ export default function DispatchPage() {
         }
       },
       [isCrew, loadAll, loadDetail, selectedId]
-    )
+    ),
+    isCrew
   );
 
   const triggerCommandCrash = async () => {
@@ -229,7 +232,10 @@ export default function DispatchPage() {
     setBusy("sim-pothole");
     setErrorMsg(null);
     try {
-      const res = await pranaApi.ingestTelemetry(buildDeepPotholeTelemetry("en"));
+      const payload = buildDeepPotholeTelemetry(meta.defaultLang);
+      payload.lat = meta.crashPresets.primary.lat;
+      payload.lng = meta.crashPresets.primary.lng;
+      const res = await pranaApi.ingestTelemetry(payload);
       setLastTelemetry(res);
     } catch (err) {
       setErrorMsg(
@@ -472,7 +478,7 @@ export default function DispatchPage() {
                   weight="duotone"
                 />
                 <p className="text-xs text-[#4A5854]">
-                  No active crashes on NH-16. Click{" "}
+                  No active crashes on {meta.shortLabel}. Click{" "}
                   <strong className="text-[#1B2321]">Simulate New Crash</strong>{" "}
                   or{" "}
                   <strong className="text-[#2B586B]">Reset Demo</strong> above.

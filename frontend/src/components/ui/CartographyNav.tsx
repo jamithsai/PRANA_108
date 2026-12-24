@@ -132,7 +132,7 @@ export function CartographyNav({
                 type="button"
                 onClick={logout}
                 title="Sign out"
-                className="flex h-6 w-6 items-center justify-center rounded-full border border-[#1B2321]/14 bg-white/70 text-[#1B2321] hover:bg-[#C96452] hover:text-white transition-colors"
+                className="flex h-6 w-6 items-center justify-center rounded-full border border-[#1B2321]/14 bg-white/70 text-[#1B2321] hover:bg-[#C96452] hover:text-white transition-colors cursor-pointer"
               >
                 <SignOut className="h-3 w-3" weight="bold" />
               </button>
@@ -152,7 +152,7 @@ export function CartographyNav({
           <div
             role="group"
             aria-label="Highway corridor"
-            className="hidden md:flex items-center rounded-full border border-[#1B2321]/14 bg-[#E1E6E3] p-0.5 shrink-0"
+            className="flex items-center rounded-full border border-[#1B2321]/14 bg-[#E1E6E3] p-0.5 shrink-0"
           >
             {(["odisha-nh16", "hyderabad-nh65"] as CorridorId[]).map((cid) => (
               <button

@@ -71,12 +71,17 @@ async def step_ambulance(
     ambulance_id: str,
     request: Request,
     payload: Optional[AmbulanceLocationStepRequest] = Body(default=None),
-    _user: AuthUser = Depends(require_roles("ambulance_108", "admin")),
+    user: AuthUser = Depends(require_roles("ambulance_108", "admin")),
     db: Session = Depends(get_db),
 ) -> AmbulanceOut:
     amb = db.get(Ambulance, ambulance_id)
     if amb is None:
         raise HTTPException(status_code=404, detail=f"Ambulance '{ambulance_id}' not found")
+    if user.role == "ambulance_108" and user.unit_id and user.unit_id != ambulance_id:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Unit '{user.unit_id}' may only advance its own assigned ambulance.",
+        )
 
     req = payload or AmbulanceLocationStepRequest()
     amb_out = advance_ambulance_step(

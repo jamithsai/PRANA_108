@@ -75,15 +75,20 @@ export default function DemoPage() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    try {
-      const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-      if (raw) {
-        setMedicalProfile(JSON.parse(raw) as MedicalProfileIn);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+        if (raw) {
+          setMedicalProfile(JSON.parse(raw) as MedicalProfileIn);
+        }
+      } catch {
+        // ignore storage errors
       }
-    } catch {
-      // ignore storage errors
-    }
+    });
     return () => {
+      active = false;
       if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
     };
   }, []);
@@ -147,8 +152,10 @@ export default function DemoPage() {
   useEffect(() => {
     if (countdownSec === null) return;
     if (countdownSec <= 0) {
-      void executeCrashDemo();
-      return;
+      const fire = setTimeout(() => {
+        void executeCrashDemo();
+      }, 0);
+      return () => clearTimeout(fire);
     }
     const timer = setTimeout(() => {
       setCountdownSec((prev) => (prev !== null ? prev - 1 : null));

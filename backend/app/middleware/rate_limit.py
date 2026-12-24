@@ -12,12 +12,15 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
+from app.core.config import get_settings
 from app.core.logging import get_request_id
 from app.schemas.contracts import APIErrorDetail, APIErrorResponse
 
+MAX_TRACKED_CLIENTS = 10_000
+
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """Per-client-IP sliding-window rate limiter over 60-second windows."""
+    """Per-client-IP sliding-window rate limiter over 60-second windows with bounded memory."""
 
     def __init__(
         self,
@@ -28,22 +31,45 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
         self.requests_per_minute = max(1, requests_per_minute)
         self.window_seconds = 60.0
-        self.exempt_paths = set(exempt_paths or ("/api/health", "/ws", "/docs", "/openapi.json"))
+        self.exempt_paths = set(exempt_paths or ("/api/health", "/docs", "/openapi.json"))
         self._hits: Dict[str, Deque[float]] = defaultdict(deque)
+        self._last_prune: float = 0.0
         self._lock = Lock()
 
     def reset(self) -> None:
         """Clear stored rate-limit buckets (useful in tests)."""
         with self._lock:
             self._hits.clear()
+            self._last_prune = 0.0
 
     def _client_key(self, request: Request) -> str:
-        forwarded = request.headers.get("X-Forwarded-For")
-        if forwarded:
-            return forwarded.split(",")[0].strip()
-        if request.client and request.client.host:
-            return request.client.host
-        return "unknown"
+        peer_host = request.client.host if request.client and request.client.host else "unknown"
+        trusted = set(get_settings().trusted_proxies)
+        if peer_host in trusted:
+            forwarded = request.headers.get("X-Forwarded-For", "")
+            hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+            for hop in reversed(hops):
+                if hop not in trusted:
+                    return hop
+        return peer_host
+
+    def _prune_locked(self, cutoff: float, now: float) -> None:
+        if now - self._last_prune < 30.0 and len(self._hits) < MAX_TRACKED_CLIENTS:
+            return
+        self._last_prune = now
+        empty_keys = []
+        for k, dq in self._hits.items():
+            while dq and dq[0] <= cutoff:
+                dq.popleft()
+            if not dq:
+                empty_keys.append(k)
+        for k in empty_keys:
+            self._hits.pop(k, None)
+        if len(self._hits) >= MAX_TRACKED_CLIENTS:
+            # Drop oldest arbitrary entries to cap memory usage
+            overflow = len(self._hits) - (MAX_TRACKED_CLIENTS // 2)
+            for k in list(self._hits.keys())[:overflow]:
+                self._hits.pop(k, None)
 
     async def dispatch(self, request: Request, call_next) -> Response:
         if request.url.path in self.exempt_paths or request.method == "OPTIONS":
@@ -54,6 +80,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         key = self._client_key(request)
 
         with self._lock:
+            self._prune_locked(cutoff, now)
             bucket = self._hits[key]
             while bucket and bucket[0] <= cutoff:
                 bucket.popleft()

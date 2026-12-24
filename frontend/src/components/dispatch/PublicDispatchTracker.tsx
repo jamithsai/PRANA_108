@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   Ambulance,
@@ -33,13 +33,17 @@ export function PublicDispatchTracker() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const seqRef = useRef(0);
 
   const loadTracked = useCallback(async (tok: string) => {
+    const seq = ++seqRef.current;
     try {
       const data = await pranaApi.trackIncident(tok);
+      if (seq !== seqRef.current) return;
       setTrackData(data);
       setError(null);
     } catch {
+      if (seq !== seqRef.current) return;
       setError("Could not find an active emergency for that tracking code.");
       setTrackData(null);
       saveMyTrackingToken(null);
@@ -48,20 +52,29 @@ export function PublicDispatchTracker() {
   }, []);
 
   useEffect(() => {
-    const saved = getMyTrackingToken();
-    if (saved) {
-      setToken(saved);
-      void loadTracked(saved);
-    }
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const saved = getMyTrackingToken();
+      if (saved) {
+        setToken(saved);
+        void loadTracked(saved);
+      }
+    });
+    return () => {
+      active = false;
+      seqRef.current += 1;
+    };
   }, [loadTracked]);
 
   useEffect(() => {
-    if (!token) return;
+    const status = trackData?.incident.status;
+    if (!token || status === "ARRIVED" || status === "CANCELLED") return;
     const timer = setInterval(() => {
       void loadTracked(token);
     }, 3000);
     return () => clearInterval(timer);
-  }, [token, loadTracked]);
+  }, [token, trackData?.incident.status, loadTracked]);
 
   const handleSimulateMyCrash = async () => {
     setBusy(true);

@@ -65,8 +65,35 @@ class Settings(BaseModel):
         )
     )
     auth_token_ttl_minutes: int = Field(
-        default_factory=lambda: int(os.getenv("PRANA_AUTH_TTL_MIN", "720"))
+        default_factory=lambda: int(os.getenv("PRANA_AUTH_TTL_MIN", "120"))
     )
+    enable_demo_accounts: bool = Field(
+        default_factory=lambda: (
+            os.getenv("PRANA_ENABLE_DEMO_ACCOUNTS", "").strip().lower()
+            in ("1", "true", "yes")
+            if os.getenv("PRANA_ENABLE_DEMO_ACCOUNTS", "").strip()
+            else os.getenv("PRANA_ENV", "development").strip().lower() != "production"
+        )
+    )
+    staff_invite_code: str = Field(
+        default_factory=lambda: os.getenv("PRANA_STAFF_INVITE_CODE", "").strip()
+    )
+    trusted_proxies: List[str] = Field(
+        default_factory=lambda: _parse_csv(os.getenv("PRANA_TRUSTED_PROXIES", ""), [])
+    )
+
+    def validate_production_safety(self) -> None:
+        """Fail fast on insecure default secrets when running in production."""
+        if self.environment.strip().lower() == "production":
+            if (
+                not self.auth_secret
+                or self.auth_secret.startswith("prana108-dev-only")
+                or len(self.auth_secret) < 32
+            ):
+                raise RuntimeError(
+                    "Refusing to start in production with missing, short (<32B), "
+                    "or default PRANA_AUTH_SECRET."
+                )
 
 
 @lru_cache(maxsize=1)

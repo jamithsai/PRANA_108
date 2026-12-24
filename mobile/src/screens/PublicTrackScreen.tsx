@@ -81,7 +81,7 @@ export function PublicTrackScreen({
                 await onLookupToken(inputCode.trim());
                 setInputCode("");
               }}
-              style={styles.lookupBtn}
+              style={[styles.lookupBtn, { cursor: "pointer" } as object]}
             >
               {loading ? (
                 <ActivityIndicator color={COLORS.white} />

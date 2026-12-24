@@ -432,7 +432,7 @@ export function buildLocalFallbackGuidance(params: {
     order: order++,
     title: "1. Secure the Scene (Danger)",
     instruction:
-      "Turn on vehicle hazard lights and stand clear of NH-16 fast lanes. Move the victim ONLY if there is fire or oncoming traffic.",
+      "Turn on vehicle hazard lights and stand clear of fast highway lanes. Move the victim ONLY if there is fire or oncoming traffic.",
     critical_warning: null,
     voice_text: "Turn on hazard lights and secure the scene before touching the victim.",
   });

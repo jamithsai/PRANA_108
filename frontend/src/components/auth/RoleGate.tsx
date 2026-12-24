@@ -80,7 +80,7 @@ export function RoleGate({
           <button
             type="button"
             onClick={logout}
-            className="rounded-full bg-[#1B2321] px-3 py-1 font-semibold text-[#F2F0EA]"
+            className="rounded-full bg-[#1B2321] px-3 py-1 font-semibold text-[#F2F0EA] cursor-pointer"
           >
             Sign Out
           </button>
@@ -129,7 +129,7 @@ export function RoleGate({
                   type="button"
                   disabled={busyEmail !== null}
                   onClick={() => handleQuickLogin(acct.email, acct.password)}
-                  className="flex items-start justify-between gap-2 rounded-2xl border border-[#1B2321]/14 bg-white/75 p-3.5 text-left transition hover:border-[#447A68] hover:bg-white disabled:opacity-60"
+                  className="flex items-start justify-between gap-2 rounded-2xl border border-[#1B2321]/14 bg-white/75 p-3.5 text-left transition hover:border-[#447A68] hover:bg-white disabled:opacity-60 cursor-pointer"
                 >
                   <div>
                     <div className="flex items-center gap-1.5 text-sm font-bold text-[#1B2321]">

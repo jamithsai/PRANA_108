@@ -69,14 +69,21 @@ export default function AutoCheckInPage() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    try {
-      const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-      if (raw) {
-        setMedicalProfile(JSON.parse(raw) as MedicalProfileIn);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+        if (raw) {
+          setMedicalProfile(JSON.parse(raw) as MedicalProfileIn);
+        }
+      } catch {
+        // ignore localStorage read errors
       }
-    } catch {
-      // ignore localStorage read errors
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -254,15 +261,19 @@ export default function AutoCheckInPage() {
 
     if (incident) {
       try {
-        const res = await pranaApi.notifyContacts(incident.id, {
-          contacts: mergedContacts,
-          profile_id: medicalProfile?.id ?? undefined,
-          channel: "SMS_GATEWAY",
-          blood_group: payload.bloodGroup,
-          pre_op_red_flags: payload.redFlags,
-          abha_id: payload.abhaId || null,
-          medical_summary: payload.medicalSummary || null,
-        });
+        const res = await pranaApi.notifyContacts(
+          incident.id,
+          {
+            contacts: mergedContacts,
+            profile_id: medicalProfile?.id ?? undefined,
+            channel: "SMS_GATEWAY",
+            blood_group: payload.bloodGroup,
+            pre_op_red_flags: payload.redFlags,
+            abha_id: payload.abhaId || null,
+            medical_summary: payload.medicalSummary || null,
+          },
+          incident.tracking_token
+        );
         if (res.incident) {
           setIncident(res.incident);
         }

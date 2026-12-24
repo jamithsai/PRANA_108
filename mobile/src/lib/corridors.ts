@@ -79,7 +79,7 @@ export const SURGICAL_RED_FLAGS = [
   { code: "ON_BLOOD_THINNERS", label: "Blood Thinners" },
   { code: "BLOOD_CLOT_DISORDER", label: "Clotting Disorder" },
   { code: "DRUG_ALLERGY", label: "Drug Allergy" },
+  { code: "CARDIAC_IMPLANT", label: "Cardiac / Implant" },
   { code: "DIABETES", label: "Diabetes" },
-  { code: "HEART_CONDITION", label: "Heart / Cardiac" },
-  { code: "ASTHMA_RESPIRATORY", label: "Asthma" },
+  { code: "PREGNANT", label: "Pregnant" },
 ] as const;

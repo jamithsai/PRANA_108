@@ -481,25 +481,38 @@ class _FakeWebSocket:
 
 @pytest.mark.asyncio
 async def test_ws_manager_broadcasts_and_prunes_dead_clients():
+    from app.core.auth import AuthUser
+
     mgr = ConnectionManager()
     healthy = _FakeWebSocket()
     broken = _FakeWebSocket(fail_on_send=True)
+    anon = _FakeWebSocket()
 
-    await mgr.connect(healthy)  # type: ignore[arg-type]
-    await mgr.connect(broken)  # type: ignore[arg-type]
-    assert mgr.active_count == 2
+    admin_user = AuthUser(
+        id="usr-test-admin",
+        email="admin@prana108.in",
+        full_name="Test Admin",
+        role="admin",
+    )
+    await mgr.connect(healthy, user=admin_user)  # type: ignore[arg-type]
+    await mgr.connect(broken, user=admin_user)  # type: ignore[arg-type]
+    await mgr.connect(anon)  # type: ignore[arg-type]
+    assert mgr.active_count == 3
 
     sent = await mgr.broadcast_event(
         WSEventType.INCIDENT_CREATED,
-        {"id": "inc-1", "referral_trap_avoided": True},
+        {"id": "inc-1", "referral_trap_avoided": True, "tracking_token": "trk-secret"},
         request_id="req-ws-1",
     )
     assert sent == 1
-    assert mgr.active_count == 1
+    assert mgr.active_count == 2
+    assert anon.messages == []
     payload = json.loads(healthy.messages[0])
     assert payload["event"] == "incident.created"
     assert payload["request_id"] == "req-ws-1"
     assert payload["data"]["id"] == "inc-1"
+    assert payload["data"]["tracking_token"] is None
 
     await mgr.disconnect(healthy)  # type: ignore[arg-type]
+    await mgr.disconnect(anon)  # type: ignore[arg-type]
     assert mgr.active_count == 0

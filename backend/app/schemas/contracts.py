@@ -288,10 +288,12 @@ class AudioFeaturesInput(BaseModel):
         0.0, ge=0.0, le=1.0, description="Energy ratio <300Hz (suspension/pothole thump)"
     )
     mfcc_summary: Optional[list[float]] = Field(
-        default=None, description="Optional compact MFCC mean vector"
+        default=None, max_length=64, description="Optional compact MFCC mean vector"
     )
     wav_base64: Optional[str] = Field(
-        default=None, description="Optional short mono WAV clip encoded in base64"
+        default=None,
+        max_length=700_000,
+        description="Optional short mono WAV clip encoded in base64",
     )
     ambient_rain_noise: bool = Field(
         default=False, description="Flag if heavy rain/wind masking is detected"
@@ -304,7 +306,7 @@ class TelemetryIngestRequest(BaseModel):
     lat: float = Field(..., ge=-90.0, le=90.0)
     lng: float = Field(..., ge=-180.0, le=180.0)
     speed_kmh: float = Field(0.0, ge=0.0, le=300.0)
-    imu_samples: Optional[list[IMUSample]] = Field(default=None)
+    imu_samples: Optional[list[IMUSample]] = Field(default=None, max_length=2000)
     imu_features: Optional[IMUKinematicsFeatures] = Field(default=None)
     audio_features: Optional[AudioFeaturesInput] = Field(default=None)
     device_mount_loose: bool = Field(

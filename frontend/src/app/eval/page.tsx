@@ -138,7 +138,7 @@ export default function EvalPage() {
     };
   }, [prefersReduced, data]);
 
-  const { status: wsStatus } = usePranaWebSocket(useCallback(() => {}, []));
+  const { status: wsStatus } = usePranaWebSocket(useCallback(() => {}, []), false);
 
   const columns: MetricColumn[] = data
     ? [

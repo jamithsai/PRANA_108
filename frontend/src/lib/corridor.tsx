@@ -71,14 +71,21 @@ export function CorridorProvider({ children }: { children: ReactNode }) {
   const [corridor, setCorridorState] = useState<CorridorId>("odisha-nh16");
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY) as CorridorId | null;
-      if (saved === "odisha-nh16" || saved === "hyderabad-nh65") {
-        setCorridorState(saved);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const saved = window.localStorage.getItem(STORAGE_KEY) as CorridorId | null;
+        if (saved === "odisha-nh16" || saved === "hyderabad-nh65") {
+          setCorridorState(saved);
+        }
+      } catch {
+        // ignore storage errors
       }
-    } catch {
-      // ignore storage errors
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const setCorridor = useCallback((id: CorridorId) => {

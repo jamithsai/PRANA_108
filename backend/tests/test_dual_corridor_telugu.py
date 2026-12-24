@@ -69,9 +69,9 @@ def test_corridor_filtering_and_hyderabad_anti_referral(client: TestClient):
     assert inc["referral_trap_avoided"] is True
     assert inc["assigned_ambulance_id"].startswith("amb-ts108-")
 
-    # Telugu (te) triage guidance & EDAR-TS ref id
+    # Telugu (te) triage guidance & EDAR-TS ref id (owner tracking_token)
     t_res = client.post(
-        f"/api/incidents/{inc['id']}/triage",
+        f"/api/incidents/{inc['id']}/triage?tracking_token={inc['tracking_token']}",
         json={
             "avpu": "P",
             "airway_ok": True,
