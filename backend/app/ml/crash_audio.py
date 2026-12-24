@@ -17,11 +17,14 @@ Aligned to Titung/vehicle-audio-dataset classes:
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict
+from pathlib import Path
 from typing import Iterable, Literal, Sequence
 import base64
 import io
+import logging
 import math
 import wave
+import joblib
 import numpy as np
 from scipy.fft import rfft, rfftfreq, dct
 from sklearn.ensemble import RandomForestClassifier
@@ -29,6 +32,9 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from app.ml.crash_imu import IMUClassificationResult
+
+logger = logging.getLogger(__name__)
+REAL_AUDIO_ARTIFACT = Path(__file__).resolve().parent / "artifacts" / "audio_rf_v2.joblib"
 
 AudioClass = Literal["crash", "tire", "scream", "ambulance", "road_noise"]
 
@@ -205,10 +211,11 @@ def infer_default_mfcc(
     high_freq_burst_ratio: float,
     low_freq_thud_ratio: float,
 ) -> tuple[float, float, float]:
-    """Approximate MFCC 1..3 when caller submits pre-extracted summary stats without MFCCs."""
-    m1 = -12.0 + 10.0 * rms_energy + 2.5 * high_freq_burst_ratio
-    m2 = 3.2 - 3.5 * high_freq_burst_ratio + 1.4 * low_freq_thud_ratio
-    m3 = -0.8 + 1.2 * (high_freq_burst_ratio - low_freq_thud_ratio)
+    """Approximate real DCT MFCC 1..3 scale when caller submits summary stats without WAV."""
+    # Calibrated to extract_audio_features_from_signal() medians across Titung & ESC-50
+    m1 = 1.5 + 10.5 * rms_energy + 2.0 * high_freq_burst_ratio - 2.2 * low_freq_thud_ratio
+    m2 = 6.2 - 8.5 * high_freq_burst_ratio + 3.2 * low_freq_thud_ratio
+    m3 = 0.8 - 2.0 * high_freq_burst_ratio + 1.8 * low_freq_thud_ratio
     return (round(m1, 3), round(m2, 3), round(m3, 3))
 
 
@@ -306,22 +313,32 @@ class AcousticCrashDetector:
     Classifier for vehicle crash acoustics aligned to Titung/vehicle-audio-dataset classes.
     """
 
-    def __init__(self, seed: int = 42) -> None:
+    def __init__(self, seed: int = 42, use_real_artifact: bool = True) -> None:
         self.seed = seed
-        self.pipeline = Pipeline([
-            ("scaler", StandardScaler()),
-            (
-                "clf",
-                RandomForestClassifier(
-                    n_estimators=100,
-                    max_depth=8,
-                    min_samples_leaf=3,
-                    random_state=seed,
+        if use_real_artifact and REAL_AUDIO_ARTIFACT.exists():
+            self.pipeline = joblib.load(REAL_AUDIO_ARTIFACT)
+            self.model_source = "real:titung_esc50_v2"
+            logger.info("Loaded real-data Audio model from %s", REAL_AUDIO_ARTIFACT.name)
+        else:
+            logger.warning(
+                "Real Audio artifact %s missing; falling back to synthetic baseline.",
+                REAL_AUDIO_ARTIFACT.name,
+            )
+            self.pipeline = Pipeline([
+                ("scaler", StandardScaler()),
+                (
+                    "clf",
+                    RandomForestClassifier(
+                        n_estimators=100,
+                        max_depth=8,
+                        min_samples_leaf=3,
+                        random_state=seed,
+                    ),
                 ),
-            ),
-        ])
-        X_train, y_train = generate_titung_inspired_audio_data(seed=seed, samples_per_class=130)
-        self.pipeline.fit(X_train, y_train)
+            ])
+            X_train, y_train = generate_titung_inspired_audio_data(seed=seed, samples_per_class=130)
+            self.pipeline.fit(X_train, y_train)
+            self.model_source = "synthetic:fallback_v1"
         self.classes_: list[str] = list(self.pipeline.named_steps["clf"].classes_)
 
     def fit(self, X: Iterable[Sequence[float]], y: Iterable[str]) -> "AcousticCrashDetector":
@@ -334,7 +351,7 @@ class AcousticCrashDetector:
     def predict_features(self, features: AudioFeatures) -> AudioClassificationResult:
         vec = np.asarray([features.to_vector()], dtype=np.float64)
         probs = self.pipeline.predict_proba(vec)[0]
-        prob_map = {cls: round(float(p), 4) for cls, p in zip(self.classes_, probs)}
+        prob_map = {str(cls): round(float(p), 4) for cls, p in zip(self.classes_, probs)}
         crash_audio_prob = float(
             prob_map.get("crash", 0.0)
             + 0.28 * prob_map.get("tire", 0.0)

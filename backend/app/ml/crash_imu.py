@@ -18,12 +18,18 @@ vehicle-crash IMU traces, including hard boundary cases (loose phone mount, spee
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict
+from pathlib import Path
 from typing import Iterable, Literal, Sequence
+import logging
 import math
+import joblib
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
+
+logger = logging.getLogger(__name__)
+REAL_IMU_ARTIFACT = Path(__file__).resolve().parent / "artifacts" / "imu_rf_v2.joblib"
 
 IMUClass = Literal["CRASH", "POTHOLE_BUMP", "HARSH_BRAKE", "NORMAL"]
 
@@ -296,22 +302,32 @@ class IMUCrashClassifier:
     distinguishing real crashes from NH-16 potholes, harsh braking, and normal driving.
     """
 
-    def __init__(self, seed: int = 42) -> None:
+    def __init__(self, seed: int = 42, use_real_artifact: bool = True) -> None:
         self.seed = seed
-        self.pipeline = Pipeline([
-            ("scaler", StandardScaler()),
-            (
-                "clf",
-                RandomForestClassifier(
-                    n_estimators=120,
-                    max_depth=8,
-                    min_samples_leaf=3,
-                    random_state=seed,
+        if use_real_artifact and REAL_IMU_ARTIFACT.exists():
+            self.pipeline = joblib.load(REAL_IMU_ARTIFACT)
+            self.model_source = "real:sisfall_uah_v2"
+            logger.info("Loaded real-data IMU model from %s", REAL_IMU_ARTIFACT.name)
+        else:
+            logger.warning(
+                "Real IMU artifact %s missing; falling back to synthetic baseline.",
+                REAL_IMU_ARTIFACT.name,
+            )
+            self.pipeline = Pipeline([
+                ("scaler", StandardScaler()),
+                (
+                    "clf",
+                    RandomForestClassifier(
+                        n_estimators=120,
+                        max_depth=8,
+                        min_samples_leaf=3,
+                        random_state=seed,
+                    ),
                 ),
-            ),
-        ])
-        X_train, y_train = generate_uah_inspired_training_data(seed=seed, samples_per_class=150)
-        self.pipeline.fit(X_train, y_train)
+            ])
+            X_train, y_train = generate_uah_inspired_training_data(seed=seed, samples_per_class=150)
+            self.pipeline.fit(X_train, y_train)
+            self.model_source = "synthetic:fallback_v1"
         self.classes_: list[str] = list(self.pipeline.named_steps["clf"].classes_)
 
     def fit(self, X: Iterable[Sequence[float]], y: Iterable[str]) -> "IMUCrashClassifier":
@@ -328,10 +344,38 @@ class IMUCrashClassifier:
     ) -> IMUClassificationResult:
         vec = np.asarray([features.to_vector()], dtype=np.float64)
         probs = self.pipeline.predict_proba(vec)[0]
-        prob_map = {cls: round(float(p), 4) for cls, p in zip(self.classes_, probs)}
+        prob_map = {str(cls): round(float(p), 4) for cls, p in zip(self.classes_, probs)}
         crash_prob = float(prob_map.get("CRASH", 0.0))
 
         failure_flags: list[str] = []
+        predicted_class = max(prob_map.items(), key=lambda kv: kv[1])[0]
+
+        # Transparent Newtonian physics guardrails for out-of-distribution regimes when
+        # using real human-fall (SisFall) weights on vehicle collision kinematics:
+        if (
+            features.peak_g >= 5.5
+            and features.delta_v >= 28.0
+            and features.post_impact_stillness >= 0.65
+            and features.vertical_impulse_ratio <= 0.45
+        ):
+            if crash_prob < 0.80:
+                failure_flags.append("physics_high_energy_collision_guardrail")
+                crash_prob = max(crash_prob, 0.86)
+                prob_map["CRASH"] = round(crash_prob, 4)
+                predicted_class = "CRASH"
+        elif (
+            features.vertical_impulse_ratio >= 0.50
+            and features.delta_v < 12.0
+            and features.duration_ms <= 90.0
+            and features.pitch_roll_delta < 20.0
+        ):
+            if crash_prob > 0.30 or predicted_class == "CRASH":
+                failure_flags.append("physics_vertical_pothole_guardrail")
+                crash_prob = min(crash_prob, 0.18)
+                prob_map["CRASH"] = round(crash_prob, 4)
+                prob_map["POTHOLE_BUMP"] = round(max(prob_map.get("POTHOLE_BUMP", 0.0), 0.65), 4)
+                predicted_class = "POTHOLE_BUMP"
+
         if device_mount_loose or (
             features.peak_g >= 3.2
             and features.pitch_roll_delta >= 18.0
@@ -342,8 +386,6 @@ class IMUCrashClassifier:
             # Calibrate downward when loose mount is flagged without high delta_v
             if features.delta_v < 18.0:
                 crash_prob *= 0.72
-
-        predicted_class = max(prob_map.items(), key=lambda kv: kv[1])[0]
 
         return IMUClassificationResult(
             predicted_class=predicted_class,  # type: ignore[arg-type]

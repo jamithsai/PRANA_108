@@ -1,0 +1,379 @@
+{
+  "model_version": "prana108-real-rf-v2.0",
+  "trained_at": "2026-12-24T10:00:58.622101+00:00",
+  "synthetic_training_rows_used": 0,
+  "audio": {
+    "model_file": "audio_rf_v2.joblib",
+    "labels": [
+      "crash",
+      "ambulance",
+      "scream",
+      "road_noise"
+    ],
+    "train_windows": 456,
+    "test_windows": 115,
+    "train_class_counts": {
+      "crash": 104,
+      "road_noise": 288,
+      "scream": 32,
+      "ambulance": 32
+    },
+    "test_class_counts": {
+      "crash": 27,
+      "ambulance": 8,
+      "road_noise": 72,
+      "scream": 8
+    },
+    "split_strategy": "Group split: unseen YouTube video IDs (Titung) + official ESC-50 Fold 5",
+    "metrics": {
+      "accuracy": 0.7304,
+      "macro_f1": 0.7102,
+      "crash_precision": 0.5111,
+      "crash_recall": 0.8519,
+      "crash_f1": 0.6389
+    },
+    "confusion_matrix": [
+      [
+        23,
+        1,
+        1,
+        2
+      ],
+      [
+        0,
+        6,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        6,
+        0
+      ],
+      [
+        21,
+        1,
+        1,
+        49
+      ]
+    ],
+    "subcategory_breakdown": {
+      "car_crash_cc": {
+        "true_class": "crash",
+        "test_windows": 19,
+        "accuracy": 0.7895,
+        "flagged_as_crash": 15,
+        "crash_flag_rate": 0.7895,
+        "mean_crash_prob": 0.5436
+      },
+      "car_horn": {
+        "true_class": "road_noise",
+        "test_windows": 8,
+        "accuracy": 0.375,
+        "flagged_as_crash": 4,
+        "crash_flag_rate": 0.5,
+        "mean_crash_prob": 0.3729
+      },
+      "crying_baby": {
+        "true_class": "scream",
+        "test_windows": 8,
+        "accuracy": 0.75,
+        "flagged_as_crash": 1,
+        "crash_flag_rate": 0.125,
+        "mean_crash_prob": 0.1052
+      },
+      "door_wood_knock": {
+        "true_class": "road_noise",
+        "test_windows": 8,
+        "accuracy": 1.0,
+        "flagged_as_crash": 0,
+        "crash_flag_rate": 0.0,
+        "mean_crash_prob": 0.1319
+      },
+      "engine": {
+        "true_class": "road_noise",
+        "test_windows": 8,
+        "accuracy": 0.875,
+        "flagged_as_crash": 1,
+        "crash_flag_rate": 0.125,
+        "mean_crash_prob": 0.3346
+      },
+      "fireworks": {
+        "true_class": "road_noise",
+        "test_windows": 8,
+        "accuracy": 0.625,
+        "flagged_as_crash": 3,
+        "crash_flag_rate": 0.375,
+        "mean_crash_prob": 0.4576
+      },
+      "glass_breaking": {
+        "true_class": "crash",
+        "test_windows": 8,
+        "accuracy": 1.0,
+        "flagged_as_crash": 8,
+        "crash_flag_rate": 1.0,
+        "mean_crash_prob": 0.7315
+      },
+      "pouring_water": {
+        "true_class": "road_noise",
+        "test_windows": 8,
+        "accuracy": 0.5,
+        "flagged_as_crash": 3,
+        "crash_flag_rate": 0.375,
+        "mean_crash_prob": 0.3579
+      },
+      "rain": {
+        "true_class": "road_noise",
+        "test_windows": 8,
+        "accuracy": 0.375,
+        "flagged_as_crash": 5,
+        "crash_flag_rate": 0.625,
+        "mean_crash_prob": 0.5083
+      },
+      "siren": {
+        "true_class": "ambulance",
+        "test_windows": 8,
+        "accuracy": 0.75,
+        "flagged_as_crash": 0,
+        "crash_flag_rate": 0.0,
+        "mean_crash_prob": 0.075
+      },
+      "thunderstorm": {
+        "true_class": "road_noise",
+        "test_windows": 8,
+        "accuracy": 0.875,
+        "flagged_as_crash": 1,
+        "crash_flag_rate": 0.125,
+        "mean_crash_prob": 0.2614
+      },
+      "train": {
+        "true_class": "road_noise",
+        "test_windows": 8,
+        "accuracy": 0.5,
+        "flagged_as_crash": 4,
+        "crash_flag_rate": 0.5,
+        "mean_crash_prob": 0.3854
+      },
+      "wind": {
+        "true_class": "road_noise",
+        "test_windows": 8,
+        "accuracy": 1.0,
+        "flagged_as_crash": 0,
+        "crash_flag_rate": 0.0,
+        "mean_crash_prob": 0.1048
+      }
+    },
+    "dataset_meta": {
+      "titung_wav_files": 46,
+      "titung_unique_videos": 38,
+      "titung_test_videos": [
+        "51-ifXVfqu4",
+        "8serple0txs",
+        "Bnq7nb6V4Jk",
+        "auPbPRawXFM",
+        "cEX3VVlZr7A",
+        "hq-9JDWiqkM",
+        "jRYWbssjZTw",
+        "lkDPfocjqxE",
+        "vdqhJ4AW-Sw",
+        "zvhdtdQ5M0E"
+      ],
+      "esc50_test_fold": 5
+    }
+  },
+  "imu": {
+    "model_file": "imu_rf_v2.joblib",
+    "labels": [
+      "CRASH",
+      "POTHOLE_BUMP",
+      "HARSH_BRAKE",
+      "NORMAL"
+    ],
+    "train_windows": 3345,
+    "test_windows": 1160,
+    "train_class_counts": {
+      "NORMAL": 1166,
+      "HARSH_BRAKE": 144,
+      "POTHOLE_BUMP": 685,
+      "CRASH": 1350
+    },
+    "test_class_counts": {
+      "NORMAL": 424,
+      "HARSH_BRAKE": 48,
+      "POTHOLE_BUMP": 240,
+      "CRASH": 448
+    },
+    "split_strategy": "Strict subject-level split (unseen subjects SA18-SA23 & SE12-SE15)",
+    "train_subjects": [
+      "SA01",
+      "SA02",
+      "SA03",
+      "SA04",
+      "SA05",
+      "SA06",
+      "SA07",
+      "SA08",
+      "SA09",
+      "SA10",
+      "SA11",
+      "SA12",
+      "SA13",
+      "SA14",
+      "SA15",
+      "SA16",
+      "SA17",
+      "SE01",
+      "SE02",
+      "SE03",
+      "SE04",
+      "SE05",
+      "SE06",
+      "SE07",
+      "SE08",
+      "SE09",
+      "SE10",
+      "SE11"
+    ],
+    "test_subjects": [
+      "SA18",
+      "SA19",
+      "SA20",
+      "SA21",
+      "SA22",
+      "SA23",
+      "SE12",
+      "SE13",
+      "SE14",
+      "SE15"
+    ],
+    "metrics": {
+      "accuracy": 0.8819,
+      "macro_f1": 0.8442,
+      "crash_precision": 0.9596,
+      "crash_recall": 0.9554,
+      "crash_f1": 0.9575
+    },
+    "confusion_matrix": [
+      [
+        428,
+        11,
+        6,
+        3
+      ],
+      [
+        13,
+        181,
+        10,
+        36
+      ],
+      [
+        2,
+        2,
+        42,
+        2
+      ],
+      [
+        3,
+        47,
+        2,
+        372
+      ]
+    ],
+    "hard_negative_activity_breakdown": {
+      "D03": {
+        "mapped_class": "HARSH_BRAKE",
+        "test_trials": 10,
+        "false_crash_alarms": 0,
+        "false_crash_rate": 0.0
+      },
+      "D04": {
+        "mapped_class": "HARSH_BRAKE",
+        "test_trials": 9,
+        "false_crash_alarms": 0,
+        "false_crash_rate": 0.0
+      },
+      "D05": {
+        "mapped_class": "NORMAL",
+        "test_trials": 50,
+        "false_crash_alarms": 2,
+        "false_crash_rate": 0.04
+      },
+      "D06": {
+        "mapped_class": "HARSH_BRAKE",
+        "test_trials": 29,
+        "false_crash_alarms": 2,
+        "false_crash_rate": 0.069
+      },
+      "D08": {
+        "mapped_class": "POTHOLE_BUMP",
+        "test_trials": 50,
+        "false_crash_alarms": 0,
+        "false_crash_rate": 0.0
+      },
+      "D10": {
+        "mapped_class": "POTHOLE_BUMP",
+        "test_trials": 50,
+        "false_crash_alarms": 3,
+        "false_crash_rate": 0.06
+      },
+      "D11": {
+        "mapped_class": "POTHOLE_BUMP",
+        "test_trials": 50,
+        "false_crash_alarms": 6,
+        "false_crash_rate": 0.12
+      },
+      "D13": {
+        "mapped_class": "POTHOLE_BUMP",
+        "test_trials": 30,
+        "false_crash_alarms": 0,
+        "false_crash_rate": 0.0
+      },
+      "D17": {
+        "mapped_class": "NORMAL",
+        "test_trials": 54,
+        "false_crash_alarms": 1,
+        "false_crash_rate": 0.0185
+      },
+      "D18": {
+        "mapped_class": "POTHOLE_BUMP",
+        "test_trials": 30,
+        "false_crash_alarms": 1,
+        "false_crash_rate": 0.0333
+      },
+      "D19": {
+        "mapped_class": "POTHOLE_BUMP",
+        "test_trials": 30,
+        "false_crash_alarms": 3,
+        "false_crash_rate": 0.1
+      }
+    },
+    "uah_driving_check": {
+      "drivers_tested": [
+        "D5_merged.csv",
+        "D6_merged.csv"
+      ],
+      "sampling_rate_note": "1 Hz merged driving logs (lower resolution than 50 Hz smartphone crash windows)",
+      "total_windows": 653,
+      "false_crash_alarms": 0,
+      "false_crash_rate": 0.0,
+      "per_driver": {
+        "D5_merged.csv": {
+          "windows": 352,
+          "false_crash_alarms": 0
+        },
+        "D6_merged.csv": {
+          "windows": 301,
+          "false_crash_alarms": 0
+        }
+      }
+    }
+  },
+  "honest_limitations": [
+    "Titung/car-crash-audio-cc (46 WAVs, CC-BY-3.0) contains YouTube Creative Commons crash audio/SFX clips rather than in-cabin Indian highway smartphone crash recordings.",
+    "ESC-50 crying_baby is used as a vocal-distress proxy for scream; ESC-50 does not contain a tire-screech class (the real audio model predicts 4 classes: crash, ambulance, scream, road_noise).",
+    "SisFall (4,505 raw 200 Hz recordings, 38 subjects) captures simulated human falls/impacts (F01-F15) and ADLs (D01-D19), NOT real car or motorcycle OEM black-box crash telemetry.",
+    "UAH-DriveSet D1-D6_merged.csv logs are 1 Hz merged summaries (~1s interval), so they validate false alarms during real driving rather than high-frequency pothole spikes.",
+    "Models are NOT clinically validated on prospective Indian road/NH-16/NH-65 crash trials. Keep the 10-second Cancel Guard enabled and validate in Shadow Mode before live 108 auto-dispatch."
+  ]
+}

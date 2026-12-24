@@ -152,7 +152,8 @@ def test_wav_feature_extraction_and_multimodal_fusion():
 
 def test_honest_eval_benchmark_metrics():
     bench = run_honest_benchmark()
-    assert bench.evaluated_windows == 240
+    assert bench.evaluated_windows == 1160
+    assert bench.model_version == "prana108-real-rf-v2.0"
     assert len(bench.confusion_matrix.labels) == 4
     assert len(bench.confusion_matrix.matrix) == 4
     # Must be realistic (< 1.0, not fabricated 100%)
@@ -161,9 +162,9 @@ def test_honest_eval_benchmark_metrics():
     failure_ids = {f.id for f in bench.failure_modes}
     assert {
         "heavy_rain_acoustic_masking",
-        "loose_phone_mount",
-        "rural_2g_dead_zone",
-        "stale_hospital_bed_data",
+        "acoustic_hard_negatives",
+        "high_energy_adl_hard_negatives",
+        "domain_shift_gap",
     }.issubset(failure_ids)
 
 
@@ -399,7 +400,7 @@ def test_offline_sos_encode_decode_and_eval_endpoint(client: TestClient):
     # Eval endpoint
     eval_res = client.get("/api/eval")
     assert eval_res.status_code == 200
-    assert eval_res.json()["evaluated_windows"] == 240
+    assert eval_res.json()["evaluated_windows"] == 1160
 
 
 def test_wav_base64_via_telemetry_endpoint(client: TestClient):
@@ -447,7 +448,7 @@ def test_eval_cache_warmed_on_startup_and_fast(client: TestClient):
     res = client.get("/api/eval")
     elapsed = time.perf_counter() - t0
     assert res.status_code == 200
-    assert res.json()["evaluated_windows"] == 240
+    assert res.json()["evaluated_windows"] == 1160
     assert elapsed < 0.25
     after = run_honest_benchmark.cache_info()
     assert after.hits > before.hits

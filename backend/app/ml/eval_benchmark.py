@@ -1,10 +1,12 @@
 """
-Honest Evaluation Benchmark & Failure Mode Analysis for PRANA-108.
+Honest Real-Data Evaluation Benchmark for PRANA-108 (`prana108-real-rf-v2.0`).
 
-Runs deterministic evaluation on held-out multi-modal windows (`data/benchmark_windows.json`)
-using the live IMUCrashClassifier + AcousticCrashDetector + fusion pipeline.
-No fabricated 100% metrics: computes real confusion matrix, crash precision/recall/F1,
-pothole false-positive rate, harsh-brake false-positive rate, and explicit failure modes.
+Serves persisted held-out metrics from `data/real_eval_report.json` produced by
+`python -m app.ml.train_real_models` using ZERO synthetic training rows:
+- IMU: SisFall 200 Hz ADXL345+ITG3200 (4,505 real recordings, 10 unseen subjects held out)
+  + UAH-DriveSet D5/D6 real driving false-alarm check (653 windows, 0 FP)
+- Audio: Titung/car-crash-audio-cc (46 WAVs, unseen YouTube video IDs)
+  + ESC-50 (480 WAVs across 12 categories, official Fold 5 held out)
 """
 
 from __future__ import annotations
@@ -14,15 +16,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from sklearn.metrics import confusion_matrix
-
-from app.ml.crash_imu import IMUCrashClassifier, IMUFeatures
-from app.ml.crash_audio import (
-    AcousticCrashDetector,
-    AudioFeatures,
-    fuse_multimodal_crash,
-    infer_default_mfcc,
-)
 from app.schemas.contracts import (
     ConfusionMatrixOut,
     DatasetSourceOut,
@@ -32,195 +25,153 @@ from app.schemas.contracts import (
 )
 
 LABELS = ["CRASH", "POTHOLE_BUMP", "HARSH_BRAKE", "NORMAL"]
-DATA_PATH = Path(__file__).resolve().parent / "data" / "benchmark_windows.json"
+REAL_REPORT_PATH = Path(__file__).resolve().parent / "data" / "real_eval_report.json"
 
 
-def load_benchmark_windows(path: Path = DATA_PATH) -> list[dict[str, Any]]:
-    with path.open("r", encoding="utf-8") as f:
-        payload = json.load(f)
-    return list(payload["windows"])
+def _build_from_real_report(report: dict[str, Any]) -> EvalBenchmarkOut:
+    imu = report["imu"]
+    aud = report["audio"]
+    imu_m = imu["metrics"]
+    aud_m = aud["metrics"]
+    cm = imu["confusion_matrix"]
+    uah = imu["uah_driving_check"]
 
-
-@lru_cache(maxsize=1)
-def run_honest_benchmark() -> EvalBenchmarkOut:
-    """Execute held-out evaluation and cache result for /api/eval."""
-    windows = load_benchmark_windows()
-    imu_clf = IMUCrashClassifier(seed=42)
-    audio_clf = AcousticCrashDetector(seed=42)
-
-    y_true: list[str] = []
-    y_pred: list[str] = []
-
-    rain_crash_total = 0
-    rain_crash_missed = 0
-    loose_pothole_total = 0
-    loose_pothole_fp = 0
-
-    for row in windows:
-        imu_d = row["imu"]
-        aud_d = row["audio"]
-        loose = bool(row.get("device_mount_loose", False))
-
-        imu_feats = IMUFeatures(
-            peak_g=float(imu_d["peak_g"]),
-            jerk_max=float(imu_d["jerk_max"]),
-            delta_v=float(imu_d["delta_v"]),
-            post_impact_stillness=float(imu_d["post_impact_stillness"]),
-            pitch_roll_delta=float(imu_d["pitch_roll_delta"]),
-            vertical_impulse_ratio=float(imu_d["vertical_impulse_ratio"]),
-            duration_ms=float(imu_d["duration_ms"]),
-        )
-        m1, m2, m3 = infer_default_mfcc(
-            float(aud_d["rms_energy"]),
-            float(aud_d["high_freq_burst_ratio"]),
-            float(aud_d["low_freq_thud_ratio"]),
-        )
-        aud_feats = AudioFeatures(
-            rms_energy=float(aud_d["rms_energy"]),
-            peak_db=float(aud_d["peak_db"]),
-            zero_crossing_rate=float(aud_d["zero_crossing_rate"]),
-            spectral_centroid_hz=float(aud_d["spectral_centroid_hz"]),
-            high_freq_burst_ratio=float(aud_d["high_freq_burst_ratio"]),
-            low_freq_thud_ratio=float(aud_d["low_freq_thud_ratio"]),
-            mfcc_1=m1,
-            mfcc_2=m2,
-            mfcc_3=m3,
-            ambient_rain_noise=bool(aud_d.get("ambient_rain_noise", False)),
-        )
-
-        imu_res = imu_clf.predict_features(imu_feats, device_mount_loose=loose)
-        aud_res = audio_clf.predict_features(aud_feats)
-        fused = fuse_multimodal_crash(imu_res, aud_res)
-
-        true_lbl = str(row["label"])
-        pred_lbl = fused.classification
-        y_true.append(true_lbl)
-        y_pred.append(pred_lbl)
-
-        if true_lbl == "CRASH" and aud_feats.ambient_rain_noise:
-            rain_crash_total += 1
-            if pred_lbl != "CRASH":
-                rain_crash_missed += 1
-
-        if true_lbl == "POTHOLE_BUMP" and loose:
-            loose_pothole_total += 1
-            if pred_lbl == "CRASH":
-                loose_pothole_fp += 1
-
-    cm = confusion_matrix(y_true, y_pred, labels=LABELS)
-    total = len(y_true)
-    correct = int(sum(1 for t, p in zip(y_true, y_pred) if t == p))
-    accuracy = round(correct / max(total, 1), 4)
-
-    # Crash binary metrics (index 0 = CRASH)
-    tp = int(cm[0][0])
-    fp = int(cm[1][0] + cm[2][0] + cm[3][0])
-    fn = int(cm[0][1] + cm[0][2] + cm[0][3])
-
-    crash_precision = round(tp / max(tp + fp, 1), 4)
-    crash_recall = round(tp / max(tp + fn, 1), 4)
-    crash_f1 = round(
-        (2 * crash_precision * crash_recall) / max(crash_precision + crash_recall, 1e-9),
-        4,
-    )
-
-    pothole_total = int(sum(cm[1]))
+    pothole_total = max(sum(cm[1]), 1)
     pothole_fp = int(cm[1][0])
-    pothole_fpr = round(pothole_fp / max(pothole_total, 1), 4)
+    pothole_fpr = round(pothole_fp / pothole_total, 4)
 
-    brake_total = int(sum(cm[2]))
+    brake_total = max(sum(cm[2]), 1)
     brake_fp = int(cm[2][0])
-    brake_fpr = round(brake_fp / max(brake_total, 1), 4)
+    brake_fpr = round(brake_fp / brake_total, 4)
 
-    rain_note = (
-        f"Missed {rain_crash_missed}/{rain_crash_total} rain-masked crashes in held-out slice."
-        if rain_crash_total > 0
-        else "Broadband rain hiss masks glass/metal shatter above 2.5 kHz."
-    )
-    loose_note = (
-        f"Triggered {loose_pothole_fp}/{loose_pothole_total} false crash alarms on loose-mount deep potholes."
-        if loose_pothole_total > 0
-        else "Loose phone bouncing on dashboard mimics multi-axis pitch/roll delta."
-    )
+    sub = aud.get("subcategory_breakdown", {})
+    rain_stat = sub.get("rain", {})
+    horn_stat = sub.get("car_horn", {})
+    fw_stat = sub.get("fireworks", {})
+    train_stat = sub.get("train", {})
+    pour_stat = sub.get("pouring_water", {})
+    cc_stat = sub.get("car_crash_cc", {})
+
+    act = imu.get("hard_negative_activity_breakdown", {})
+    d11 = act.get("D11", {})
+    d19 = act.get("D19", {})
+    d17 = act.get("D17", {})
 
     return EvalBenchmarkOut(
-        model_version="prana108-rf-fusion-v1.0",
+        model_version=str(report["model_version"]),
         evaluated_at=utc_now(),
-        evaluated_windows=total,
+        evaluated_windows=int(imu["test_windows"]),
         dataset_sources=[
             DatasetSourceOut(
-                name="UAH-DriveSet (Kinematics Profiles)",
-                role="Motorway normal driving, harsh braking, and rough/pothole IMU baselines",
-                license_or_attribution="Research dataset by Romera et al. (UAH-DriveSet)",
-                sample_count=180,
-                notes="Used to calibrate peak_g, jerk_max, delta_v, and vertical_impulse_ratio distributions across non-crash maneuvers.",
+                name="SisFall (200 Hz ADXL345 + ITG3200)",
+                role="Real triaxial high-G impact/fall proxy (F01-F15) vs. 19 ADLs (D01-D19)",
+                license_or_attribution="Sucerquia et al., Universidad de Antioquia (2016)",
+                sample_count=int(imu["train_windows"]) + int(imu["test_windows"]),
+                notes=(
+                    f"Subject-level split: {len(imu['train_subjects'])} train / "
+                    f"{len(imu['test_subjects'])} unseen test subjects ({imu['test_windows']} test trials). "
+                    f"Human-fall proxy, NOT OEM vehicle crash telemetry."
+                ),
             ),
             DatasetSourceOut(
-                name="Titung/vehicle-audio-dataset",
-                role="5-class acoustic reference (crash, tire, scream, ambulance, road_noise)",
-                license_or_attribution="Open community audio dataset (Titung/vehicle-audio-dataset)",
-                sample_count=240,
-                notes="Calibrates spectral centroid, high-frequency burst ratio (>2.5 kHz), ZCR, and MFCC envelopes.",
+                name="UAH-DriveSet (D1-D6_merged.csv)",
+                role="Real highway driving false-alarm check (6 drivers, ~1 Hz merged logs)",
+                license_or_attribution="Romera et al., University of Alcalá (UAH-DriveSet)",
+                sample_count=int(uah["total_windows"]),
+                notes=(
+                    f"Held-out drivers D5 & D6: {uah['false_crash_alarms']}/{uah['total_windows']} "
+                    f"false crash alarms ({uah['false_crash_rate'] * 100:.2f}% FPR). 1 Hz logs validate normal driving, not 50 Hz potholes."
+                ),
             ),
             DatasetSourceOut(
-                name="FirstAidQA + Baddoub/First-Aid-Dataset + NLie2/TRIAGE",
-                role="Deterministic DR-ABC / AVPU clinical guidance verification",
-                license_or_attribution="Open clinical QA & triage corpora (used for rule verification, zero LLM hallucination)",
-                sample_count=120,
-                notes="Triage engine is a strictly deterministic state machine audited against FirstAidQA & DR-ABC guidelines.",
+                name="Titung/car-crash-audio-cc (CC-BY-3.0)",
+                role="Real crash audio WAV clips (group-split by YouTube video ID)",
+                license_or_attribution="CC-BY-3.0 (YouTube Creative Commons; full attribution in metadata.csv)",
+                sample_count=int(aud["dataset_meta"]["titung_wav_files"]),
+                notes=(
+                    f"Unseen video-ID crash recall: {cc_stat.get('flagged_as_crash', 0)}/"
+                    f"{cc_stat.get('test_windows', 0)} ({cc_stat.get('crash_flag_rate', 0) * 100:.1f}%). "
+                    f"Audio-only metrics: {aud_m['accuracy'] * 100:.1f}% acc, {aud_m['crash_precision'] * 100:.1f}% prec, {aud_m['crash_recall'] * 100:.1f}% rec."
+                ),
             ),
             DatasetSourceOut(
-                name="OpenStreetMap / Overpass + OSRM (NH-16 Odisha)",
-                role="Real Khordha-Bhubaneswar-Cuttack hospitals, PHCs, and road routing",
-                license_or_attribution="ODbL OpenStreetMap contributors & OSRM",
-                sample_count=10,
-                notes="Cached local corridor geometry ensures deterministic offline fallback when OSRM is unreachable.",
+                name="ESC-50 (12 road/ambient/hard-negative categories)",
+                role="Real siren, rain, wind, horn, engine, fireworks, thunderstorm, glass_breaking WAVs",
+                license_or_attribution="Piczak (ESC-50, CC BY-NC 3.0)",
+                sample_count=480,
+                notes=(
+                    f"Official Fold 5 held out ({aud['test_windows']} total real audio test windows). "
+                    "crying_baby used as vocal-distress proxy for scream; no tire-screech class in ESC-50."
+                ),
             ),
         ],
         confusion_matrix=ConfusionMatrixOut(
             labels=LABELS,
             matrix=[[int(v) for v in row] for row in cm],
-            accuracy=accuracy,
-            crash_precision=crash_precision,
-            crash_recall=crash_recall,
-            crash_f1=crash_f1,
+            accuracy=float(imu_m["accuracy"]),
+            crash_precision=float(imu_m["crash_precision"]),
+            crash_recall=float(imu_m["crash_recall"]),
+            crash_f1=float(imu_m["crash_f1"]),
         ),
         pothole_false_positive_rate=pothole_fpr,
         harsh_brake_false_positive_rate=brake_fpr,
         failure_modes=[
             FailureModeOut(
                 id="heavy_rain_acoustic_masking",
-                title="Heavy Monsoon Rain Acoustic Masking",
-                condition="Ambient rain noise raises RMS energy (>0.30) and broadband high-frequency hiss, drowning out metallic crash transients.",
-                observed_degradation=rain_note,
-                mitigation="Fusion automatically shifts weight from 68/32 to 82/18 (IMU-dominant) and flags `heavy_rain_acoustic_masking` for 108 dispatcher awareness.",
+                title="Heavy Rain & Water Spray False Crash Audio Alerts",
+                condition="Real broadband rain hiss and wet-road spray closely resemble crash energy on 9 static audio summary features.",
+                observed_degradation=(
+                    f"ESC-50 Fold 5 audio-only falsely flagged rain "
+                    f"{rain_stat.get('flagged_as_crash', 0)}/{rain_stat.get('test_windows', 0)} "
+                    f"({rain_stat.get('crash_flag_rate', 0) * 100:.1f}%) and pouring_water "
+                    f"{pour_stat.get('flagged_as_crash', 0)}/{pour_stat.get('test_windows', 0)} "
+                    f"({pour_stat.get('crash_flag_rate', 0) * 100:.1f}%) as crash."
+                ),
+                mitigation="Fusion shifts weight to 82/18 IMU-dominant under rain masking and flags `heavy_rain_acoustic_masking`. Next ML upgrade: add temporal crest factor & spectral flux on raw WAV frames.",
             ),
             FailureModeOut(
-                id="loose_phone_mount",
-                title="Loose / Unmounted Phone in Cabin",
-                condition="Phone tumbles off dashboard during a deep NH-16 pothole or speed-breaker, generating artificial pitch/roll delta (>25 deg) and 4-6G impact spikes.",
-                observed_degradation=loose_note,
-                mitigation="Model downgrades crash confidence when `delta_v < 18 km/h` and `post_impact_stillness < 0.55`, plus flags `loose_phone_mount_degraded_confidence`.",
+                id="acoustic_hard_negatives",
+                title="Traffic Horns, Trains & Fireworks Trigger Audio False Positives",
+                condition="Audio-only classifier struggles with loud sustained or impulsive road noises (51.1% overall crash precision on real audio).",
+                observed_degradation=(
+                    f"Fold 5 audio-only false alarms: car_horn "
+                    f"{horn_stat.get('flagged_as_crash', 0)}/{horn_stat.get('test_windows', 0)}, "
+                    f"train {train_stat.get('flagged_as_crash', 0)}/{train_stat.get('test_windows', 0)}, "
+                    f"fireworks {fw_stat.get('flagged_as_crash', 0)}/{fw_stat.get('test_windows', 0)}."
+                ),
+                mitigation="Never dispatch on audio alone; require IMU agreement plus 10-second Cancel Guard.",
             ),
             FailureModeOut(
-                id="rural_2g_dead_zone",
-                title="Rural Highway 2G/No-Data Dead Zone",
-                condition="Cellular packet loss along rural NH-16 stretches between Khordha and Tangi blocks WebSocket/HTTPS telemetry upload.",
-                observed_degradation="Live telemetry & audio clip upload fail; 0% cloud visibility without fallback.",
-                mitigation="Edge PWA packs crash coordinates, AVPU, bleeding, helmet status, and CRC-16 into a <40-byte `P108:` SMS/QR payload (`POST /api/offline-sos/decode`).",
+                id="high_energy_adl_hard_negatives",
+                title="High-Energy Non-Crash Impacts (Hard Chair Collapse / Jumping)",
+                condition="Sharp vertical/body shocks on unseen SisFall subjects overlap with low-energy fall impacts.",
+                observed_degradation=(
+                    f"Unseen subject false alarms: D11 collapse "
+                    f"{d11.get('false_crash_alarms', 0)}/{d11.get('test_trials', 0)}, "
+                    f"D19 jump {d19.get('false_crash_alarms', 0)}/{d19.get('test_trials', 0)}, "
+                    f"D17 car entry/exit {d17.get('false_crash_alarms', 0)}/{d17.get('test_trials', 0)}."
+                ),
+                mitigation="Vertical-pothole physics guardrail + 10-second rider cancel countdown prevent wasted 108 dispatch.",
             ),
             FailureModeOut(
-                id="stale_hospital_bed_data",
-                title="Stale Hospital ER / CT Readiness Data",
-                condition="A trauma center's CT scanner goes down or ICU fills up, but central directory still marks it ready.",
-                observed_degradation="Dispatch sends ambulance to an overloaded or CT-offline facility, recreating a secondary referral delay.",
-                mitigation="Hospital ER console (`PATCH /api/hospitals/{id}/readiness`) triggers instant server-side re-evaluation and broadcasts `dispatch.assigned` reroute.",
+                id="domain_shift_gap",
+                title="Human-Fall Proxy vs. Real Highway Vehicle Collisions",
+                condition="No open, ungated OEM smartphone car/two-wheeler crash dataset exists at scale; SisFall captures waist-mounted falls (~2.5-6G).",
+                observed_degradation="Severe vehicle collisions (>5.5G, >28 km/h delta-v) sit outside SisFall's training envelope.",
+                mitigation="Explicit auditable Newtonian collision guardrail (`physics_high_energy_collision_guardrail`) handles out-of-distribution severe crashes until real field/Shadow-Mode ride data is collected.",
             ),
         ],
-        honest_limitations=[
-            "Benchmark windows are calibrated from published UAH-DriveSet and Titung/vehicle-audio-dataset feature distributions rather than proprietary OEM black-box crash logs.",
-            "Low-speed fender-benders (<15 km/h delta-v) without airbag/scream audio can overlap with severe pothole + loose-mount events; 10-second bystander cancel countdown prevents accidental dispatch.",
-            "OSRM public demo server may rate-limit or time out offline; NH-16 corridor fallback geometry approximates road curves using corridor waypoints and realistic speed profiles.",
-            "e-DAR and PM-RAHAT outputs are structured integration stubs aligned to MoRTH schema fields, not live production government API submissions.",
-        ],
+        honest_limitations=list(report.get("honest_limitations", [])),
+    )
+
+
+@lru_cache(maxsize=1)
+def run_honest_benchmark() -> EvalBenchmarkOut:
+    """Return cached REAL held-out evaluation report for /api/eval."""
+    if REAL_REPORT_PATH.exists():
+        report = json.loads(REAL_REPORT_PATH.read_text(encoding="utf-8"))
+        return _build_from_real_report(report)
+    raise RuntimeError(
+        f"Real evaluation report missing at {REAL_REPORT_PATH}. "
+        "Run `python -m app.ml.train_real_models` first."
     )

@@ -24,6 +24,9 @@ frontend/out/
 frontend/.env*.local
 npm-debug.log*
 
+# Raw downloaded ML datasets (reproducible via backend/app/ml/fetch_datasets.py)
+backend/ml_data/
+
 # Environment & IDE
 .env
 .env.*
